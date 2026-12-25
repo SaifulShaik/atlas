@@ -1,0 +1,26 @@
+.tip {
+  position: fixed;
+  z-index: var(--z-popover);
+  display: flex;
+  gap: var(--s2);
+  align-items: center;
+  max-width: 18rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: var(--r-md);
+  background: var(--text);
+  color: var(--bg);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+.keys {
+  display: flex;
+  gap: 0.15rem;
+  opacity: 0.72;
+}
+
+.keys kbd {
+  font: inherit;
+}
