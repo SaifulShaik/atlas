@@ -57,7 +57,8 @@ export async function start(options: StartOptions): Promise<Running> {
   };
   const core: Core = { info, vault, settings, notebook, events };
   await notebook.rescan();
-  info.firstRun = settings.fresh && notebook.size === 0;
+  // Folders without notes can be a vault somebody emptied on purpose. Nothing at all means set-up never finished.
+  info.firstRun = notebook.size === 0 && (settings.fresh || notebook.folders.length === 0);
   notebook.onChange((change) => events.send({ type: 'notes', ...change, folders: notebook.folders }));
 
   const skills = await SkillLibrary.open(core);
