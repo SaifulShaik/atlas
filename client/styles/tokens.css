@@ -1,0 +1,126 @@
+/*
+ * Every colour, size and time in the app comes from here.
+ *
+ * Colour rules
+ *  - Vermilion (--accent) marks one thing only: what is selected, or the main action.
+ *  - Area colours (--area-0 to --area-7) are for dots, lines and region tints, never for text.
+ *  - Text uses --text, --text-2 or --text-3. All three pass 4.5:1 on every surface.
+ */
+:root {
+  --font: 'Instrument Sans Variable', system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-ui: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.1875rem;
+  --fs-xl: 1.4375rem;
+  --fs-2xl: 1.875rem;
+
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --s6: 2rem;
+  --s7: 3rem;
+  --s8: 4rem;
+
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 10px;
+
+  --control: 2rem;
+  --control-lg: 2.5rem;
+  --sidebar: 15rem;
+  --side-panel: 18rem;
+
+  --fast: 120ms;
+  --normal: 200ms;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --z-sticky: 10;
+  --z-drawer: 40;
+  --z-popover: 60;
+  --z-toast: 80;
+}
+
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #08090a;
+  --panel: #0d0e10;
+  --raised: #16181b;
+  --hover: #17191c;
+  --pressed: #212429;
+  --line: #22252a;
+  --line-control: #5b606a;
+
+  --text: #ecedee;
+  --text-2: #adb1b8;
+  --text-3: #8b9098;
+
+  --accent: #ff5a2b;
+  --accent-hover: #ff7448;
+  --accent-tint: #2b140c;
+  --on-accent: #140602;
+
+  --danger: #ff7a85;
+  --warn: #e0ae45;
+  --ok: #57bd8c;
+  --added: #10281c;
+  --removed: #32161a;
+
+  --area-0: #907bf8;
+  --area-1: #088870;
+  --area-2: #3666d5;
+  --area-3: #dd4c5c;
+  --area-4: #9c7300;
+  --area-5: #4da3cf;
+  --area-6: #b1409c;
+  --area-7: #6cae1b;
+  --area-none: #7c8189;
+
+  --shadow: 0 12px 32px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.4);
+  --scrim: rgb(0 0 0 / 0.6);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #fafaf7;
+  --panel: #f3f3ee;
+  --raised: #ffffff;
+  --hover: #ecece6;
+  --pressed: #e0e0d9;
+  --line: #dfdfd8;
+  --line-control: #86867d;
+
+  --text: #17181a;
+  --text-2: #4d5056;
+  --text-3: #63666c;
+
+  --accent: #cf3a0c;
+  --accent-hover: #b53008;
+  --accent-tint: #fbe5dc;
+  --on-accent: #ffffff;
+
+  --danger: #b4233a;
+  --warn: #8a5a00;
+  --ok: #1a7048;
+  --added: #dff3e6;
+  --removed: #fbe3e3;
+
+  --area-0: #5b3fb7;
+  --area-1: #27977e;
+  --area-2: #4a7cee;
+  --area-3: #b63947;
+  --area-4: #9b7727;
+  --area-5: #066f99;
+  --area-6: #882676;
+  --area-7: #406813;
+  --area-none: #7a7d83;
+
+  --shadow: 0 12px 32px rgb(40 40 30 / 0.16), 0 2px 6px rgb(40 40 30 / 0.1);
+  --scrim: rgb(30 30 25 / 0.35);
+}
