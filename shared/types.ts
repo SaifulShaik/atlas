@@ -1,0 +1,277 @@
+/**
+ * Types shared by the server and the browser.
+ * Paths are always relative to the vault, use "/" and, for notes, end in ".md".
+ */
+export type NotePath = string;
+export type AreaId = string;
+
+export type BrainRegion =
+  | 'frontal-left'
+  | 'frontal-right'
+  | 'parietal-left'
+  | 'parietal-right'
+  | 'temporal-left'
+  | 'temporal-right'
+  | 'occipital-left'
+  | 'occipital-right'
+  /** Skills live here: practised, automatic work. */
+  | 'cerebellum'
+  /** The inbox, daily notes and anything unsorted: everything arrives here first. */
+  | 'brainstem';
+
+/** One part of the company. It is a top-level folder on disk and a lobe of the brain on screen. */
+export interface Area {
+  id: AreaId;
+  name: string;
+  folder: string;
+  region: BrainRegion;
+  /** Step in the eight-colour area palette (0-7). The theme decides the actual colour. */
+  hue: number;
+  /** One line that says what belongs here. Used for sorting suggestions and shown in the UI. */
+  purpose: string;
+}
+
+export interface LinkRef {
+  /** Target exactly as written, without heading or alias: "Pricing" or "Sales/Pricing". */
+  target: string;
+  heading: string | null;
+  alias: string | null;
+  /** True for ![[embeds]]. */
+  embed: boolean;
+  /** "wiki" for [[links]], "md" for [text](file.md). */
+  kind: 'wiki' | 'md';
+  /** 1-based line in the file. */
+  line: number;
+}
+
+export interface Task {
+  /** `${path}:${line}`. Changes when the line moves, so never store it. */
+  id: string;
+  path: NotePath;
+  /** 1-based line in the file. */
+  line: number;
+  /** Text without the checkbox and without date or priority markers. */
+  text: string;
+  done: boolean;
+  /** YYYY-MM-DD */
+  due: string | null;
+  /** YYYY-MM-DD */
+  doneOn: string | null;
+  high: boolean;
+}
+
+export interface Heading {
+  level: number;
+  text: string;
+  line: number;
+}
+
+export interface NoteMeta {
+  path: NotePath;
+  /** File name without ".md". This is what people link to. */
+  title: string;
+  /** Folder part of the path, "" for the top level. */
+  folder: string;
+  /** Area that owns the note, or null for the inbox, daily notes and unsorted folders. */
+  area: AreaId | null;
+  tags: string[];
+  aliases: string[];
+  links: LinkRef[];
+  tasks: Task[];
+  headings: Heading[];
+  /** First readable sentence or two, without Markdown marks. */
+  excerpt: string;
+  words: number;
+  /** Milliseconds since 1970. */
+  created: number;
+  modified: number;
+  /** YAML front matter as plain data. */
+  props: Record<string, unknown>;
+  /** Set when the front matter could not be read. */
+  propsError: string | null;
+  /** Hash of the file. Send it back when saving so nobody's edits get lost. */
+  rev: string;
+}
+
+export interface NoteFile {
+  meta: NoteMeta;
+  content: string;
+}
+
+export type Theme = 'dark' | 'light' | 'system';
+
+export interface Settings {
+  version: 1;
+  /** Company name, shown at the top of the sidebar. */
+  name: string;
+  theme: Theme;
+  areas: Area[];
+  folders: { inbox: string; daily: string; templates: string; files: string };
+  brain: { spin: boolean; labels: 'none' | 'few' | 'all'; showSkills: boolean };
+  editor: { spellcheck: boolean; wide: boolean };
+  /** Remote images can reveal when you open a note, so they are off by default. */
+  remoteImages: boolean;
+  skills: {
+    /** Empty means Claude Code's own default model. */
+    model: string;
+    starred: string[];
+    /** Skill id to area id, for skills the sorter put in the wrong place. */
+    areas: Record<string, AreaId>;
+  };
+  plugins: { enabled: string[] };
+}
+
+export interface VaultInfo {
+  name: string;
+  /** Folder on this computer, for display. */
+  path: string;
+  version: string;
+  /** True the first time this vault is opened. */
+  firstRun: boolean;
+  demo: boolean;
+}
+
+export interface Bootstrap {
+  vault: VaultInfo;
+  settings: Settings;
+  notes: NoteMeta[];
+  folders: string[];
+}
+
+/* ---------- Search ---------- */
+
+export interface SearchSnippet {
+  line: number;
+  text: string;
+  /** Matches inside `text` as [start, end) pairs. */
+  ranges: [number, number][];
+}
+
+export interface SearchHit {
+  path: NotePath;
+  title: string;
+  area: AreaId | null;
+  score: number;
+  /** Matches inside the title. */
+  titleRanges: [number, number][];
+  snippets: SearchSnippet[];
+}
+
+export interface SearchResult {
+  query: string;
+  total: number;
+  hits: SearchHit[];
+}
+
+/* ---------- Skills and runs ---------- */
+
+export interface SkillMeta {
+  /** Unique: "pricing-strategy", or "plugin:skill" for skills that come from a plugin. */
+  id: string;
+  name: string;
+  description: string;
+  source: 'personal' | 'plugin' | 'vault';
+  plugin: string | null;
+  area: AreaId | null;
+  /** The skill ships scripts. Gyrus never runs them; it only reads. */
+  hasScripts: boolean;
+}
+
+export interface SkillFile {
+  meta: SkillMeta;
+  content: string;
+  /** Other files in the skill's folder, relative to it. */
+  files: string[];
+}
+
+export interface ClaudeStatus {
+  found: boolean;
+  version: string | null;
+  /** Plain-language reason when it cannot be used. */
+  problem: string | null;
+}
+
+/** "new" writes a new note, "edit" rewrites the chosen one. Both wait for approval. */
+export type RunMode = 'new' | 'edit';
+
+export type RunStatus =
+  | 'queued'
+  | 'running'
+  /** Finished. The draft is waiting for a yes or a no. */
+  | 'waiting'
+  | 'approved'
+  | 'rejected'
+  | 'failed'
+  | 'stopped';
+
+export interface RunRequest {
+  skillId: string;
+  notePath: NotePath | null;
+  instruction: string;
+  mode: RunMode;
+}
+
+export interface Draft {
+  title: string;
+  /** What Claude did, in a sentence or two. */
+  summary: string;
+  /** Full Markdown of the note as it would be saved. */
+  content: string;
+  /** Where it would be saved. The founder can change it before approving. */
+  path: NotePath;
+  /** For edits: the note as it was when the run started, and its rev. */
+  before: string | null;
+  baseRev: string | null;
+}
+
+export interface RunStep {
+  at: number;
+  text: string;
+}
+
+export interface Run extends RunRequest {
+  id: string;
+  skillName: string;
+  status: RunStatus;
+  createdAt: number;
+  startedAt: number | null;
+  finishedAt: number | null;
+  /** When the founder said yes or no. */
+  decidedAt: number | null;
+  costUsd: number | null;
+  error: string | null;
+  steps: RunStep[];
+  draft: Draft | null;
+  /** Where the approved draft was saved. */
+  savedPath: NotePath | null;
+  /** Run this one improves on, after "Ask for changes". */
+  revises: string | null;
+}
+
+/* ---------- Plugins ---------- */
+
+export interface PluginInfo {
+  id: string;
+  name: string;
+  version: string;
+  description: string;
+  author: string | null;
+  enabled: boolean;
+  /** Reason the plugin cannot be loaded, in plain language. */
+  problem: string | null;
+  hasStyles: boolean;
+}
+
+/* ---------- Live updates ---------- */
+
+export type ServerEvent =
+  | { type: 'hello' }
+  | { type: 'notes'; changed: NoteMeta[]; removed: NotePath[]; folders: string[] }
+  | { type: 'settings'; settings: Settings }
+  | { type: 'run'; run: Run }
+  | { type: 'plugins'; plugins: PluginInfo[] };
+
+/** Every API error has this shape. `message` is written for people. */
+export interface ApiError {
+  error: { code: string; message: string; details?: unknown };
+}
