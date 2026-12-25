@@ -1,0 +1,191 @@
+.field {
+  display: grid;
+  gap: var(--s1);
+}
+
+.label {
+  font-weight: 500;
+}
+
+.hint {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.error {
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}
+
+.input {
+  width: 100%;
+  min-height: var(--control);
+  padding: 0.3rem 0.625rem;
+  border: 1px solid var(--line-control);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  transition: border-color var(--fast);
+}
+
+.input:hover {
+  border-color: var(--text-3);
+}
+
+.input:focus-visible {
+  outline-offset: 0;
+  border-color: transparent;
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.input:disabled {
+  opacity: 0.5;
+}
+
+textarea.input {
+  min-height: 5rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+select.input {
+  padding-right: 1.75rem;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-2) 50%), linear-gradient(-45deg, transparent 50%, var(--text-2) 50%);
+  background-position: right 0.95rem center, right 0.7rem center;
+  background-size: 0.27rem 0.27rem;
+  background-repeat: no-repeat;
+}
+
+.switchRow {
+  display: flex;
+  gap: var(--s4);
+  align-items: flex-start;
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+.switchRow > span:first-child {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.switch {
+  flex: none;
+  position: relative;
+  width: 2.125rem;
+  height: 1.25rem;
+  margin: 0.05rem 0 0;
+  border-radius: 1rem;
+  border: 1px solid var(--line-control);
+  background: var(--raised);
+  appearance: none;
+  cursor: pointer;
+  transition: background-color var(--fast), border-color var(--fast);
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 0.1875rem;
+  left: 0.1875rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--text-2);
+  transition: translate var(--normal) var(--ease), background-color var(--fast);
+}
+
+.switch:checked {
+  border-color: var(--text);
+  background: var(--text);
+}
+
+.switch:checked::after {
+  translate: 0.875rem 0;
+  background: var(--bg);
+}
+
+.check {
+  flex: none;
+  position: relative;
+  width: 1.0625rem;
+  height: 1.0625rem;
+  margin: 0;
+  border: 1.5px solid var(--line-control);
+  border-radius: var(--r-sm);
+  appearance: none;
+  cursor: pointer;
+  transition: background-color var(--fast), border-color var(--fast);
+}
+
+/* A bigger target than the box itself. */
+.check::before {
+  content: '';
+  position: absolute;
+  inset: -0.45rem;
+}
+
+.check:hover {
+  border-color: var(--text-2);
+}
+
+.check:checked {
+  border-color: var(--text-2);
+  background: var(--text-2);
+}
+
+.check:checked::after {
+  content: '';
+  position: absolute;
+  top: 0.1rem;
+  left: 0.275rem;
+  width: 0.25rem;
+  height: 0.5rem;
+  border: solid var(--bg);
+  border-width: 0 2px 2px 0;
+  rotate: 42deg;
+}
+
+.segments {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--r-md);
+  background: var(--raised);
+}
+
+.segments label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: calc(var(--control) - 4px);
+  padding: 0 0.7rem;
+  border-radius: var(--r-sm);
+  color: var(--text-2);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--fast), color var(--fast);
+}
+
+.segments label:hover {
+  color: var(--text);
+}
+
+.segments label:has(:checked) {
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.segments label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+}
+
+.segments input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
