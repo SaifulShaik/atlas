@@ -123,7 +123,8 @@ export async function start(options: StartOptions): Promise<Running> {
     const still = process.env.GYRUS_STILL === '1';
     const vite = await createServer({
       root: PROJECT,
-      server: { middlewareMode: true, hmr: still ? false : { server }, watch: still ? null : undefined },
+      // Without its own server the live connection uses one fixed port, and two dev servers at once would mix.
+      server: { middlewareMode: true, ws: { server }, hmr: still ? false : { server }, watch: still ? null : undefined },
       appType: 'custom',
     });
     closeDev = () => vite.close();
