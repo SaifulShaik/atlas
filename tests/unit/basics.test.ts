@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+import { areaOfPath, DEFAULT_AREAS, guessAreas, REGIONS } from '../../shared/areas.ts';
+import { addDays, daysBetween, isDay, parseDay } from '../../shared/dates.ts';
+import { freePath, safeTitle, titleProblem } from '../../shared/paths.ts';
+import { parseTaskLine, setTaskDone, setTaskDue } from '../../shared/tasks.ts';
+
+describe('titles', () => {
+  it('makes safe file names', () => {
+    expect(safeTitle('  Call: Ana / Bo?  ')).toBe('Call Ana Bo');
+    expect(safeTitle('...')).toBe('Untitled');
+    expect(safeTitle('CON')).toBe('CON note');
+  });
+
+  it('explains what is wrong', () => {
+    expect(titleProblem('Fine name')).toBeNull();
+    expect(titleProblem('a/b')).toContain('/');
+    expect(titleProblem(' ')).toBeTruthy();
+  });
+
+  it('adds a number when the name is taken', () => {
+    expect(freePath('Inbox', 'Idea', (p) => p === 'Inbox/Idea.md')).toBe('Inbox/Idea 2.md');
+  });
+});
+
+describe('days', () => {
+  it('checks real calendar days', () => {
+    expect(isDay('2026-02-29')).toBe(false);
+    expect(isDay('2028-02-29')).toBe(true);
+  });
+
+  it('adds and counts days across months and clock changes', () => {
+    expect(addDays('2026-02-27', 3)).toBe('2026-03-02');
+    expect(daysBetween('2026-03-28', '2026-03-30')).toBe(2);
+  });
+
+  it('understands everyday words', () => {
+    const friday = '2026-12-25';
+    expect(parseDay('tomorrow', friday)).toBe('2026-12-26');
+    expect(parseDay('fri', friday)).toBe('2027-01-01');
+    expect(parseDay('monday', friday)).toBe('2026-12-28');
+    expect(parseDay('in 2 weeks', friday)).toBe('2027-01-08');
+    expect(parseDay('soon', friday)).toBeNull();
+  });
+});
+
+describe('tasks', () => {
+  it('reads both date styles', () => {
+    expect(parseTaskLine('- [ ] Ship it due:2026-03-01 priority:high')).toEqual({ done: false, text: 'Ship it', due: '2026-03-01', doneOn: null, high: true });
+    expect(parseTaskLine('  * [x] Pay ⏫ 📅 2026-03-01 ✅ 2026-02-28')).toEqual({ done: true, text: 'Pay', due: '2026-03-01', doneOn: '2026-02-28', high: true });
+    expect(parseTaskLine('- not a task')).toBeNull();
+  });
+
+  it('ticks, unticks and moves the due date without touching the rest', () => {
+    const line = '  - [ ] Call [[Ana]] due:2026-03-01';
+    const done = setTaskDone(line, true, '2026-02-20');
+    expect(done).toBe('  - [x] Call [[Ana]] due:2026-03-01 done:2026-02-20');
+    expect(setTaskDone(done, false, '2026-02-21')).toBe(line);
+    expect(setTaskDue(line, '2026-04-01')).toBe('  - [ ] Call [[Ana]] due:2026-04-01');
+    expect(setTaskDue(line, null)).toBe('  - [ ] Call [[Ana]]');
+  });
+});
+
+describe('areas', () => {
+  const folders = { inbox: 'Inbox', daily: 'Daily', templates: 'Templates', files: 'Files' };
+
+  it('has one lobe and one colour for each default area', () => {
+    expect(new Set(DEFAULT_AREAS.map((a) => a.region)).size).toBe(REGIONS.length);
+    expect(new Set(DEFAULT_AREAS.map((a) => a.hue)).size).toBe(8);
+  });
+
+  it('finds the area from the top folder', () => {
+    expect(areaOfPath('sales/2026/Acme.md', DEFAULT_AREAS)).toBe('sales');
+    expect(areaOfPath('Loose.md', DEFAULT_AREAS)).toBeNull();
+  });
+
+  it('maps the folders of an existing vault, keeping known names in place', () => {
+    const areas = guessAreas(new Map([['Marketing', 3], ['Büro & Co', 9], ['Inbox', 40]]), folders);
+    expect(areas.map((a) => a.id)).toEqual(['marketing', 'buro-co']);
+    expect(areas[0]!.region).toBe('temporal-left');
+    expect(areas[1]!.region).not.toBe('temporal-left');
+  });
+
+  it('falls back to the default areas for an empty vault', () => {
+    expect(guessAreas(new Map(), folders)).toHaveLength(8);
+  });
+});

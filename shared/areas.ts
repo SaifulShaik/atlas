@@ -1,0 +1,87 @@
+import type { Area, AreaId, BrainRegion, Settings } from './types.ts';
+import { topFolder } from './paths.ts';
+
+/** The eight lobes, in the order areas fill them. A brain has eight, so a company gets eight. */
+export const REGIONS: BrainRegion[] = [
+  'frontal-left',
+  'frontal-right',
+  'parietal-right',
+  'temporal-left',
+  'temporal-right',
+  'parietal-left',
+  'occipital-right',
+  'occipital-left',
+];
+
+export const MAX_AREAS = REGIONS.length;
+
+export const DEFAULT_AREAS: Area[] = [
+  { id: 'strategy', name: 'Strategy', folder: 'Strategy', region: 'frontal-left', hue: 0, purpose: 'Goals, decisions, pricing, fundraising and the plan for the year.' },
+  { id: 'product', name: 'Product', folder: 'Product', region: 'frontal-right', hue: 1, purpose: 'What we build and why: specs, roadmap, feedback and research.' },
+  { id: 'engineering', name: 'Engineering', folder: 'Engineering', region: 'parietal-right', hue: 2, purpose: 'How it works: architecture, bugs, releases and tech choices.' },
+  { id: 'marketing', name: 'Marketing', folder: 'Marketing', region: 'temporal-left', hue: 3, purpose: 'How people find us: positioning, content, launches and channels.' },
+  { id: 'sales', name: 'Sales', folder: 'Sales', region: 'temporal-right', hue: 4, purpose: 'Customers, leads, calls, proposals and support.' },
+  { id: 'operations', name: 'Operations', folder: 'Operations', region: 'parietal-left', hue: 5, purpose: 'Money, legal, tools and the routines that keep things running.' },
+  { id: 'people', name: 'People', folder: 'People', region: 'occipital-right', hue: 6, purpose: 'Team, hiring, contacts, advisors and investors.' },
+  { id: 'knowledge', name: 'Knowledge', folder: 'Knowledge', region: 'occipital-left', hue: 7, purpose: 'What we learned: books, articles, market notes and how-tos.' },
+];
+
+export function areaOfPath(path: string, areas: Area[]): AreaId | null {
+  const top = topFolder(path).toLowerCase();
+  if (!top) return null;
+  return areas.find((area) => area.folder.toLowerCase() === top)?.id ?? null;
+}
+
+/** Folders that belong to the app rather than to an area. */
+export function isSystemFolder(folder: string, folders: Settings['folders']): boolean {
+  const name = folder.toLowerCase();
+  return [folders.inbox, folders.daily, folders.templates, folders.files].some((f) => f.toLowerCase() === name);
+}
+
+/**
+ * Picks areas for a folder of notes that was not made by Gyrus, such as an Obsidian vault.
+ * The fullest top-level folders become areas; known names keep their usual lobe.
+ */
+export function guessAreas(counts: Map<string, number>, folders: Settings['folders']): Area[] {
+  const names = [...counts.entries()]
+    .filter(([name, count]) => name && count > 0 && !isSystemFolder(name, folders))
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, MAX_AREAS)
+    .map(([name]) => name);
+  if (!names.length) return DEFAULT_AREAS.map((area) => ({ ...area }));
+
+  const known = new Map(DEFAULT_AREAS.map((area) => [area.name.toLowerCase(), area]));
+  const areas: Area[] = [];
+  const freeRegions = new Set(REGIONS);
+  const freeHues = new Set(REGIONS.map((_, i) => i));
+  for (const name of names) {
+    const match = known.get(name.toLowerCase());
+    if (!match) continue;
+    areas.push({ ...match, folder: name, name });
+    freeRegions.delete(match.region);
+    freeHues.delete(match.hue);
+  }
+  for (const name of names) {
+    if (known.has(name.toLowerCase())) continue;
+    const region = [...freeRegions][0]!;
+    const hue = [...freeHues][0]!;
+    freeRegions.delete(region);
+    freeHues.delete(hue);
+    areas.push({ id: uniqueId(slug(name), areas), name, folder: name, region, hue, purpose: '' });
+  }
+  return areas;
+}
+
+export const slug = (text: string): string =>
+  text
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/^-+|-+$/g, '') || 'area';
+
+function uniqueId(id: string, areas: Area[]): string {
+  let next = id;
+  for (let n = 2; areas.some((area) => area.id === next); n++) next = `${id}-${n}`;
+  return next;
+}
