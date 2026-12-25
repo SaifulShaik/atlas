@@ -138,6 +138,26 @@ export interface Bootstrap {
   folders: string[];
 }
 
+/* ---------- First start ---------- */
+
+/** One of the notes a new workspace can begin with. */
+export interface StarterNote {
+  path: NotePath;
+  /** Default area it belongs to, or null for notes every workspace gets. */
+  area: AreaId | null;
+  /** Notes it links to. */
+  links: NotePath[];
+}
+
+export interface SetupRequest {
+  /** Company name. Empty keeps the default. */
+  name: string;
+  /** The default areas to keep, with the names the founder gave them. */
+  areas: { id: AreaId; name: string }[];
+  /** False creates only the folders. */
+  starter: boolean;
+}
+
 /* ---------- Search ---------- */
 
 export interface SearchSnippet {

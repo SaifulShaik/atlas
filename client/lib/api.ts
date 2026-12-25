@@ -10,8 +10,10 @@ import type {
   RunRequest,
   SearchResult,
   Settings,
+  SetupRequest,
   SkillFile,
   SkillMeta,
+  StarterNote,
 } from '../../shared/types.ts';
 
 /** A failed request. `message` can be shown to people as it is. */
@@ -98,7 +100,13 @@ export const api = {
     request<NoteMeta>('POST', '/api/tasks', { body: { path: task.path, line: task.line, text: task.text, ...change } }),
   upload: (file: File) => request<{ path: string }>('POST', `/api/files?name=${encodeURIComponent(file.name)}`, { body: file }),
 
-  search: (query: string, signal?: AbortSignal) => request<SearchResult>('GET', `/api/search?q=${encodeURIComponent(query)}`, { signal }),
+  starterNotes: () => request<StarterNote[]>('GET', '/api/setup'),
+  /** Only for a vault without notes. Answers with the note to open first. */
+  setUp: (choices: SetupRequest) => request<{ open: NotePath | null }>('POST', '/api/setup', { body: choices }),
+
+  /** `limit` is the number of notes to answer with. */
+  search: (query: string, signal?: AbortSignal, limit?: number) =>
+    request<SearchResult>('GET', `/api/search?q=${encodeURIComponent(query)}${limit ? `&limit=${limit}` : ''}`, { signal }),
 
   claude: () => request<ClaudeStatus>('GET', '/api/claude'),
   skills: () => request<SkillMeta[]>('GET', '/api/skills'),
