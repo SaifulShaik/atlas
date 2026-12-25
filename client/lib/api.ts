@@ -1,0 +1,113 @@
+import type {
+  ApiError,
+  Bootstrap,
+  ClaudeStatus,
+  NoteFile,
+  NoteMeta,
+  NotePath,
+  PluginInfo,
+  Run,
+  RunRequest,
+  SearchResult,
+  Settings,
+  SkillFile,
+  SkillMeta,
+} from '../../shared/types.ts';
+
+/** A failed request. `message` can be shown to people as it is. */
+export class ApiFailure extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly details: unknown;
+  constructor(status: number, code: string, message: string, details?: unknown) {
+    super(message);
+    this.name = 'ApiFailure';
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+export const messageOf = (error: unknown): string =>
+  error instanceof ApiFailure ? error.message : 'Something went wrong. Try again.';
+
+export interface RequestOptions {
+  /** Sent as JSON, unless it is a Blob. */
+  body?: unknown;
+  signal?: AbortSignal;
+  /** Lets the request finish while the page closes. */
+  keepalive?: boolean;
+}
+
+export async function request<T>(method: string, path: string, { body, signal, keepalive }: RequestOptions = {}): Promise<T> {
+  const headers: Record<string, string> = { 'x-gyrus': '1' };
+  const isBlob = body instanceof Blob;
+  if (body !== undefined && !isBlob) headers['content-type'] = 'application/json';
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method,
+      headers,
+      signal,
+      keepalive,
+      body: body === undefined ? undefined : isBlob ? body : JSON.stringify(body),
+    });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new ApiFailure(0, 'offline', 'Gyrus is not running. Start it again in the terminal, then try once more.');
+  }
+  const value: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const failure = (value as ApiError | null)?.error;
+    throw new ApiFailure(response.status, failure?.code ?? 'unknown', failure?.message ?? 'Something went wrong. Try again.', failure?.details);
+  }
+  return value as T;
+}
+
+/** Makes a vault path safe to use inside an address. */
+export const encodePath = (path: string): string => path.split('/').map(encodeURIComponent).join('/');
+
+/** Address of a picture or other file in the vault. */
+export const fileUrl = (path: string): string => `/api/files/${encodePath(path)}`;
+
+export type SettingsPatch = { [K in keyof Settings]?: Settings[K] extends unknown[] ? Settings[K] : Settings[K] extends object ? Partial<Settings[K]> : Settings[K] };
+
+export interface TaskChange {
+  done?: boolean;
+  /** YYYY-MM-DD, or null to remove the date. */
+  due?: string | null;
+}
+
+export const api = {
+  vault: () => request<Bootstrap>('GET', '/api/vault'),
+  saveSettings: (patch: SettingsPatch) => request<Settings>('PUT', '/api/settings', { body: patch }),
+
+  readNote: (path: NotePath, signal?: AbortSignal) => request<NoteFile>('GET', `/api/notes/${encodePath(path)}`, { signal }),
+  /** Fails with code "changed" and `{ content, rev }` when the note changed since `baseRev`. */
+  saveNote: (path: NotePath, content: string, baseRev: string | null, keepalive = false) =>
+    request<NoteMeta>('PUT', `/api/notes/${encodePath(path)}`, { body: { content, baseRev }, keepalive }),
+  /** With `unique`, a taken name gets a number instead of failing. */
+  createNote: (path: NotePath, content = '', unique = false) => request<NoteMeta>('POST', '/api/notes', { body: { path, content, unique } }),
+  trashNote: (path: NotePath) => request<{ ticket: string }>('DELETE', `/api/notes/${encodePath(path)}`),
+  restoreNote: (ticket: string) => request<NoteMeta>('POST', '/api/restore', { body: { ticket } }),
+  /** Moves a note or a folder. Links follow. */
+  move: (from: string, to: string) => request<{ moved: Record<NotePath, NotePath>; relinked: number }>('POST', '/api/move', { body: { from, to } }),
+  createFolder: (path: string) => request<{ ok: true }>('POST', '/api/folders', { body: { path } }),
+  daily: (day: string) => request<NoteMeta>('POST', '/api/daily', { body: { day } }),
+  changeTask: (task: { path: NotePath; line: number; text: string }, change: TaskChange) =>
+    request<NoteMeta>('POST', '/api/tasks', { body: { path: task.path, line: task.line, text: task.text, ...change } }),
+  upload: (file: File) => request<{ path: string }>('POST', `/api/files?name=${encodeURIComponent(file.name)}`, { body: file }),
+
+  search: (query: string, signal?: AbortSignal) => request<SearchResult>('GET', `/api/search?q=${encodeURIComponent(query)}`, { signal }),
+
+  claude: () => request<ClaudeStatus>('GET', '/api/claude'),
+  skills: () => request<SkillMeta[]>('GET', '/api/skills'),
+  skill: (id: string) => request<SkillFile>('GET', `/api/skills/${encodeURIComponent(id)}`),
+  runs: () => request<Run[]>('GET', '/api/runs'),
+  startRun: (run: RunRequest & { revises?: string }) => request<Run>('POST', '/api/runs', { body: run }),
+  stopRun: (id: string) => request<Run>('POST', `/api/runs/${id}/stop`),
+  approveRun: (id: string, draft: { path: NotePath; content: string }) => request<Run>('POST', `/api/runs/${id}/approve`, { body: draft }),
+  rejectRun: (id: string) => request<Run>('POST', `/api/runs/${id}/reject`),
+
+  plugins: () => request<PluginInfo[]>('GET', '/api/plugins'),
+};
