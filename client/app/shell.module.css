@@ -1,0 +1,268 @@
+.shell {
+  display: grid;
+  grid-template: minmax(0, 1fr) / var(--sidebar) minmax(0, 1fr);
+  height: 100dvh;
+}
+
+.collapsed {
+  grid-template-columns: 0 minmax(0, 1fr);
+}
+
+.main {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.main > section {
+  height: 100%;
+  outline: none;
+}
+
+.expand {
+  position: absolute;
+  z-index: var(--z-sticky);
+  top: var(--s2);
+  left: var(--s2);
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.collapsed .sidebar {
+  visibility: hidden;
+}
+
+.top {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s2) var(--s2) var(--s3);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s1);
+}
+
+.company {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  min-height: var(--control);
+  padding: 0 var(--s2);
+  border-radius: var(--r-md);
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.company:hover,
+.company[aria-expanded='true'] {
+  background: var(--hover);
+}
+
+.company svg {
+  flex: none;
+  color: var(--text-3);
+}
+
+.find {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--control);
+  padding: 0 0.625rem;
+  border-radius: var(--r-md);
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text-3);
+}
+
+.find:hover {
+  background: var(--hover);
+}
+
+.find > span:first-of-type {
+  flex: 1;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 1.875rem;
+  padding: 0 0.625rem;
+  border-radius: var(--r-md);
+  color: var(--text-2);
+  text-decoration: none;
+  transition: background-color var(--fast), color var(--fast);
+}
+
+.item > span:first-of-type {
+  flex: 1;
+}
+
+.item svg {
+  flex: none;
+}
+
+.item:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.item[aria-current] {
+  background: var(--pressed);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.item[aria-current] svg {
+  color: var(--accent);
+}
+
+.count {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.item[aria-current] .count {
+  color: var(--text-2);
+}
+
+.nav {
+  padding: 0 var(--s2);
+}
+
+.tree {
+  flex: 1;
+  min-height: 0;
+  margin-top: var(--s4);
+  padding: 0 var(--s2) var(--s4);
+  overflow-y: auto;
+}
+
+.foot {
+  display: grid;
+  gap: 1px;
+  padding: var(--s2);
+  border-top: 1px solid var(--line);
+}
+
+.offline {
+  display: flex;
+  gap: var(--s2);
+  align-items: flex-start;
+  padding: var(--s2) 0.625rem;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.offline svg {
+  flex: none;
+  margin-top: 0.15rem;
+  color: var(--warn);
+}
+
+.bar {
+  display: none;
+}
+
+.boot {
+  display: grid;
+  place-items: center;
+  height: 100dvh;
+  padding: var(--s5);
+}
+
+.boot > * {
+  width: min(26rem, 100%);
+}
+
+.skip {
+  position: fixed;
+  z-index: var(--z-toast);
+  top: var(--s2);
+  left: var(--s2);
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r-md);
+  background: var(--text);
+  color: var(--bg);
+  translate: 0 -4rem;
+}
+
+.skip:focus {
+  translate: 0;
+}
+
+@media (max-width: 47.5rem) {
+  .shell,
+  .collapsed {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: var(--s1);
+    padding: var(--s1) var(--s2);
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+  }
+
+  .bar strong {
+    flex: 1;
+    font-weight: 600;
+  }
+
+  .expand {
+    display: none;
+  }
+
+  .sidebar,
+  .collapsed .sidebar {
+    position: fixed;
+    z-index: var(--z-drawer);
+    inset: 0 auto 0 0;
+    width: min(18rem, 86vw);
+    visibility: hidden;
+    translate: -100% 0;
+    transition: translate var(--normal) var(--ease), visibility 0s var(--normal);
+  }
+
+  .drawer .sidebar {
+    visibility: visible;
+    translate: 0;
+    box-shadow: var(--shadow);
+    transition: translate var(--normal) var(--ease);
+  }
+
+  .scrim {
+    position: fixed;
+    z-index: calc(var(--z-drawer) - 1);
+    inset: 0;
+    background: var(--scrim);
+  }
+
+  .item {
+    min-height: 2.5rem;
+  }
+}
+
+@media (min-width: 47.51rem) {
+  .scrim {
+    display: none;
+  }
+}

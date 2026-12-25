@@ -1,0 +1,39 @@
+import { lazy, type ReactNode } from 'react';
+import type { Route } from './router.ts';
+
+const Brain = lazy(() => import('../features/brain/index.tsx'));
+const Company = lazy(() => import('../features/company/index.tsx'));
+const Notes = lazy(() => import('../features/notes/index.tsx'));
+const Plugin = lazy(() => import('../features/plugins/index.tsx'));
+const Review = lazy(() => import('../features/review/index.tsx'));
+const Search = lazy(() => import('../features/search/index.tsx'));
+const Settings = lazy(() => import('../features/settings/index.tsx'));
+const Skills = lazy(() => import('../features/skills/index.tsx'));
+const Tidy = lazy(() => import('../features/tidy/index.tsx'));
+const Today = lazy(() => import('../features/today/index.tsx'));
+
+/** Views read extra parts of the address, such as the chosen area, with useRoute(). */
+export function renderView(route: Route): ReactNode {
+  switch (route.view) {
+    case 'brain':
+      return <Brain />;
+    case 'company':
+      return <Company />;
+    case 'note':
+      return <Notes path={route.path} line={route.line} />;
+    case 'today':
+      return <Today />;
+    case 'tidy':
+      return <Tidy />;
+    case 'skills':
+      return <Skills />;
+    case 'review':
+      return <Review />;
+    case 'search':
+      return <Search />;
+    case 'settings':
+      return <Settings />;
+    case 'plugin':
+      return <Plugin id={route.id} />;
+  }
+}

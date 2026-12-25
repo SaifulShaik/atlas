@@ -1,0 +1,123 @@
+import { Menu as MenuIcon, PanelLeft, Search, SquarePen } from 'lucide-react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { startPlugins } from '../features/plugins/host.ts';
+import { cx } from '../lib/cx.ts';
+import { openCapture, openPalette, toggleSidebar, useUi } from '../store/ui.ts';
+import { useVault } from '../store/vault.ts';
+import { DialogHost, Toasts } from '../ui/Dialog.tsx';
+import { Button, Empty, IconButton, Skeleton } from '../ui/index.ts';
+import { commandKeys, listenForKeys } from './commands.ts';
+import { ErrorBoundary } from './ErrorBoundary.tsx';
+import { connect, loadVault } from './live.ts';
+import { toHref, useRoute } from './router.ts';
+import css from './shell.module.css';
+import { Sidebar } from './Sidebar.tsx';
+import { useTheme } from './theme.ts';
+import { renderView } from './views.tsx';
+
+const Palette = lazy(() => import('../features/palette/index.tsx'));
+const Capture = lazy(() => import('../features/capture/index.tsx'));
+const Welcome = lazy(() => import('../features/welcome/index.tsx'));
+
+const TITLES: Record<string, string> = { brain: 'Brain', company: 'Company', today: 'Today', tidy: 'Tidy up', skills: 'Skills', review: 'Waiting for you', search: 'Search', settings: 'Settings', plugin: 'Plugin' };
+
+function Shell() {
+  const route = useRoute((state) => state.route);
+  const name = useVault((state) => state.info.name);
+  const { sidebarOpen, drawerOpen, palette, capture } = useUi();
+  const main = useRef<HTMLElement>(null);
+  const first = useRef(true);
+  const title = route.view === 'note' ? route.path.replace(/^.*\/|\.md$/g, '') : TITLES[route.view]!;
+
+  useEffect(() => {
+    document.title = `${title} · ${name}`;
+  }, [title, name]);
+
+  // A new view starts at its own beginning for keyboards and screen readers.
+  useEffect(() => {
+    if (first.current) first.current = false;
+    else if (!main.current?.contains(document.activeElement)) main.current?.focus({ preventScroll: true });
+  }, [route.view]);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const close = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') useUi.setState({ drawerOpen: false });
+    };
+    addEventListener('keydown', close);
+    return () => removeEventListener('keydown', close);
+  }, [drawerOpen]);
+
+  return (
+    <div className={cx(css.shell, !sidebarOpen && css.collapsed, drawerOpen && css.drawer)}>
+      <a className={css.skip} href="#main" onClick={(event) => (event.preventDefault(), main.current?.focus())}>
+        Skip to the content
+      </a>
+      <Sidebar />
+      {drawerOpen && <div className={css.scrim} onClick={() => useUi.setState({ drawerOpen: false })} />}
+      <div className={css.bar}>
+        <IconButton label="Open the menu" icon={MenuIcon} aria-expanded={drawerOpen} aria-controls="sidebar" onClick={() => useUi.setState({ drawerOpen: true })} />
+        <strong className="truncate">{title}</strong>
+        <IconButton label="Find anything" icon={Search} onClick={() => openPalette()} />
+        <IconButton label="Capture a thought" icon={SquarePen} onClick={() => openCapture()} />
+      </div>
+      <main className={css.main}>
+        {!sidebarOpen && (
+          <div className={css.expand}>
+            <IconButton label="Show the sidebar" icon={PanelLeft} keys={commandKeys('sidebar')} onClick={toggleSidebar} />
+          </div>
+        )}
+        <section ref={main} id="main" tabIndex={-1} aria-label={title}>
+          <ErrorBoundary resetKey={toHref(route)}>
+            <Suspense fallback={null}>{renderView(route)}</Suspense>
+          </ErrorBoundary>
+        </section>
+      </main>
+      <Suspense fallback={null}>
+        {palette && <Palette />}
+        {capture && <Capture />}
+      </Suspense>
+    </div>
+  );
+}
+
+export function App() {
+  const { status, error, info } = useVault();
+  const [welcomed, setWelcomed] = useState(false);
+  useTheme();
+  useEffect(connect, []);
+  useEffect(listenForKeys, []);
+  useEffect(() => {
+    if (status === 'ready') startPlugins();
+  }, [status]);
+
+  if (status === 'loading') {
+    return (
+      <div className={css.boot}>
+        <Skeleton lines={3} label="Opening your notes" />
+      </div>
+    );
+  }
+  if (status === 'failed') {
+    return (
+      <div className={css.boot}>
+        <Empty title="Gyrus could not open your notes" actions={<Button variant="primary" onClick={() => void loadVault()}>Try again</Button>}>
+          {error}
+        </Empty>
+      </div>
+    );
+  }
+  return (
+    <>
+      {info.firstRun && !welcomed ? (
+        <Suspense fallback={null}>
+          <Welcome onDone={() => setWelcomed(true)} />
+        </Suspense>
+      ) : (
+        <Shell />
+      )}
+      <DialogHost />
+      <Toasts />
+    </>
+  );
+}
