@@ -29,6 +29,7 @@ function Shell() {
   const { sidebarOpen, drawerOpen, palette, capture, run } = useUi();
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
+  useEffect(listenForKeys, []);
   const title = route.view === 'note' ? route.path.replace(/^.*\/|\.md$/g, '') : TITLES[route.view]!;
 
   useEffect(() => {
@@ -90,7 +91,6 @@ export function App() {
   const [welcomed, setWelcomed] = useState(false);
   useTheme();
   useEffect(connect, []);
-  useEffect(listenForKeys, []);
   useEffect(() => {
     if (status === 'ready') startPlugins();
   }, [status]);
