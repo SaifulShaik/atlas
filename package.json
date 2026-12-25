@@ -1,0 +1,73 @@
+{
+  "name": "gyrus",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A startup workspace shaped like a brain. Plain Markdown notes, tasks and Claude skills, all on your computer.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "bin": {
+    "gyrus": "bin/gyrus.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SaifulShaik/gyrus.git"
+  },
+  "keywords": [
+    "notes",
+    "markdown",
+    "knowledge-graph",
+    "second-brain",
+    "startup",
+    "claude",
+    "local-first",
+    "obsidian"
+  ],
+  "scripts": {
+    "start": "node bin/gyrus.mjs",
+    "demo": "node bin/gyrus.mjs --demo",
+    "dev": "node server/main.ts --dev",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.5",
+    "@fontsource-variable/geist-mono": "^6.0.0",
+    "@fontsource-variable/instrument-sans": "^6.0.0",
+    "@lezer/highlight": "^1.2.5",
+    "@lezer/markdown": "^1.8.3",
+    "diff": "^10.0.1",
+    "dompurify": "^3.5.2",
+    "lucide-react": "^1.96.0",
+    "markdown-it": "^15.2.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0",
+    "yaml": "^2.9.1",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/markdown-it": "^14.2.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "happy-dom": "^21.0.4",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
