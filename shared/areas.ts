@@ -54,9 +54,9 @@ export function guessAreas(counts: Map<string, number>, folders: Settings['folde
   const areas: Area[] = [];
   const freeRegions = new Set(REGIONS);
   const freeHues = new Set(REGIONS.map((_, i) => i));
-  for (const name of names) {
-    const match = known.get(name.toLowerCase());
-    if (!match) continue;
+  for (const match of DEFAULT_AREAS) {
+    const name = names.find((folder) => folder.toLowerCase() === match.name.toLowerCase());
+    if (!name) continue;
     areas.push({ ...match, folder: name, name });
     freeRegions.delete(match.region);
     freeHues.delete(match.hue);

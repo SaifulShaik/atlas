@@ -80,6 +80,11 @@ describe('areas', () => {
     expect(areas[1]!.region).not.toBe('temporal-left');
   });
 
+  it('keeps the usual order, so neighbours never get similar colours', () => {
+    const areas = guessAreas(new Map([['Sales', 9], ['Strategy', 1], ['Product', 5]]), folders);
+    expect(areas.map((a) => a.id)).toEqual(['strategy', 'product', 'sales']);
+  });
+
   it('falls back to the default areas for an empty vault', () => {
     expect(guessAreas(new Map(), folders)).toHaveLength(8);
   });
