@@ -1,0 +1,88 @@
+import { create } from 'zustand';
+import { load, store } from '../lib/storage.ts';
+
+export interface Toast {
+  id: number;
+  message: string;
+  kind: 'info' | 'error';
+  action?: { label: string; run: () => unknown };
+}
+
+export interface ConfirmRequest {
+  kind: 'confirm';
+  title: string;
+  body?: string;
+  confirm: string;
+  cancel?: string;
+  danger?: boolean;
+  resolve: (yes: boolean) => void;
+}
+
+export interface TextRequest {
+  kind: 'text';
+  title: string;
+  label: string;
+  value?: string;
+  hint?: string;
+  confirm: string;
+  /** Returns what is wrong with the text, or null. */
+  check?: (value: string) => string | null;
+  resolve: (value: string | null) => void;
+}
+
+interface UiState {
+  sidebarOpen: boolean;
+  /** The drawer on small screens. */
+  drawerOpen: boolean;
+  sidePanelOpen: boolean;
+  /** What the command palette shows first, or null while it is closed. */
+  palette: 'all' | 'commands' | null;
+  /** The capture window, with text to start from. */
+  capture: { text: string; folder?: string } | null;
+  toasts: Toast[];
+  dialog: ConfirmRequest | TextRequest | null;
+}
+
+export const useUi = create<UiState>()(() => ({
+  sidebarOpen: load('sidebar', true),
+  drawerOpen: false,
+  sidePanelOpen: load('side-panel', true),
+  palette: null,
+  capture: null,
+  toasts: [],
+  dialog: null,
+}));
+
+export const toggleSidebar = (): void =>
+  useUi.setState(({ sidebarOpen }) => {
+    store('sidebar', !sidebarOpen);
+    return { sidebarOpen: !sidebarOpen };
+  });
+
+export const toggleSidePanel = (): void =>
+  useUi.setState(({ sidePanelOpen }) => {
+    store('side-panel', !sidePanelOpen);
+    return { sidePanelOpen: !sidePanelOpen };
+  });
+
+export const openPalette = (palette: 'all' | 'commands' = 'all'): void => useUi.setState({ palette });
+export const openCapture = (text = '', folder?: string): void => useUi.setState({ capture: { text, folder } });
+
+let nextToast = 1;
+
+/** Shows a short message at the bottom of the window. Messages with an action stay longer. */
+export function toast(message: string, options: { kind?: Toast['kind']; action?: Toast['action'] } = {}): void {
+  const id = nextToast++;
+  const { kind = 'info', action } = options;
+  useUi.setState(({ toasts }) => ({ toasts: [...toasts.slice(-2), { id, message, kind, action }] }));
+}
+
+export const dismissToast = (id: number): void => useUi.setState(({ toasts }) => ({ toasts: toasts.filter((item) => item.id !== id) }));
+
+/** Asks a yes or no question. Resolves to false when it is closed. */
+export const confirm = (request: Omit<ConfirmRequest, 'kind' | 'resolve'>): Promise<boolean> =>
+  new Promise((resolve) => useUi.setState({ dialog: { ...request, kind: 'confirm', resolve } }));
+
+/** Asks for one line of text. Resolves to null when it is closed. */
+export const askText = (request: Omit<TextRequest, 'kind' | 'resolve'>): Promise<string | null> =>
+  new Promise((resolve) => useUi.setState({ dialog: { ...request, kind: 'text', resolve } }));
