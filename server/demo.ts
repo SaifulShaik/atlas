@@ -3,6 +3,7 @@ import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import nodePath from 'node:path';
 import { addDays, daysBetween, fromDay, toDay } from '../shared/dates.ts';
+import { settleDemoRuns } from './starter.ts';
 
 /** The demo notes are written as if today were this day. Copies are moved to the real today. */
 export const DEMO_DAY = '2026-03-04';
@@ -45,5 +46,6 @@ export async function makeDemoVault(source: string, today = toDay(new Date())): 
     }
   };
   await copy('');
+  await settleDemoRuns(target, latest);
   return target;
 }
