@@ -1,0 +1,51 @@
+{
+  "id": "demo-2",
+  "skillId": "customer-success-manager",
+  "skillName": "Customer success manager",
+  "notePath": "Sales/Harrowmere Town Council.md",
+  "mode": "new",
+  "instruction": "Follow the playbook \"Keep a customer who may leave\" for Harrowmere. The committee votes on 2026-03-24.",
+  "status": "waiting",
+  "createdAt": -2820000,
+  "startedAt": -2819000,
+  "finishedAt": -2617000,
+  "decidedAt": null,
+  "costUsd": 0.38,
+  "error": null,
+  "steps": [
+    {
+      "at": -2815000,
+      "text": "Read Harrowmere Town Council"
+    },
+    {
+      "at": -2808000,
+      "text": "Read Philippa Garrod"
+    },
+    {
+      "at": -2800000,
+      "text": "Read Support log and Renewal calls"
+    },
+    {
+      "at": -2779000,
+      "text": "Read the daily notes since 2026-02-12"
+    },
+    {
+      "at": -2745000,
+      "text": "Read How we talk"
+    },
+    {
+      "at": -2624000,
+      "text": "Wrote the draft"
+    }
+  ],
+  "draft": {
+    "title": "Plan to keep Harrowmere",
+    "summary": "A plan until the vote, with a first message to Philippa. It offers no discount, because nobody there has complained about the price. No note says who else sits on the committee.",
+    "content": "For [[Harrowmere Town Council]], until the finance committee on 2026-03-24.\n\n## Since when\n\n- 2026-01-09: the assistant who received our alarms leaves. Nobody tells us, and we do not ask.\n- 2026-02-12: Market Cross stops being corrected.\n- 2026-02-20: the photo in the Chronicle.\n- 2026-02-23: [[Philippa Garrod|Philippa]]: \"It is not the clock. It is that I found out from the newspaper.\"\n- 2026-03-03: she defends us in the council.\n\nThe clock is right again since 2026-02-21. What is not repaired is that she was surprised.\n\n## What they bought\n\nA phone that does not ring. There were 41 calls about the clocks in the year before us and 6 since. They got what they paid for, except on nine days.\n\n## Who has to be able to say what\n\n- **Philippa** needs one sentence for the committee, and proof that she will hear from us first.\n- **Cllr Tull** asked what they pay us for. He needs a number. 41 and 6 are the numbers.\n\nWe do not have a note about anybody else on the committee. That is a gap.\n\n## What we did wrong\n\nYour alarm went to a person who had left, and we did not read our own list for two weeks.\n\n## Until the vote\n\n- [ ] Ring Philippa before nine and ask only what she needs\n- [ ] Send her the names of the two people who are rung from now on due:2026-03-06\n- [ ] Ask whether the launch at Market Cross helps her or adds to it due:2026-03-10\n- [ ] Offer to sit in the committee, at the back, and to answer if somebody asks due:2026-03-16\n\nA lower price is not in this plan. Nobody there has said that £462 a month is too much. They said they do not know what it is for.\n\n## First message\n\n> Dear Philippa,\n>\n> thank you for what you said in the council. I know what it costs to stand up for somebody there.\n>\n> From this week an alarm rings two phones, Jory's and mine, and if a clock of yours is wrong you will hear it from us within the hour.\n>\n> What would help you most on the day of the committee?\n>\n> Nell\n",
+    "path": "Sales/Plan to keep Harrowmere.md",
+    "before": null,
+    "baseRev": null
+  },
+  "savedPath": null,
+  "revises": null
+}

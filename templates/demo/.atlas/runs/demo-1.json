@@ -1,0 +1,51 @@
+{
+  "id": "demo-1",
+  "skillId": "pricing-strategist",
+  "skillName": "Pricing strategist",
+  "notePath": "Strategy/Price per town.md",
+  "mode": "edit",
+  "instruction": "Follow the playbook \"Test the price\". Count the new price through for all 27 places and add the table to this note.",
+  "status": "waiting",
+  "createdAt": -8040000,
+  "startedAt": -8038000,
+  "finishedAt": -7869000,
+  "decidedAt": null,
+  "costUsd": 0.31,
+  "error": null,
+  "steps": [
+    {
+      "at": -8034000,
+      "text": "Read Price per town"
+    },
+    {
+      "at": -8031000,
+      "text": "Read Pricing"
+    },
+    {
+      "at": -8023000,
+      "text": "Read the seven customers with a page of their own"
+    },
+    {
+      "at": -7982000,
+      "text": "Read Runway"
+    },
+    {
+      "at": -7948000,
+      "text": "Added up what each place pays today"
+    },
+    {
+      "at": -7876000,
+      "text": "Wrote the draft"
+    }
+  ],
+  "draft": {
+    "title": "Price per town",
+    "summary": "Added a table with every group of customers. The new price brings £1,516 more a year, and 15 more clocks to look after. 22 places pay less, 5 pay more.",
+    "content": "One bill a year for all the public clocks of a place.\n\n| Clocks | A year |\n| --- | --- |\n| 1 or 2 | £480 each |\n| 3 to 5 | £1,900 |\n| 6 or more | £4,900, all clocks |\n\nToday it is £504 for each clock, whatever you have.\n\n## Customer by customer\n\n| Who | Places | Today, a year | New, a year | Difference |\n| --- | --- | --- | --- | --- |\n| One clock | 13 | £504 | £480 | £24 less |\n| Two clocks | 7 | £1,008 | £960 | £48 less |\n| Three clocks, such as [[Fennimore College]] and [[Dunmarrow Corn Exchange]] | 4 | £1,512 | £1,900 | £388 more |\n| [[Calderhythe Harbour]], 4 clocks | 1 | £2,016 | £1,900 | £116 less |\n| [[Coast & Vale Railway]], 7 of 19 | 1 | £3,528 | £4,900 | £1,372 more |\n| [[Harrowmere Town Council]], 11 of 14 | 1 | £5,544 | £4,900 | £644 less |\n| **All** | **27** | **£30,744** | **£32,260** | **£1,516 more** |\n\n22 places pay less and 5 pay more. In return we look after 15 more clocks: three in Harrowmere and twelve on the railway. That is £101 a year for each extra clock, where a clock brings £504 today. This is Jory's point, in pounds.\n\nThe four places with three clocks are the ones who will ask why. For them it is a quarter more.\n\n**A way to test it before 2026-03-12:** ring two places with one clock and two with three. Say the new price and nothing else, then wait. If both of the bigger ones stay on the phone, the middle price holds. Guess: they would accept £1,650 to £1,900.\n\n## What speaks for it\n\nWhy I like it: nobody counts clocks any more, we get in at Harrowmere for all 14, and £4,900 fits under the £5,000 a clerk may sign alone.\n\nWhy Jory does not: we take on 15 more clocks with the same two pairs of legs. He is right about that. See [[How we argue]].\n\n## What I still need to know\n\n- Would the small places be glad about £24 less, or not even notice?\n- What does [[Hamish Orr]] say to £4,900 for all 19?\n- Do we tell the old customers, or wait until they renew?\n\n## To do\n\n- [x] Count it through customer by customer done:2026-03-04\n- [ ] Ask [[Constance Adair]] what she did with her lift contracts due:2026-03-05\n- [ ] Decide, and write it in the [[Decision log]] due:2026-03-12 priority:high\n",
+    "path": "Strategy/Price per town.md",
+    "before": "One bill a year for all the public clocks of a place.\n\n| Clocks | A year |\n| --- | --- |\n| 1 or 2 | £480 each |\n| 3 to 5 | £1,900 |\n| 6 or more | £4,900, all clocks |\n\nToday it is £504 for each clock, whatever you have.\n\nWhy I like it: nobody counts clocks any more, we get in at Harrowmere for all 14, and £4,900 fits under the £5,000 a clerk may sign alone.\n\nWhy Jory does not: we take on 15 more clocks with the same two pairs of legs. He is right about that. See [[How we argue]].\n\n## What I still need to know\n\n- Would the small places be glad about £24 less, or not even notice?\n- What does [[Hamish Orr]] say to £4,900 for all 19?\n- Do we tell the old customers, or wait until they renew?\n\n## To do\n\n- [ ] Count it through customer by customer due:2026-03-05\n- [ ] Ask [[Constance Adair]] what she did with her lift contracts due:2026-03-05\n- [ ] Decide, and write it in the [[Decision log]] due:2026-03-12 priority:high\n",
+    "baseRev": null
+  },
+  "savedPath": null,
+  "revises": null
+}

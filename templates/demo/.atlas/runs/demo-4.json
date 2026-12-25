@@ -1,0 +1,32 @@
+{
+  "id": "demo-4",
+  "skillId": "launch-strategy",
+  "skillName": "Launch strategy",
+  "notePath": "Marketing/Clock pages launch.md",
+  "mode": "new",
+  "instruction": "Follow the playbook \"Plan a launch\". Tell me what is missing for 2026-03-18 and what could be left out.",
+  "status": "failed",
+  "createdAt": -81060000,
+  "startedAt": -81059000,
+  "finishedAt": -81022000,
+  "decidedAt": null,
+  "costUsd": null,
+  "error": "Claude has reached its usage limit. Nothing was changed. Start the run again when the limit has reset.",
+  "steps": [
+    {
+      "at": -81054000,
+      "text": "Read Clock pages launch"
+    },
+    {
+      "at": -81046000,
+      "text": "Read Positioning"
+    },
+    {
+      "at": -81039000,
+      "text": "Read Local papers"
+    }
+  ],
+  "draft": null,
+  "savedPath": null,
+  "revises": null
+}

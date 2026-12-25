@@ -1,0 +1,43 @@
+{
+  "id": "demo-3",
+  "skillId": "postmortem",
+  "skillName": "Postmortem",
+  "notePath": null,
+  "mode": "new",
+  "instruction": "Follow the playbook \"Find out why it broke\" for the night of 2026-01-17. My notes from that night are in the inbox.",
+  "status": "approved",
+  "createdAt": -3733200000,
+  "startedAt": -3733199000,
+  "finishedAt": -3733046000,
+  "decidedAt": -3731640000,
+  "costUsd": 0.27,
+  "error": null,
+  "steps": [
+    {
+      "at": -3733193000,
+      "text": "Read three notes from the inbox"
+    },
+    {
+      "at": -3733185000,
+      "text": "Read How it works"
+    },
+    {
+      "at": -3733167000,
+      "text": "Put the night in order"
+    },
+    {
+      "at": -3733052000,
+      "text": "Wrote the draft"
+    }
+  ],
+  "draft": {
+    "title": "The night at Dunmarrow",
+    "summary": "What happened between 02:40 and 05:15, five reasons and five changes. The draft names no person as a cause.",
+    "content": "**What happened.** On 2026-01-17 at 02:40 update 2.8 went out to all clocks. It put the quiet hours back to \"none\". Most towers have their bell switched off at the hammer at night, so nothing happened there. The [[Dunmarrow Corn Exchange]] does not. It struck every quarter from 03:00 to 05:15.\n\n**How we noticed.** We did not. The caretaker found our number on the box at 05:05 and rang Nell. By then there were 14 emails.\n\n**Why.**\n\n- The update rewrote the settings file. The new version had an empty field for quiet hours.\n- We had tested it on the garage clock, which has no bell.\n- It went out at night because \"nobody uses it at night\".\n- It went to everyone because there was no way to send it to a few.\n- We had built it alone and in a hurry, before a visit.\n\n**What made it worse.** The first thing we wrote to the town was three paragraphs long. It should have been \"Sorry. It is off. We are on our way.\"\n\n**What we change**\n\n- [ ] [[Update rules]], on paper, in both kitchens\n- [ ] Quiet hours in two places\n- [ ] A bell for the garage\n- [ ] Go there, with cake, and say sorry to the people on the square\n- [ ] Alarm when any clock strikes in its quiet hours due:2026-03-13\n",
+    "path": "Engineering/The night at Dunmarrow.md",
+    "before": null,
+    "baseRev": null
+  },
+  "savedPath": "Engineering/The night at Dunmarrow.md",
+  "revises": null
+}
