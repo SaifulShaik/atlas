@@ -1,5 +1,5 @@
 import type { Area, AreaId, BrainRegion, Settings } from './types.ts';
-import { topFolder } from './paths.ts';
+import { titleProblem, topFolder } from './paths.ts';
 
 /** The eight lobes, in the order areas fill them. A brain has eight, so a company gets eight. */
 export const REGIONS: BrainRegion[] = [
@@ -36,6 +36,16 @@ export function areaOfPath(path: string, areas: Area[]): AreaId | null {
 export function isSystemFolder(folder: string, folders: Settings['folders']): boolean {
   const name = folder.toLowerCase();
   return [folders.inbox, folders.daily, folders.templates, folders.files].some((f) => f.toLowerCase() === name);
+}
+
+/** Why an area cannot have this name, or null when it is fine. `others` are the names of the other areas. */
+export function areaNameProblem(name: string, others: string[], folders: Settings['folders']): string | null {
+  const wanted = name.trim();
+  if (!wanted) return 'Give the area a name.';
+  if (wanted.length > 40) return 'Use 40 characters or fewer.';
+  if (isSystemFolder(wanted, folders)) return `Atlas needs the folder "${wanted}" for itself. Pick another name.`;
+  if (others.some((other) => other.trim().toLowerCase() === wanted.toLowerCase())) return `Two areas are called "${wanted}".`;
+  return titleProblem(wanted);
 }
 
 /**
