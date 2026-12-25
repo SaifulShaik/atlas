@@ -2,7 +2,7 @@
 (function () {
   var theme = 'dark';
   try {
-    theme = localStorage.getItem('gyrus:theme') || 'dark';
+    theme = localStorage.getItem('atlas:theme') || 'dark';
   } catch (error) {
     // Storage can be blocked. Dark is fine then.
   }

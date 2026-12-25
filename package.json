@@ -1,5 +1,5 @@
 {
-  "name": "gyrus",
+  "name": "atlas",
   "version": "0.1.0",
   "private": true,
   "description": "A startup workspace shaped like a brain. Plain Markdown notes, tasks and Claude skills, all on your computer.",
@@ -9,11 +9,11 @@
     "node": ">=22.18"
   },
   "bin": {
-    "gyrus": "bin/gyrus.mjs"
+    "atlas": "bin/atlas.mjs"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/SaifulShaik/gyrus.git"
+    "url": "git+https://github.com/SaifulShaik/atlas.git"
   },
   "keywords": [
     "notes",
@@ -26,8 +26,8 @@
     "obsidian"
   ],
   "scripts": {
-    "start": "node bin/gyrus.mjs",
-    "demo": "node bin/gyrus.mjs --demo",
+    "start": "node bin/atlas.mjs",
+    "demo": "node bin/atlas.mjs --demo",
     "dev": "node server/main.ts --dev",
     "build": "vite build && vite build --ssr server/main.ts",
     "typecheck": "tsc --noEmit",

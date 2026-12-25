@@ -20,7 +20,7 @@ export function useTheme(): void {
     apply();
     try {
       // public/theme.js reads this before the first paint. It is plain text, not JSON.
-      localStorage.setItem('gyrus:theme', wanted);
+      localStorage.setItem('atlas:theme', wanted);
     } catch {
       // The theme still works, it just may flash on the next start.
     }

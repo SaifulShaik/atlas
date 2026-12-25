@@ -5,8 +5,8 @@ import nodePath from 'node:path';
 import { badRequest, conflict, HttpError, notFound } from './http.ts';
 import { basename, dirname, isNote, titleProblem, titleOf } from '../shared/paths.ts';
 
-/** Everything Gyrus keeps for itself lives here. Dot folders never count as notes. */
-export const APP_DIR = '.gyrus';
+/** Everything Atlas keeps for itself lives here. Dot folders never count as notes. */
+export const APP_DIR = '.atlas';
 const SKIP = new Set(['node_modules']);
 const MAX_NOTE = 5 * 1024 * 1024;
 
@@ -46,7 +46,7 @@ export function cleanNotePath(input: unknown): string {
   return path;
 }
 
-/** Stricter check for paths Gyrus is about to create. */
+/** Stricter check for paths Atlas is about to create. */
 export function cleanNewPath(input: unknown): string {
   const path = cleanNotePath(input);
   const problem = titleProblem(titleOf(path)) ?? dirname(path).split('/').filter(Boolean).map(titleProblem).find(Boolean);
@@ -184,7 +184,7 @@ export class Vault {
     await fs.rename(source, target);
   }
 
-  /** Moves a note to .gyrus/trash. Returns a ticket that `restore` accepts. */
+  /** Moves a note to .atlas/trash. Returns a ticket that `restore` accepts. */
   async trash(path: string): Promise<string> {
     const source = await this.locate(path);
     const ticket = `${Date.now()}-${randomUUID().slice(0, 8)}`;

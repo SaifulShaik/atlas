@@ -39,7 +39,7 @@ export function isSystemFolder(folder: string, folders: Settings['folders']): bo
 }
 
 /**
- * Picks areas for a folder of notes that was not made by Gyrus, such as an Obsidian vault.
+ * Picks areas for a folder of notes that was not made by Atlas, such as an Obsidian vault.
  * The fullest top-level folders become areas; known names keep their usual lobe.
  */
 export function guessAreas(counts: Map<string, number>, folders: Settings['folders']): Area[] {

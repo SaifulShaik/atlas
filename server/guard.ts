@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { HttpError } from './http.ts';
 
 /**
- * Gyrus can read and change your notes, so only its own page may talk to it.
+ * Atlas can read and change your notes, so only its own page may talk to it.
  * Any website you visit can send requests to localhost; these checks turn them away.
  *
  *  - Host must be localhost, which stops DNS rebinding.
@@ -11,7 +11,7 @@ import { HttpError } from './http.ts';
  */
 export function checkRequest(req: IncomingMessage, port: number): void {
   const hosts = [`127.0.0.1:${port}`, `localhost:${port}`];
-  const refuse = (): HttpError => new HttpError(403, 'forbidden', 'Gyrus only answers its own page on this computer.');
+  const refuse = (): HttpError => new HttpError(403, 'forbidden', 'Atlas only answers its own page on this computer.');
 
   if (!hosts.includes((req.headers.host ?? '').toLowerCase())) throw refuse();
 
@@ -25,7 +25,7 @@ export function checkRequest(req: IncomingMessage, port: number): void {
   if (site !== undefined && site !== 'same-origin' && site !== 'none') throw refuse();
 
   const changes = req.method !== 'GET' && req.method !== 'HEAD';
-  if (changes && req.headers['x-gyrus'] !== '1') throw refuse();
+  if (changes && req.headers['x-atlas'] !== '1') throw refuse();
 }
 
 export function securityHeaders(res: ServerResponse, options: { dev: boolean; remoteImages: boolean }): void {

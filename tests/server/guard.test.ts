@@ -47,14 +47,14 @@ describe('only the app itself may ask', () => {
 });
 
 describe('stays inside the vault', () => {
-  const bad = ['../secret.md', '..%2Fsecret.md', '%2Fetc%2Fpasswd.md', '.gyrus/settings.json', 'a/../../b.md', 'a%00.md', 'C:%5Cx.md', '.env.md'];
+  const bad = ['../secret.md', '..%2Fsecret.md', '%2Fetc%2Fpasswd.md', '.atlas/settings.json', 'a/../../b.md', 'a%00.md', 'C:%5Cx.md', '.env.md'];
   it.each(bad)('refuses %s', async (path) => {
     expect([400, 404]).toContain(await raw('GET', `/api/notes/${path}`, { host: `127.0.0.1:${app.port}` }));
     expect([400, 404]).toContain(await raw('GET', `/api/files/${path}`, { host: `127.0.0.1:${app.port}` }));
   });
 
   it('does not follow links that lead out', async () => {
-    const outside = await fs.mkdtemp(nodePath.join(os.tmpdir(), 'gyrus-out-'));
+    const outside = await fs.mkdtemp(nodePath.join(os.tmpdir(), 'atlas-out-'));
     await fs.writeFile(nodePath.join(outside, 'x.md'), 'private');
     await fs.symlink(outside, nodePath.join(app.dir, 'link'));
     expect((await app.api('GET', '/api/notes/link/x.md')).status).toBe(403);
@@ -75,7 +75,7 @@ describe('answers', () => {
     expect((await app.api('GET', '/api/nope')).status).toBe(404);
     expect((await app.api('PATCH', '/api/vault', {})).status).toBe(405);
     expect((await app.api('POST', '/api/notes', { path: 5 })).body.error.message).toBeTruthy();
-    const text = await fetch(`${app.url}/api/notes`, { method: 'POST', headers: { 'x-gyrus': '1', 'content-type': 'application/json' }, body: '{' });
+    const text = await fetch(`${app.url}/api/notes`, { method: 'POST', headers: { 'x-atlas': '1', 'content-type': 'application/json' }, body: '{' });
     expect(text.status).toBe(400);
   });
 });

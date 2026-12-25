@@ -111,7 +111,7 @@ export function Sidebar() {
           {!online ? (
             <p className={css.offline} role="status">
               <Unplug size={15} strokeWidth={1.75} aria-hidden />
-              Gyrus stopped. Start it again in the terminal. This page reconnects by itself.
+              Atlas stopped. Start it again in the terminal. This page reconnects by itself.
             </p>
           ) : (
             <p className={css.offline}>This is a sample company. Changes are not kept.</p>

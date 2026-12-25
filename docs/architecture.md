@@ -1,6 +1,6 @@
-# How Gyrus is built
+# How Atlas is built
 
-Gyrus is a small web app that runs on your own computer. A Node server reads a folder of Markdown files, and a React page shows them. There is no account, no database and no cloud.
+Atlas is a small web app that runs on your own computer. A Node server reads a folder of Markdown files, and a React page shows them. There is no account, no database and no cloud.
 
 ## The idea
 
@@ -12,7 +12,7 @@ Gyrus is a small web app that runs on your own computer. A Node server reads a f
 | A link between notes | `[[Note name]]` | A line |
 | A Claude skill | `~/.claude/skills` | A point in the cerebellum |
 
-The files are always the truth. You can edit them in any other app while Gyrus is open, and the page follows within a moment. Settings, drafts and the trash live in `.gyrus` inside the same folder.
+The files are always the truth. You can edit them in any other app while Atlas is open, and the page follows within a moment. Settings, drafts and the trash live in `.atlas` inside the same folder.
 
 ## Folders
 
@@ -45,13 +45,13 @@ Every note has a `rev`, a hash of its content. A save sends the `rev` it started
 ## Rules that keep notes safe
 
 - Writes go to a temporary file first and are then renamed, so a crash never leaves half a note.
-- Nothing is deleted for good. Notes move to `.gyrus/trash` and every delete offers Undo.
+- Nothing is deleted for good. Notes move to `.atlas/trash` and every delete offers Undo.
 - Nothing is overwritten. A taken name is an error, or gets a number.
-- Skills can only suggest. A draft waits in `.gyrus` until someone approves it.
+- Skills can only suggest. A draft waits in `.atlas` until someone approves it.
 
 ## Security
 
-A page on any website can send requests to `localhost`, so the server treats every request with suspicion. It listens on `127.0.0.1` only, and refuses requests with a foreign `Host`, `Origin` or `Sec-Fetch-Site`. Changes also need the header `x-gyrus: 1`. Paths are checked, and symbolic links that lead out of the vault are refused. The page has a strict content policy: no inline scripts, no remote scripts, and no remote images unless you allow them. Markdown is sanitised before it is shown. See `server/guard.ts` and `tests/server/guard.test.ts`.
+A page on any website can send requests to `localhost`, so the server treats every request with suspicion. It listens on `127.0.0.1` only, and refuses requests with a foreign `Host`, `Origin` or `Sec-Fetch-Site`. Changes also need the header `x-atlas: 1`. Paths are checked, and symbolic links that lead out of the vault are refused. The page has a strict content policy: no inline scripts, no remote scripts, and no remote images unless you allow them. Markdown is sanitised before it is shown. See `server/guard.ts` and `tests/server/guard.test.ts`.
 
 ## Adding to the API
 

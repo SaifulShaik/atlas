@@ -1,12 +1,12 @@
 # Security
 
-Gyrus reads and writes your private notes, so security reports matter a lot.
+Atlas reads and writes your private notes, so security reports matter a lot.
 
 ## Report a problem
 
-Please do not open a public issue. Use [private vulnerability reporting](https://github.com/SaifulShaik/gyrus/security/advisories/new) and describe how to reproduce the problem. You will get an answer as soon as possible.
+Please do not open a public issue. Use [private vulnerability reporting](https://github.com/SaifulShaik/atlas/security/advisories/new) and describe how to reproduce the problem. You will get an answer as soon as possible.
 
-## What Gyrus protects against
+## What Atlas protects against
 
 - **Other websites.** The server listens on this computer only and refuses requests that do not come from its own page. This includes DNS rebinding and cross-site requests.
 - **Notes from other people.** Markdown is sanitised, scripts never run, and remote images stay blocked until you allow them.

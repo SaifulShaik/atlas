@@ -31,7 +31,7 @@ export default (router: Router): Router =>
       return notebook.create(free, content);
     })
 
-    // Goes to the trash inside .gyrus. The ticket brings it back.
+    // Goes to the trash inside .atlas. The ticket brings it back.
     .delete('/api/notes/*', async (req, _res, { notebook }) => ({ ticket: await notebook.trash(cleanNotePath(req.params['*'])) }))
     .post('/api/restore', async (req, _res, { notebook }) => notebook.restore(text((await req.json<{ ticket: unknown }>()).ticket, 'ticket')))
 

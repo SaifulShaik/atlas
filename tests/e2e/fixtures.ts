@@ -6,14 +6,14 @@ import { makeVault, type VaultKind } from '../helpers/browser.ts';
 /**
  * Gives each test its own server and vault.
  * Change the vault with `test.use({ vault: { 'Inbox/A.md': 'text' } })`.
- * Tests use the finished build. Set GYRUS_DEV=1 to test the source files instead.
+ * Tests use the finished build. Set ATLAS_DEV=1 to test the source files instead.
  */
 export const test = base.extend<{ vault: VaultKind; app: Running & { dir: string; read: (path: string) => Promise<string> } }>({
   vault: ['sample', { option: true }],
   app: async ({ vault }, use) => {
     const dir = await makeVault(vault);
-    process.env.GYRUS_STILL = '1';
-    const app = await start({ vaultDir: dir, dev: process.env.GYRUS_DEV === '1' });
+    process.env.ATLAS_STILL = '1';
+    const app = await start({ vaultDir: dir, dev: process.env.ATLAS_DEV === '1' });
     await use({ ...app, dir, read: (path) => fs.readFile(`${dir}/${path}`, 'utf8') });
     await app.close();
     await fs.rm(dir, { recursive: true, force: true });

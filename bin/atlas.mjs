@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 
 const [major, minor] = process.versions.node.split('.').map(Number);
 if (major < 22 || (major === 22 && minor < 18)) {
-  console.error(`\n  Gyrus needs Node 22.18 or newer. You have ${process.versions.node}.\n  Get it at https://nodejs.org\n`);
+  console.error(`\n  Atlas needs Node 22.18 or newer. You have ${process.versions.node}.\n  Get it at https://nodejs.org\n`);
   process.exit(1);
 }
 

@@ -173,7 +173,7 @@ export interface SkillMeta {
   source: 'personal' | 'plugin' | 'vault';
   plugin: string | null;
   area: AreaId | null;
-  /** The skill ships scripts. Gyrus never runs them; it only reads. */
+  /** The skill ships scripts. Atlas never runs them; it only reads. */
   hasScripts: boolean;
 }
 

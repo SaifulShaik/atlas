@@ -105,7 +105,7 @@ export function App() {
   if (status === 'failed') {
     return (
       <div className={css.boot}>
-        <Empty title="Gyrus could not open your notes" actions={<Button variant="primary" onClick={() => void loadVault()}>Try again</Button>}>
+        <Empty title="Atlas could not open your notes" actions={<Button variant="primary" onClick={() => void loadVault()}>Try again</Button>}>
           {error}
         </Empty>
       </div>

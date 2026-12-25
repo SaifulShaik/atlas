@@ -12,7 +12,7 @@ export default defineConfig(({ isSsrBuild }) =>
     : {
         plugins: [react()],
         // Test runs that happen at the same time each get their own cache.
-        cacheDir: process.env.GYRUS_CACHE ?? 'node_modules/.vite',
+        cacheDir: process.env.ATLAS_CACHE ?? 'node_modules/.vite',
         build: { outDir: 'dist/client', emptyOutDir: true, target: 'es2023', chunkSizeWarningLimit: 700 },
         css: { modules: { localsConvention: 'camelCaseOnly' } },
       },

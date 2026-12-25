@@ -14,7 +14,7 @@ const DAY = /\b\d{4}-\d{2}-\d{2}\b/g;
  * so tasks are due this week and "edited yesterday" is true whenever you open it.
  */
 export async function makeDemoVault(source: string, today = toDay(new Date())): Promise<string> {
-  const target = await fs.mkdtemp(nodePath.join(os.tmpdir(), 'gyrus-demo-'));
+  const target = await fs.mkdtemp(nodePath.join(os.tmpdir(), 'atlas-demo-'));
   const shift = daysBetween(DEMO_DAY, today);
   const move = (text: string): string => text.replace(DAY, (day) => addDays(day, shift));
   const noon = fromDay(today).getTime() + 12 * 3_600_000;

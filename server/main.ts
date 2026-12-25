@@ -108,10 +108,10 @@ export async function start(options: StartOptions): Promise<Running> {
       const code = (error as NodeJS.ErrnoException | null)?.code;
       const message =
         code === 'EACCES' || code === 'EPERM'
-          ? 'Gyrus is not allowed to change that file. Check its permissions.'
+          ? 'Atlas is not allowed to change that file. Check its permissions.'
           : code === 'ENOSPC'
             ? 'The disk is full, so nothing was saved.'
-            : 'Something went wrong on the Gyrus side. The details are in the terminal.';
+            : 'Something went wrong on the Atlas side. The details are in the terminal.';
       sendJson(res, 500, { error: { code: 'internal', message } });
     }
   });
@@ -120,7 +120,7 @@ export async function start(options: StartOptions): Promise<Running> {
   if (dev) {
     const { createServer } = await import('vite');
     // Tests want a page that stays the same while files change.
-    const still = process.env.GYRUS_STILL === '1';
+    const still = process.env.ATLAS_STILL === '1';
     const vite = await createServer({
       root: PROJECT,
       // Without its own server the live connection uses one fixed port, and two dev servers at once would mix.
@@ -165,8 +165,8 @@ export async function start(options: StartOptions): Promise<Running> {
 }
 
 const HELP = `
-  gyrus [folder]        Open a folder of Markdown notes. The default is ~/Gyrus.
-  gyrus --demo          Look around a sample company. Nothing you change is kept.
+  atlas [folder]        Open a folder of Markdown notes. The default is ~/Atlas.
+  atlas --demo          Look around a sample company. Nothing you change is kept.
 
   --port <number>       Use another port. The default is 4317.
   --no-open             Do not open the browser.
@@ -204,7 +204,7 @@ export async function cli(argv = process.argv.slice(2)): Promise<void> {
   }
 
   const demoDir = values.demo ? await makeDemoVault(nodePath.join(PROJECT, 'templates/demo')) : null;
-  const vaultDir = demoDir ?? expand(positionals[0] ?? process.env.GYRUS_VAULT ?? '~/Gyrus');
+  const vaultDir = demoDir ?? expand(positionals[0] ?? process.env.ATLAS_VAULT ?? '~/Atlas');
   const wanted = Number(values.port ?? process.env.PORT ?? 4317);
   if (!Number.isInteger(wanted) || wanted < 0 || wanted > 65535) throw new Error('--port needs a number from 0 to 65535.');
 
@@ -220,7 +220,7 @@ export async function cli(argv = process.argv.slice(2)): Promise<void> {
     }
   }
 
-  console.log(`\n  Gyrus is open at ${running.url}`);
+  console.log(`\n  Atlas is open at ${running.url}`);
   console.log(values.demo ? '  This is a sample company. Changes are not kept.' : `  Your notes are in ${running.ctx.info.path}`);
   console.log('  Press Ctrl+C to stop.\n');
   if (!values['no-open']) openBrowser(running.url);

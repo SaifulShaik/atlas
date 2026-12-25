@@ -1,6 +1,6 @@
 # Design
 
-Gyrus is a working tool for one person who has too much in their head. It should feel like a tidy desk at night: dark, quiet, and everything where you left it. The brain is the one thing with drama. Everything around it stays calm so the brain can be loud.
+Atlas is a working tool for one person who has too much in their head. It should feel like a tidy desk at night: dark, quiet, and everything where you left it. The brain is the one thing with drama. Everything around it stays calm so the brain can be loud.
 
 ## What to protect
 

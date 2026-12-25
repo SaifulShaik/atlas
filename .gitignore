@@ -13,8 +13,8 @@ shots/
 # A vault opened inside the project folder must never be committed
 /vault/
 /*.vault/
-.gyrus/
-!templates/**/.gyrus/
+.atlas/
+!templates/**/.atlas/
 
 # Local tool state
 .taste-skill/

@@ -40,7 +40,7 @@ export interface RequestOptions {
 }
 
 export async function request<T>(method: string, path: string, { body, signal, keepalive }: RequestOptions = {}): Promise<T> {
-  const headers: Record<string, string> = { 'x-gyrus': '1' };
+  const headers: Record<string, string> = { 'x-atlas': '1' };
   const isBlob = body instanceof Blob;
   if (body !== undefined && !isBlob) headers['content-type'] = 'application/json';
   let response: Response;
@@ -54,7 +54,7 @@ export async function request<T>(method: string, path: string, { body, signal, k
     });
   } catch (error) {
     if (signal?.aborted) throw error;
-    throw new ApiFailure(0, 'offline', 'Gyrus is not running. Start it again in the terminal, then try once more.');
+    throw new ApiFailure(0, 'offline', 'Atlas is not running. Start it again in the terminal, then try once more.');
   }
   const value: unknown = await response.json().catch(() => null);
   if (!response.ok) {

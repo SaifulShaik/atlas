@@ -7,8 +7,8 @@ Thank you for helping. Small, focused changes are the easiest to review and the 
 You need Node 22.18 or newer and Google Chrome for the browser tests.
 
 ```sh
-git clone https://github.com/SaifulShaik/gyrus.git
-cd gyrus
+git clone https://github.com/SaifulShaik/atlas.git
+cd atlas
 npm install
 npm run dev -- --demo
 ```
@@ -17,7 +17,7 @@ This opens a sample company and reloads the page while you work. Nothing you cha
 
 ## Before you write code
 
-- Read [how Gyrus is built](docs/architecture.md) and [how it should look](DESIGN.md).
+- Read [how Atlas is built](docs/architecture.md) and [how it should look](DESIGN.md).
 - For anything bigger than a fix, open an issue first and describe the problem you want to solve.
 
 ## Before you send a change
@@ -34,4 +34,4 @@ npm run test:e2e    # browser tests on that build
 
 ## Adding a library
 
-Gyrus is small on purpose. Explain in the pull request why the library is worth its size, and prefer a few lines of our own code when they do the job.
+Atlas is small on purpose. Explain in the pull request why the library is worth its size, and prefer a few lines of our own code when they do the job.

@@ -13,7 +13,7 @@ export interface TestServer extends Running {
 
 /** Starts a real server on a free port with its own temporary vault. */
 export async function testServer(files: Record<string, string> = {}): Promise<TestServer> {
-  const dir = await fs.mkdtemp(nodePath.join(os.tmpdir(), 'gyrus-test-'));
+  const dir = await fs.mkdtemp(nodePath.join(os.tmpdir(), 'atlas-test-'));
   const write = async (path: string, content: string): Promise<void> => {
     await fs.mkdir(nodePath.dirname(nodePath.join(dir, path)), { recursive: true });
     await fs.writeFile(nodePath.join(dir, path), content);
@@ -28,7 +28,7 @@ export async function testServer(files: Record<string, string> = {}): Promise<Te
     api: async (method, path, body, headers = {}) => {
       const response = await fetch(running.url + path, {
         method,
-        headers: { 'x-gyrus': '1', ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...headers },
+        headers: { 'x-atlas': '1', ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...headers },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
       const text = await response.text();

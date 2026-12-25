@@ -10,7 +10,7 @@ export type VaultKind = 'demo' | 'sample' | 'empty' | Record<string, string>;
 
 export async function makeVault(kind: VaultKind): Promise<string> {
   if (kind === 'demo') return makeDemoVault(nodePath.join(PROJECT, 'templates/demo'));
-  const dir = await fs.mkdtemp(nodePath.join(os.tmpdir(), 'gyrus-test-'));
+  const dir = await fs.mkdtemp(nodePath.join(os.tmpdir(), 'atlas-test-'));
   const files = kind === 'sample' ? sampleVault() : kind === 'empty' ? {} : kind;
   for (const [path, content] of Object.entries(files)) {
     const full = nodePath.join(dir, path);
@@ -25,7 +25,7 @@ async function takeSlot(): Promise<{ slot: number; free: () => Promise<void> }> 
   const end = Date.now() + 5 * 60_000;
   for (;;) {
     for (const slot of [0, 1]) {
-      const file = nodePath.join(os.tmpdir(), `gyrus-browser-${slot}.lock`);
+      const file = nodePath.join(os.tmpdir(), `atlas-browser-${slot}.lock`);
       const owner = Number(await fs.readFile(file, 'utf8').catch(() => ''));
       if (owner) {
         try {
@@ -77,8 +77,8 @@ export interface LookOptions {
 export async function withApp(options: LookOptions, steps: (look: Look) => Promise<void>): Promise<void> {
   const { vault = 'sample', path = '/', theme = 'dark', size = [1440, 900], out = nodePath.join(PROJECT, 'shots'), reducedMotion = false, built = false } = options;
   const { slot, free } = await takeSlot();
-  process.env.GYRUS_STILL = '1';
-  process.env.GYRUS_CACHE = nodePath.join(PROJECT, `node_modules/.vite-${slot}`);
+  process.env.ATLAS_STILL = '1';
+  process.env.ATLAS_CACHE = nodePath.join(PROJECT, `node_modules/.vite-${slot}`);
   let app: Running | undefined;
   let browser: Browser | undefined;
   let dir: string | undefined;
