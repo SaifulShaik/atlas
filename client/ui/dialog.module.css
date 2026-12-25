@@ -1,0 +1,98 @@
+.dialog {
+  width: min(28rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 3rem);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.dialog[open] {
+  animation: arrive var(--normal) var(--ease);
+}
+
+.dialog::backdrop {
+  background: var(--scrim);
+}
+
+.wide {
+  width: min(40rem, calc(100vw - 2rem));
+}
+
+/* Near the top, for windows people open to type in. */
+.high {
+  margin-top: min(16vh, 9rem);
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+.body {
+  display: grid;
+  gap: var(--s4);
+  padding: var(--s5);
+}
+
+.body h2 {
+  font-size: var(--fs-lg);
+}
+
+.body > p {
+  color: var(--text-2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--s2);
+}
+
+.toasts {
+  position: fixed;
+  z-index: var(--z-toast);
+  inset: auto 0 var(--s5);
+  display: grid;
+  justify-items: center;
+  gap: var(--s2);
+  padding: 0 var(--s4);
+  border: 0;
+  background: none;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  max-width: 34rem;
+  min-height: 2.5rem;
+  padding: var(--s1) var(--s1) var(--s1) var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  pointer-events: auto;
+  animation: arrive var(--normal) var(--ease);
+}
+
+.toast svg {
+  flex: none;
+}
+
+.failed > svg {
+  color: var(--danger);
+}
+
+.toastActions {
+  display: flex;
+  flex: none;
+}
