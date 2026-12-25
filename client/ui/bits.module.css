@@ -1,0 +1,80 @@
+.kbd {
+  display: inline-flex;
+  gap: 0.125rem;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+.kbd kbd {
+  font: inherit;
+  min-width: 1em;
+  text-align: center;
+}
+
+.dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+  max-width: 30rem;
+  padding: var(--s6) 0;
+}
+
+.empty h2 {
+  font-size: var(--fs-lg);
+}
+
+.empty p {
+  color: var(--text-2);
+}
+
+.empty div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+
+.skeleton {
+  display: grid;
+  gap: var(--s3);
+}
+
+.skeleton span {
+  height: 0.875rem;
+  border-radius: var(--r-sm);
+  background: var(--raised);
+  animation: breathe 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.45;
+  }
+}
+
+.problem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r-md);
+  background: var(--removed);
+}
+
+.problem p {
+  flex: 1 1 16rem;
+}
+
+.problem svg {
+  flex: none;
+  color: var(--danger);
+}
