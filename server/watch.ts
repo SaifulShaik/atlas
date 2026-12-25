@@ -4,15 +4,18 @@ import type { Vault } from './vault.ts';
 /**
  * Notices edits made in other apps, such as a text editor, Obsidian or a sync tool.
  * Waits for a short quiet moment, then asks for one rescan.
+ *
+ * Systems can drop a change, for example while another watcher starts or stops.
+ * So it also looks by itself: twice right after the start, and then now and again.
  */
 export function watchVault(vault: Vault, rescan: () => Promise<unknown>): () => void {
   const QUIET = 150;
   const LONGEST = 1500;
+  const EVERY = 15_000;
   let timer: NodeJS.Timeout | undefined;
   let first = 0;
   let closed = false;
   let watcher: FSWatcher | undefined;
-  let poll: NodeJS.Timeout | undefined;
 
   const soon = (): void => {
     if (closed) return;
@@ -27,10 +30,14 @@ export function watchVault(vault: Vault, rescan: () => Promise<unknown>): () => 
 
   const hidden = (name: string | null): boolean => name !== null && name.split(/[/\\]/).some((part) => part.startsWith('.'));
 
+  let poll = setInterval(soon, EVERY).unref();
+  const early = [500, 2000].map((time) => setTimeout(soon, time).unref());
+
   const fallBack = (): void => {
-    // Some network drives cannot report changes, so look every few seconds instead.
+    // Some network drives cannot report changes, so look more often instead.
     watcher?.close();
-    if (!closed) poll ??= setInterval(soon, 4000).unref();
+    clearInterval(poll);
+    if (!closed) poll = setInterval(soon, 4000).unref();
   };
 
   try {
@@ -46,6 +53,7 @@ export function watchVault(vault: Vault, rescan: () => Promise<unknown>): () => 
     closed = true;
     clearTimeout(timer);
     clearInterval(poll);
+    early.forEach(clearTimeout);
     watcher?.close();
   };
 }
