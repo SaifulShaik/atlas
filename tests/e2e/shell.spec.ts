@@ -1,0 +1,40 @@
+import { expect, test } from './fixtures.ts';
+
+test('moves between views with the sidebar, the address and the back button', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('navigation', { name: 'Views' }).getByRole('link', { name: /^Today/ }).click();
+  await expect(page).toHaveURL(/\/today$/);
+  await expect(page).toHaveTitle(/^Today/);
+  await page.goBack();
+  await expect(page).toHaveTitle(/^Brain/);
+  await page.goto('/settings');
+  await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
+});
+
+test('switches the theme and remembers it', async ({ page, app }) => {
+  await page.goto('/today');
+  await page.getByRole('button', { name: 'My startup' }).click();
+  await page.getByRole('menuitem', { name: 'Use the light theme' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  expect(app.ctx.settings.value.theme).toBe('light');
+});
+
+test('hides the sidebar and brings it back', async ({ page }) => {
+  await page.goto('/today');
+  await page.getByRole('button', { name: 'Hide the sidebar' }).click();
+  await expect(page.getByRole('navigation', { name: 'Views' })).toBeHidden();
+  await page.getByRole('button', { name: 'Show the sidebar' }).click();
+  await expect(page.getByRole('navigation', { name: 'Views' })).toBeVisible();
+});
+
+test('uses a drawer on small screens', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/today');
+  await expect(page.getByRole('navigation', { name: 'Views' })).toBeHidden();
+  await page.getByRole('button', { name: 'Open the menu' }).click();
+  await page.getByRole('link', { name: 'Company' }).click();
+  await expect(page).toHaveURL(/\/company$/);
+  await expect(page.getByRole('navigation', { name: 'Views' })).toBeHidden();
+});

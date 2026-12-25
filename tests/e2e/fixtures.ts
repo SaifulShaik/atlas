@@ -1,0 +1,31 @@
+import * as fs from 'node:fs/promises';
+import { test as base, expect } from '@playwright/test';
+import { start, type Running } from '../../server/main.ts';
+import { makeVault, type VaultKind } from '../helpers/browser.ts';
+
+/**
+ * Gives each test its own server and vault.
+ * Change the vault with `test.use({ vault: { 'Inbox/A.md': 'text' } })`.
+ * Tests use the finished build. Set GYRUS_DEV=1 to test the source files instead.
+ */
+export const test = base.extend<{ vault: VaultKind; app: Running & { dir: string; read: (path: string) => Promise<string> } }>({
+  vault: ['sample', { option: true }],
+  app: async ({ vault }, use) => {
+    const dir = await makeVault(vault);
+    process.env.GYRUS_STILL = '1';
+    const app = await start({ vaultDir: dir, dev: process.env.GYRUS_DEV === '1' });
+    await use({ ...app, dir, read: (path) => fs.readFile(`${dir}/${path}`, 'utf8') });
+    await app.close();
+    await fs.rm(dir, { recursive: true, force: true });
+  },
+  baseURL: async ({ app }, use) => use(app.url),
+  // A test also fails when the page reports an error nobody expected.
+  page: async ({ page }, use) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(String(error)));
+    await use(page);
+    expect(errors, 'errors in the page').toEqual([]);
+  },
+});
+
+export { expect };
