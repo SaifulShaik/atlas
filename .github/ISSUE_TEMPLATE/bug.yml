@@ -1,0 +1,26 @@
+name: Something is broken
+description: Tell us what went wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what did you see instead? Please leave out private notes.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Run "npm start -- --version".
+  - type: input
+    id: system
+    attributes:
+      label: Computer and browser
+      placeholder: macOS 27, Chrome 143, Node 24
+  - type: textarea
+    id: log
+    attributes:
+      label: Messages in the terminal
+      render: text
