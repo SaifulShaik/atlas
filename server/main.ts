@@ -3,7 +3,7 @@ import * as fs from 'node:fs/promises';
 import http from 'node:http';
 import os from 'node:os';
 import nodePath from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import type { VaultInfo } from '../shared/types.ts';
 import type { Core, Ctx } from './context.ts';
@@ -13,6 +13,7 @@ import { checkRequest, securityHeaders } from './guard.ts';
 import { HttpError, notFound, readBody, readJson, sendJson, type Req } from './http.ts';
 import { Notebook } from './notebook.ts';
 import { PluginHost } from './plugins.ts';
+import { PROJECT } from './project.ts';
 import { makeRouter } from './routes/index.ts';
 import { RunQueue } from './runs.ts';
 import { SettingsStore } from './settings.ts';
@@ -21,10 +22,7 @@ import { sendStatic } from './static.ts';
 import { Vault } from './vault.ts';
 import { watchVault } from './watch.ts';
 
-const HERE = nodePath.dirname(fileURLToPath(import.meta.url));
-
-/** The project folder, both from source (server/) and from the build (dist/server/). */
-export const PROJECT = nodePath.basename(nodePath.dirname(HERE)) === 'dist' ? nodePath.join(HERE, '../..') : nodePath.join(HERE, '..');
+export { PROJECT };
 
 export interface StartOptions {
   vaultDir: string;
