@@ -119,7 +119,13 @@ export async function start(options: StartOptions): Promise<Running> {
   let closeDev: (() => Promise<void>) | undefined;
   if (dev) {
     const { createServer } = await import('vite');
-    const vite = await createServer({ root: PROJECT, server: { middlewareMode: true, hmr: { server } }, appType: 'custom' });
+    // Tests want a page that stays the same while files change.
+    const still = process.env.GYRUS_STILL === '1';
+    const vite = await createServer({
+      root: PROJECT,
+      server: { middlewareMode: true, hmr: still ? false : { server }, watch: still ? null : undefined },
+      appType: 'custom',
+    });
     closeDev = () => vite.close();
     page = (req, res) => {
       vite.middlewares(req, res, async () => {

@@ -29,11 +29,12 @@
     "start": "node bin/gyrus.mjs",
     "demo": "node bin/gyrus.mjs --demo",
     "dev": "node server/main.ts --dev",
-    "build": "vite build",
+    "build": "vite build && vite build --ssr server/main.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "check": "npm run typecheck && npm test && npm run build"
+    "check": "npm run typecheck && npm test && npm run build",
+    "prepare": "npm run build"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
