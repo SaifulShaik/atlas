@@ -55,7 +55,7 @@
   --hover: #17191c;
   --pressed: #212429;
   --line: #22252a;
-  --line-control: #5b606a;
+  --line-control: #6b707b;
 
   --text: #ecedee;
   --text-2: #adb1b8;
@@ -94,11 +94,11 @@
   --hover: #ecece6;
   --pressed: #e0e0d9;
   --line: #dfdfd8;
-  --line-control: #86867d;
+  --line-control: #7c7c73;
 
   --text: #17181a;
   --text-2: #4d5056;
-  --text-3: #63666c;
+  --text-3: #5e6167;
 
   --accent: #cf3a0c;
   --accent-hover: #b53008;
