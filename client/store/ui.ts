@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { NotePath } from '../../shared/types.ts';
 import { load, store } from '../lib/storage.ts';
 
 export interface Toast {
@@ -39,6 +40,8 @@ interface UiState {
   palette: 'all' | 'commands' | null;
   /** The capture window, with text to start from. */
   capture: { text: string; folder?: string } | null;
+  /** The "use a skill" window, with what is already known. */
+  run: { skillId?: string; notePath?: NotePath; instruction?: string; revises?: string } | null;
   toasts: Toast[];
   dialog: ConfirmRequest | TextRequest | null;
 }
@@ -49,6 +52,7 @@ export const useUi = create<UiState>()(() => ({
   sidePanelOpen: load('side-panel', true),
   palette: null,
   capture: null,
+  run: null,
   toasts: [],
   dialog: null,
 }));
@@ -67,6 +71,7 @@ export const toggleSidePanel = (): void =>
 
 export const openPalette = (palette: 'all' | 'commands' = 'all'): void => useUi.setState({ palette });
 export const openCapture = (text = '', folder?: string): void => useUi.setState({ capture: { text, folder } });
+export const openRun = (run: NonNullable<UiState['run']> = {}): void => useUi.setState({ run });
 
 let nextToast = 1;
 

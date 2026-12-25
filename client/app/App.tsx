@@ -17,6 +17,8 @@ import { renderView } from './views.tsx';
 
 const Palette = lazy(() => import('../features/palette/index.tsx'));
 const Capture = lazy(() => import('../features/capture/index.tsx'));
+const RunDialog = lazy(() => import('../features/skills/RunDialog.tsx'));
+const LinkPreview = lazy(() => import('../features/notes/LinkPreview.tsx'));
 const Welcome = lazy(() => import('../features/welcome/index.tsx'));
 
 const TITLES: Record<string, string> = { brain: 'Brain', company: 'Company', today: 'Today', tidy: 'Tidy up', skills: 'Skills', review: 'Waiting for you', search: 'Search', settings: 'Settings', plugin: 'Plugin' };
@@ -24,7 +26,7 @@ const TITLES: Record<string, string> = { brain: 'Brain', company: 'Company', tod
 function Shell() {
   const route = useRoute((state) => state.route);
   const name = useVault((state) => state.info.name);
-  const { sidebarOpen, drawerOpen, palette, capture } = useUi();
+  const { sidebarOpen, drawerOpen, palette, capture, run } = useUi();
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
   const title = route.view === 'note' ? route.path.replace(/^.*\/|\.md$/g, '') : TITLES[route.view]!;
@@ -76,6 +78,8 @@ function Shell() {
       <Suspense fallback={null}>
         {palette && <Palette />}
         {capture && <Capture />}
+        {run && <RunDialog />}
+        <LinkPreview />
       </Suspense>
     </div>
   );
