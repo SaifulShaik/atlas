@@ -1,0 +1,10 @@
+{
+  "name": "Gyrus",
+  "short_name": "Gyrus",
+  "description": "A startup workspace shaped like a brain",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#08090a",
+  "theme_color": "#08090a",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
