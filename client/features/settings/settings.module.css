@@ -113,6 +113,13 @@
   color: var(--text-2);
 }
 
+.learn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--s3);
+}
+
 .workspaces {
   width: 100%;
 }
