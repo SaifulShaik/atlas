@@ -10,6 +10,7 @@ import css from './settings.module.css';
 import { SkillSettings } from './Skills.tsx';
 import { WorkspaceSettings } from './Workspace.tsx';
 
+const PhoneSettings = lazy(() => import('./Phone.tsx'));
 const PluginSettings = lazy(() => import('../plugins/PluginSettings.tsx'));
 
 const SECTIONS = [
@@ -18,6 +19,7 @@ const SECTIONS = [
   { id: 'notes', name: 'Notes', View: NoteSettings },
   { id: 'brain', name: 'Brain', View: BrainSettings },
   { id: 'reminders', name: 'Reminders', View: ReminderSettings },
+  { id: 'phone', name: 'Phone', View: PhoneSettings },
   { id: 'skills', name: 'Skills', View: SkillSettings },
   { id: 'plugins', name: 'Plugins', View: PluginSettings },
   { id: 'keys', name: 'Keys', View: KeySettings },
