@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import * as fs from 'node:fs/promises';
 import os from 'node:os';
+import nodePath from 'node:path';
 
 type Interfaces = ReturnType<typeof os.networkInterfaces>;
 
@@ -48,7 +49,7 @@ const run = (file: string, args: string[]): Promise<string> => new Promise((reso
 async function defaultCard(interfaces: Interfaces): Promise<string | null> {
   if (process.platform === 'darwin') return readMacRoute(await run('/sbin/route', ['-n', 'get', 'default']));
   if (process.platform === 'win32') {
-    const address = readWindowsRoute(await run('route', ['print', '-4', '0.0.0.0']));
+    const address = readWindowsRoute(await run(nodePath.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'route.exe'), ['print', '-4', '0.0.0.0']));
     return Object.keys(interfaces).find((name) => interfaces[name]!.some((one) => one.address === address)) ?? null;
   }
   return readLinuxRoute(await fs.readFile('/proc/net/route', 'utf8').catch(() => ''));
