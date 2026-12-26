@@ -16,7 +16,7 @@ const THEMES: { value: Theme; label: string }[] = [
 
 export function WorkspaceSettings() {
   const { name, theme } = useSettings();
-  const path = useVault((state) => state.info.path);
+  const { path, kind } = useVault((state) => state.info);
   const copy = (): Promise<unknown> =>
     navigator.clipboard.writeText(path).then(
       () => toast('Copied the path.'),
@@ -24,7 +24,7 @@ export function WorkspaceSettings() {
     );
   return (
     <>
-      <SavedField label="Company name" value={name} maxLength={60} whileTyping check={(text) => (text ? null : 'Give the company a name.')} save={(text) => save({ name: text })} />
+      <SavedField label={kind === 'personal' ? 'Name' : 'Company name'} value={name} maxLength={60} whileTyping check={(text) => (text ? null : kind === 'personal' ? 'Give the workspace a name.' : 'Give the company a name.')} save={(text) => save({ name: text })} />
       <div className={css.item}>
         <h3>Theme</h3>
         <Segments label="Theme" value={theme} options={THEMES} onChange={(value) => void updateSettings({ theme: value })} />

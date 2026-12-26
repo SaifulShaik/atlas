@@ -6,7 +6,7 @@ import { startPlugins, usePlugins } from '../features/plugins/host.ts';
 import { cx } from '../lib/cx.ts';
 import { openCapture, openPalette, toggleSidebar, useUi } from '../store/ui.ts';
 import { useVault } from '../store/vault.ts';
-import { greet, useWorkspaces } from '../store/workspaces.ts';
+import { AREAS_VIEW, greet, useWorkspaces } from '../store/workspaces.ts';
 import { DialogHost, Toasts } from '../ui/Dialog.tsx';
 import { Button, Empty, IconButton, Skeleton } from '../ui/index.ts';
 import { commandKeys, listenForKeys } from './commands.ts';
@@ -23,16 +23,16 @@ const LinkPreview = lazy(() => import('../features/notes/LinkPreview.tsx'));
 const AddWorkspace = lazy(() => import('../features/workspaces/AddWorkspace.tsx'));
 const Welcome = lazy(() => import('../features/welcome/index.tsx'));
 
-const TITLES: Record<string, string> = { brain: 'Brain', company: 'Company', today: 'Today', tidy: 'Tidy up', skills: 'Skills', review: 'Waiting for you', search: 'Search', settings: 'Settings', plugin: 'Plugin' };
+const TITLES: Record<string, string> = { brain: 'Brain', today: 'Today', tidy: 'Tidy up', skills: 'Skills', review: 'Waiting for you', search: 'Search', settings: 'Settings', plugin: 'Plugin' };
 
 function Shell() {
   const route = useRoute((state) => state.route);
-  const name = useVault((state) => state.info.name);
+  const { name, kind } = useVault((state) => state.info);
   const { sidebarOpen, drawerOpen, palette, capture, run } = useUi();
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
   const plugin = usePlugins((state) => (route.view === 'plugin' ? state.pages[route.id]?.title : undefined));
-  const title = route.view === 'note' ? route.path.replace(/^.*\/|\.md$/g, '') : (plugin ?? TITLES[route.view]!);
+  const title = route.view === 'note' ? route.path.replace(/^.*\/|\.md$/g, '') : (plugin ?? (route.view === 'company' ? AREAS_VIEW[kind] : TITLES[route.view]!));
 
   useEffect(() => {
     document.title = `${title} · ${name}`;

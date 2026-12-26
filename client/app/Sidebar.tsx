@@ -5,7 +5,7 @@ import { inboxNotes, isTemplate, useVault, type VaultState } from '../store/vaul
 import { useRuns, waitingRuns } from '../store/runs.ts';
 import { openCapture, openPalette, toggleSidebar, useUi } from '../store/ui.ts';
 import { updateSettings } from '../store/actions.ts';
-import { KIND, loadWorkspaces, openAddWorkspace, OVER, switchTo, useWorkspaces } from '../store/workspaces.ts';
+import { AREAS_VIEW, KIND, loadWorkspaces, openAddWorkspace, OVER, switchTo, useKind, useWorkspaces } from '../store/workspaces.ts';
 import Explorer from '../features/explorer/index.tsx';
 import { usePlugins } from '../features/plugins/host.ts';
 import { today } from '../lib/time.ts';
@@ -111,6 +111,7 @@ export function Sidebar() {
   const demo = useVault((state) => state.info.demo);
   const online = useVault((state) => state.online);
   const over = useVault((state) => state.over);
+  const kind = useKind();
   const due = useVault(dueCount);
   const inbox = useVault((state) => inboxNotes(state).length);
   const waiting = useRuns((state) => waitingRuns(state).length);
@@ -136,7 +137,7 @@ export function Sidebar() {
       <nav className={css.nav} aria-label="Views">
         <ul>
           <Item to={{ view: 'brain' }} icon={Brain} label="Brain" />
-          <Item to={{ view: 'company' }} icon={Network} label="Company" />
+          <Item to={{ view: 'company' }} icon={Network} label={AREAS_VIEW[kind]} />
           <Item to={{ view: 'today' }} icon={ListTodo} label="Today" count={due} meaning={plural(due, 'task due', 'tasks due')} />
           <Item to={{ view: 'tidy' }} icon={Inbox} label="Tidy up" count={inbox} meaning={plural(inbox, 'note to sort', 'notes to sort')} />
           <Item to={{ view: 'skills' }} icon={Hammer} label="Skills" />

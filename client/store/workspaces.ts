@@ -11,6 +11,11 @@ export const useWorkspaces = create<{ list: WorkspaceInfo[]; adding: boolean }>(
 
 export const KIND: Record<WorkspaceKind, string> = { business: 'Business', personal: 'Personal' };
 
+/** The view with all areas around the brain. Nobody calls a private life a company. */
+export const AREAS_VIEW: Record<WorkspaceKind, string> = { business: 'Company', personal: 'Areas' };
+
+export const useKind = (): WorkspaceKind => useVault((state) => state.info.kind);
+
 export const openAddWorkspace = (): void => useWorkspaces.setState({ adding: true });
 
 /** A folder on a drive can come and go, so the list is read again each time somebody wants to see it. */

@@ -8,6 +8,7 @@ import { openNote } from '../../store/tabs.ts';
 import { useRuns } from '../../store/runs.ts';
 import { useUi } from '../../store/ui.ts';
 import { useAreas, useGraph, useNotes, useSettings } from '../../store/vault.ts';
+import { AREAS_VIEW, useKind } from '../../store/workspaces.ts';
 import { useBrainData } from '../brain/data.ts';
 import { useSize } from '../brain/useSize.ts';
 import { Below } from './Below.tsx';
@@ -29,6 +30,7 @@ const clamp = (value: number, low: number, high: number): number => Math.max(low
 
 /** The whole company on one screen: what comes in, the areas around the brain, and what needs the founder. */
 export default function CompanyView() {
+  const kind = useKind();
   const all = useNotes();
   const graph = useGraph();
   const areas = useAreas();
@@ -144,7 +146,7 @@ export default function CompanyView() {
       style={{ '--left': `${left}px`, '--right': `${right}px` } as CSSProperties}
       onClick={onOutside}
     >
-      <h1 className="sr-only">Company</h1>
+      <h1 className="sr-only">{AREAS_VIEW[kind]}</h1>
       <ComesIn notes={notes} onArrive={arrive} />
       <div ref={map} className={css.map} onKeyDown={onArrow}>
         <h2 className="sr-only">Areas</h2>
@@ -153,7 +155,7 @@ export default function CompanyView() {
             <BrainCanvas
               className={css.brain}
               data={data}
-              label="Brain of the company. The areas follow as a list. The arrow keys turn it."
+              label={`Brain of ${kind === 'personal' ? 'your areas' : 'the company'}. The areas follow as a list. The arrow keys turn it.`}
               highlight={chosen?.area.region ?? null}
               hues={hues}
               labels="none"

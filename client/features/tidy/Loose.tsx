@@ -20,7 +20,7 @@ const TEXTS: Record<LooseKind, { title: string; about: string }> = {
   late: { title: 'Waiting for more than a week', about: 'Pick a day that suits you now, or let it go.' },
   link: { title: 'Links that lead nowhere', about: 'The note was renamed, or never written.' },
   same: { title: 'Nearly the same name', about: 'Two notes that may be one.' },
-  place: { title: 'Outside your areas', about: 'These have no area, so they are missing from the company view.' },
+  place: { title: 'Outside your areas', about: 'These have no area, so they are missing where you see all areas around the brain.' },
   alone: { title: 'Not linked to anything', about: 'One link is enough to find a note again from another one. A quiet note in a corner is fine too.' },
   blank: { title: 'Empty notes', about: 'They have a name and nothing else.' },
   props: { title: 'Properties that cannot be read', about: 'Something at the top of the note is written in a way Atlas does not understand.' },
