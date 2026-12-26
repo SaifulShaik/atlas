@@ -1,0 +1,21 @@
+.mini {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: var(--r-md);
+}
+
+.mini:hover {
+  background: var(--hover);
+}
+
+.mini canvas {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity var(--normal);
+}
+
+.ready canvas {
+  opacity: 1;
+}
