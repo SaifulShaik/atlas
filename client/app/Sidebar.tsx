@@ -1,7 +1,8 @@
-import { Brain, ChevronDown, Hammer, Inbox, ListTodo, MoonStar, Network, PanelLeft, Plus, Puzzle, Repeat, Search, Settings2, SquarePen, Stamp, SunMedium, TriangleAlert, Unplug, type LucideIcon } from 'lucide-react';
+import { Brain, ChevronDown, Hammer, Inbox, ListTodo, MoonStar, Network, PanelLeft, Plus, Puzzle, Repeat, Search, Settings2, SquarePen, Stamp, Smartphone, SunMedium, TriangleAlert, Unplug, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, type FocusEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { inboxNotes, isTemplate, useVault, type VaultState } from '../store/vault.ts';
+import { usePhone } from '../store/phone.ts';
 import { useOpenDefects } from '../store/records.ts';
 import { useRuns, waitingRuns } from '../store/runs.ts';
 import { openCapture, openPalette, toggleSidebar, useUi } from '../store/ui.ts';
@@ -118,6 +119,18 @@ function WorkspaceMenu() {
   );
 }
 
+/** The way in for phones is never open without a word. */
+function PhoneNote() {
+  const access = usePhone((state) => state.phone?.access);
+  if (!access?.on) return null;
+  return (
+    <A to={{ view: 'settings', section: 'phone' }} className={css.offline}>
+      <Smartphone size={15} strokeWidth={1.75} aria-hidden />
+      {access.home ? 'Connected phones in this Wi-Fi can open Atlas.' : 'Phones cannot come in right now.'}
+    </A>
+  );
+}
+
 export function Sidebar() {
   const demo = useVault((state) => state.info.demo);
   const online = useVault((state) => state.online);
@@ -127,6 +140,7 @@ export function Sidebar() {
   const inbox = useVault((state) => inboxNotes(state).length);
   const waiting = useRuns((state) => waitingRuns(state).length);
   const defects = useOpenDefects();
+  const phoneOn = usePhone((state) => !!state.phone?.access.on);
   const drawer = useDrawerFocus();
 
   return (
@@ -166,7 +180,7 @@ export function Sidebar() {
         <Explorer />
       </div>
 
-      {(!online || demo) && (
+      {(!online || demo || phoneOn) && (
         <div className={css.foot}>
           {over ? (
             <p className={css.offline} role="status">
@@ -179,8 +193,9 @@ export function Sidebar() {
               {ON_PHONE ? 'Your computer does not answer. Atlas must run there, and both must be in the same Wi-Fi.' : 'Atlas stopped. Start it again in the terminal.'} This page reconnects by itself.
             </p>
           ) : (
-            <p className={css.offline}>This is a sample company. Changes are not kept.</p>
+            demo && <p className={css.offline}>This is a sample company. Changes are not kept.</p>
           )}
+          {online && <PhoneNote />}
         </div>
       )}
     </div>

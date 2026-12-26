@@ -189,6 +189,19 @@
   color: var(--warn);
 }
 
+a.offline {
+  border-radius: var(--r-md);
+  text-decoration: none;
+}
+
+a.offline:hover {
+  background: var(--hover);
+}
+
+a.offline svg {
+  color: var(--text-3);
+}
+
 .bar {
   display: none;
 }
