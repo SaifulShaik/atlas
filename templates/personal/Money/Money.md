@@ -15,7 +15,7 @@ What comes in, what goes out, and the papers behind it. Keep passwords, card num
 
 ## Every month
 
-- Look through the account once and note what surprised you.
+- Look through the account once and note what surprised you. Something new gets its own note with [[Subscription]].
 - Put the savings aside at the start of the month, not at the end.
 
 ## Every year
