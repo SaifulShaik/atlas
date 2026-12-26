@@ -105,7 +105,7 @@ export default function ReviewView() {
             Drafts wait here as soon as a skill has made one.
           </Empty>
         ) : chosen.status === 'waiting' ? (
-          <DraftView key={`${chosen.id} ${chosen.mode} ${chosen.draft?.baseRev}`} run={chosen} heading={heading} problem={problem?.id === chosen.id ? problem.text : null} onProblem={(text) => setProblem(text === null ? null : { id: chosen.id, text })} onDecided={() => next(chosen)} />
+          <DraftView key={`${chosen.id} ${chosen.mode} ${chosen.draft?.baseRev}`} run={chosen} heading={heading} problem={problem?.id === chosen.id ? problem.text : null} onProblem={(text) => setProblem(text === null ? null : { id: chosen.id, text })} others={groups.waiting.length - 1} onDecided={() => next(chosen)} />
         ) : isActive(chosen) ? (
           <Working key={chosen.id} run={chosen} runs={runs} heading={heading} />
         ) : (

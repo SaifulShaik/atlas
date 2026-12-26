@@ -58,11 +58,13 @@ interface DraftProps {
   /** Why it could not be saved. Kept outside, because the draft itself may change at the same moment. */
   problem: string | null;
   onProblem: (problem: string | null) => void;
+  /** How many other drafts wait. */
+  others: number;
   onDecided: () => void;
 }
 
 /** One draft that waits for a yes or a no. */
-export function DraftView({ run, heading, problem, onProblem, onDecided }: DraftProps) {
+export function DraftView({ run, heading, problem, others, onProblem, onDecided }: DraftProps) {
   const draft = run.draft!;
   const { folders, notes } = useVault();
   const edit = run.mode === 'edit';
@@ -198,6 +200,7 @@ export function DraftView({ run, heading, problem, onProblem, onDecided }: Draft
             Discard
             <Key name="x" />
           </Button>
+          {others > 0 && <span className={css.note}>{others} more after this</span>}
         </footer>
       )}
     </>
