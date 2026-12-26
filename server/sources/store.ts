@@ -3,7 +3,7 @@ import nodePath from 'node:path';
 import type { NotePath, SourceId, SourceInfo } from '../../shared/types.ts';
 import { configDir, getPrivate, putPrivate } from '../config.ts';
 import { badRequest } from '../http.ts';
-import { asObject, asText } from './connector.ts';
+import { asObject, asText, type Item } from './connector.ts';
 import { folderAddress, folderId } from './drive.ts';
 
 /** What Atlas remembers about a page it has read, so that the next time only what is new is read. */
@@ -22,7 +22,12 @@ interface Source {
   on: boolean;
   folder: string | null;
   known: Map<string, Known>;
+  /** Pages that were found below others, but there was no more room to read them. No list names them. */
+  later: Item[];
 }
+
+const readItems = (value: unknown): Item[] =>
+  (Array.isArray(value) ? value.map(asObject) : []).map(({ id, title, url }) => ({ id: asText(id), title: asText(title), url: asText(url), changed: null })).filter(({ id, url }) => id && url.startsWith('https://'));
 
 const IDS: SourceId[] = ['notion', 'drive'];
 export const sourceId = (value: unknown): SourceId => {
@@ -40,7 +45,7 @@ export const sourceId = (value: unknown): SourceId => {
 export class SourceStore {
   readonly #vault: string;
   readonly #file: string;
-  readonly #sources: Record<SourceId, Source> = { notion: { on: false, folder: null, known: new Map() }, drive: { on: false, folder: null, known: new Map() } };
+  readonly #sources: Record<SourceId, Source> = { notion: { on: false, folder: null, known: new Map(), later: [] }, drive: { on: false, folder: null, known: new Map(), later: [] } };
   #turn: Promise<unknown> = Promise.resolve();
 
   private constructor(vault: string) {
@@ -59,7 +64,7 @@ export class SourceStore {
         const { changed, hash, readAt, path, rev } = asObject(value);
         return [key, { changed: asText(changed) || null, hash: asText(hash), readAt: typeof readAt === 'number' ? readAt : 0, path: asText(path) || null, rev: asText(rev) || null }];
       });
-      store.#sources[id] = { on: from.on === true && (id !== 'drive' || !!folder), folder: id === 'drive' ? folder : null, known: new Map(known) };
+      store.#sources[id] = { on: from.on === true && (id !== 'drive' || !!folder), folder: id === 'drive' ? folder : null, known: new Map(known), later: readItems(from.later) };
     }
     return store;
   }
@@ -97,6 +102,15 @@ export class SourceStore {
     return this.#sources[id].known;
   }
 
+  later(id: SourceId): Item[] {
+    return this.#sources[id].later;
+  }
+
+  async keepForLater(id: SourceId, items: Item[]): Promise<void> {
+    this.#sources[id].later = items;
+    await this.#save();
+  }
+
   async remember(id: SourceId, pages: Iterable<[string, Partial<Known>]>): Promise<void> {
     const { known } = this.#sources[id];
     for (const [key, part] of pages) known.set(key, { changed: null, hash: '', readAt: Date.now(), path: null, rev: null, ...known.get(key), ...part });
@@ -106,6 +120,7 @@ export class SourceStore {
   /** Everything counts as new again. The notes stay. */
   async forget(id: SourceId): Promise<void> {
     this.#sources[id].known.clear();
+    this.#sources[id].later = [];
     await this.#save();
   }
 
@@ -114,7 +129,7 @@ export class SourceStore {
     const write = (): Promise<void> =>
       putPrivate(this.#file, {
         vault: this.#vault,
-        sources: Object.fromEntries(IDS.map((id) => [id, { on: this.#sources[id].on, folder: this.#sources[id].folder, known: Object.fromEntries(this.#sources[id].known) }])),
+        sources: Object.fromEntries(IDS.map((id) => [id, { on: this.#sources[id].on, folder: this.#sources[id].folder, later: this.#sources[id].later, known: Object.fromEntries(this.#sources[id].known) }])),
       });
     const turn = this.#turn.then(write, write);
     this.#turn = turn.catch(() => {});

@@ -19,7 +19,7 @@ export function pageId(address: string): string | null {
 }
 
 /** The pages somebody opened lately or has in the sidebar, and the pages below those. Databases are left out. */
-export function notionConnector(): Connector {
+export function notionConnector(later: Item[] = []): Connector {
   const list = toolName(SERVER, 'notion-list-pages');
   const read = toolName(SERVER, 'notion-fetch');
   const found = new Map<string, Item>();
@@ -34,6 +34,9 @@ export function notionConnector(): Connector {
     found.set(id, item);
     return item;
   };
+
+  // Found below another page last time, and not read yet.
+  for (const { url, title } of later) add(url, title);
 
   return {
     id: 'notion',

@@ -79,7 +79,8 @@ async function ask(host: LearnHost, cwd: string, offered: string[], calls: Call[
 /** Every tool Claude Code has here, by name. It says so before it asks Claude anything, and then Atlas ends it. */
 async function offeredTools({ name, server, list: listTool, read: readTool }: Connector, host: LearnHost, cwd: string): Promise<string[]> {
   const { stream } = await ask(host, cwd, [], [], () => ({ show: '' }), 'Say nothing.', null);
-  const { offered, connectors } = stream;
+  const { connectors } = stream;
+  const offered = stream.offered ?? [];
   if (offered.includes(listTool) && offered.includes(readTool)) return offered;
   const state = connectors.get(server);
   if (state === 'needs-auth') throw failed(`Claude is not signed in to ${name} any more. Open claude.ai, go to Settings, Connectors, and connect ${name} again.`);
@@ -120,6 +121,10 @@ function whatIsNew(connector: Connector, { store, learn }: LearnHost): Item[] {
 async function read(connector: Connector, host: LearnHost, cwd: string, offered: string[]): Promise<void> {
   const { learn, store } = host;
   const queue = whatIsNew(connector, host);
+  const deeper = new Set(store.later(connector.id).map(({ id }) => id));
+  const missed: Item[] = [];
+  /** What no list names must not get lost when there is no more room for it. */
+  const keepRest = (): Promise<void> => store.keepForLater(connector.id, [...missed, ...queue].filter(({ id }) => deeper.has(id)));
   const method = await fs.readFile(nodePath.join(PROJECT, 'templates', 'ask', 'learn.md'), 'utf8');
   while (queue.length && learn.read < learn.most && !host.stopped()) {
     const batch = queue.splice(0, Math.min(BATCH, learn.most - learn.read));
@@ -147,6 +152,7 @@ async function read(connector: Connector, host: LearnHost, cwd: string, offered:
       const { text, below } = connector.textOf(output);
       const added = below.filter(({ id }) => !store.known(connector.id).has(id));
       queue.push(...added);
+      for (const { id } of added) deeper.add(id);
       learn.found = connector.items().length;
       learn.todo += added.length;
       const hash = hashOf(text);
@@ -169,12 +175,16 @@ async function read(connector: Connector, host: LearnHost, cwd: string, offered:
       if (page?.same) learn.same++;
       const answer = page && !page.same && summaries.has(i + 1) ? summaryNote(summaries.get(i + 1)!, item, connector, areas, { cut: page.cut, today: toDay(new Date()) }) : null;
       if (answer) learn.notes.push({ ...draftOf(item, answer), id: item.id, url: item.url, cut: page!.cut, savedPath: null });
-      else if (!page?.same) learn.failed.push(item.title || item.url);
+      else if (!page?.same) {
+        learn.failed.push(item.title || item.url);
+        missed.push(item);
+      }
       // What could not be read is new again next time.
       if (page && (page.same || answer)) done.push([item.id, { changed: item.changed, hash: page.hash, readAt: Date.now() }]);
     }
     await host.save();
     await store.remember(connector.id, done);
+    await keepRest();
   }
 
   /** The note from last time gets the new text, unless somebody has worked on it. Then the summary becomes a new note. */
