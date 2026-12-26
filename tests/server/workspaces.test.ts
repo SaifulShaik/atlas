@@ -17,14 +17,14 @@ const FILES = { 'Business/Sales/Pipeline.md': 'Harbor Hotels', 'Business/.atlas/
 
 /** Writes a list by hand, as somebody else might. */
 const forge = async (workspaces: { name: string; kind?: string; folder: string }[], last: string | null = null): Promise<void> =>
-  fs.writeFile(desk.at('config', 'workspaces.json'), JSON.stringify({ first: null, last, workspaces: workspaces.map((one) => ({ id: idOf(one.folder), kind: 'personal', ...one })) }));
+  fs.writeFile(desk.at('config', 'workspaces.json'), JSON.stringify({ last, workspaces: workspaces.map((one) => ({ id: idOf(one.folder), kind: 'personal', ...one })) }));
 
 describe('the first start', () => {
   it('puts the folder that is there on the list as a business and changes nothing in it', async () => {
     desk = await testDesk(FILES);
     const folder = desk.at('Business');
     const id = idOf(folder);
-    expect(await desk.list()).toEqual({ first: id, last: id, workspaces: [{ id, name: 'Kitewright', kind: 'business', folder }] });
+    expect(await desk.list()).toEqual({ last: id, workspaces: [{ id, name: 'Kitewright', kind: 'business', folder }] });
     expect(desk.app.ctx.info).toMatchObject({ workspace: id, name: 'Kitewright', kind: 'business', firstRun: false });
     expect(await fs.readFile(desk.at('Business/.atlas/settings.json'), 'utf8')).toBe(FILES['Business/.atlas/settings.json']);
     expect(await fs.readFile(desk.at('Business/Sales/Pipeline.md'), 'utf8')).toBe('Harbor Hotels');
@@ -49,7 +49,6 @@ describe('every start after that', () => {
     await desk.restart({ vaultDir: desk.at('Business') });
     await desk.restart();
     expect(desk.app.ctx.vault.root).toBe(desk.at('Business'));
-    expect((await desk.list()).first).toBe(idOf(desk.at('Business')));
   });
 
   it('calls a workspace what the list calls it', async () => {

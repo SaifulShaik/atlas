@@ -9,11 +9,11 @@ const entry = { id: idOf(folder), name: 'Kitewright', kind: 'business', folder }
 
 describe('reading the list', () => {
   it('takes what is right', () => {
-    expect(readSaved({ first: entry.id, last: null, workspaces: [entry] })).toEqual({ whole: true, saved: { first: entry.id, last: null, workspaces: [entry] } });
+    expect(readSaved({ last: null, workspaces: [entry] })).toEqual({ whole: true, saved: { last: null, workspaces: [entry] } });
   });
 
   it.each([null, 7, 'x', [], {}, { workspaces: {} }, { workspaces: 'all' }])('makes an empty list of %j', (input) => {
-    expect(readSaved(input)).toEqual({ whole: false, saved: { first: null, last: null, workspaces: [] } });
+    expect(readSaved(input)).toEqual({ whole: false, saved: { last: null, workspaces: [] } });
   });
 
   it('leaves out entries that point at odd places or are not entries', () => {

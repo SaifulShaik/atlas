@@ -99,8 +99,7 @@ export class Workspaces {
     const { info, vault } = open.ctx;
     const entry = known ?? { id: info.workspace, name: info.name, kind: info.kind, folder: vault.root };
     await list
-      .change(({ first, workspaces }) => ({
-        first: first ?? (workspaces.length ? null : entry.id),
+      .change(({ workspaces }) => ({
         last: entry.id,
         workspaces: workspaces.some(({ id }) => id === entry.id) ? workspaces : [...workspaces, entry],
       }))

@@ -14,8 +14,6 @@ export interface Workspace {
 }
 
 interface Saved {
-  /** The workspace that was there before there was a list. */
-  first: string | null;
   /** The one that was open last. */
   last: string | null;
   workspaces: Workspace[];
@@ -42,8 +40,7 @@ export function readSaved(input: unknown): { saved: Saved; whole: boolean } {
     const id = idOf(folder);
     if (!workspaces.some((other) => other.id === id)) workspaces.push({ id, name: cleanName(name), kind: known, folder });
   }
-  const text = (value: unknown): string | null => (typeof value === 'string' ? value : null);
-  return { saved: { first: text(from.first), last: text(from.last), workspaces }, whole: Array.isArray(from.workspaces) && workspaces.length === entries.length };
+  return { saved: { last: typeof from.last === 'string' ? from.last : null, workspaces }, whole: Array.isArray(from.workspaces) && workspaces.length === entries.length };
 }
 
 /**
@@ -52,7 +49,7 @@ export function readSaved(input: unknown): { saved: Saved; whole: boolean } {
  */
 export class WorkspaceList {
   readonly #file: string;
-  #saved: Saved = { first: null, last: null, workspaces: [] };
+  #saved: Saved = { last: null, workspaces: [] };
   #turn: Promise<unknown> = Promise.resolve();
 
   private constructor(file: string) {
@@ -68,10 +65,6 @@ export class WorkspaceList {
 
   get all(): Workspace[] {
     return this.#saved.workspaces;
-  }
-
-  get first(): string | null {
-    return this.#saved.first;
   }
 
   get last(): string | null {
@@ -104,7 +97,7 @@ export class WorkspaceList {
       text = await fs.readFile(this.#file, 'utf8');
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-      this.#saved = { first: null, last: null, workspaces: [] };
+      this.#saved = { last: null, workspaces: [] };
       return null;
     }
     let value: unknown = null;

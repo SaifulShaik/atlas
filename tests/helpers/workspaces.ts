@@ -13,7 +13,7 @@ export interface TestDesk {
   /** Path of something in it. */
   at: (...parts: string[]) => string;
   /** The list as it is on disk. */
-  list: () => Promise<{ first: string | null; last: string | null; workspaces: { id: string; name: string; kind: string; folder: string }[] }>;
+  list: () => Promise<{ last: string | null; workspaces: { id: string; name: string; kind: string; folder: string }[] }>;
   /** Sends a request as a page of the workspace that is open, or of another one. */
   api: <T = any>(method: string, path: string, body?: unknown, workspace?: string) => Promise<{ status: number; body: T }>;
   /** Opens another workspace, by its folder in `root`, and waits until nothing is left of the one before. */
