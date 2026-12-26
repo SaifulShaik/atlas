@@ -1,6 +1,6 @@
-import type { BrainRegion } from '../../shared/types.ts';
-import { readDefects, rednessOf, type Defect } from '../../shared/defects.ts';
-import { readSubscriptions, type Subscription } from '../../shared/subscriptions.ts';
+import type { BrainRegion, NotePath } from '../../shared/types.ts';
+import { isOpen, readDefects, rednessOf, type Defect } from '../../shared/defects.ts';
+import { dueSoon, readSubscriptions, type Subscription } from '../../shared/subscriptions.ts';
 import { lastOf, useVault } from './vault.ts';
 
 /** Subscriptions and defects, read from the notes once after each change. */
@@ -9,6 +9,14 @@ export const useSubscriptions = (): Subscription[] => useVault((state) => subscr
 
 export const defectsOf = lastOf(({ notes, settings }): Defect[] => readDefects(notes.values(), settings));
 export const useDefects = (): Defect[] => useVault((state) => defectsOf(state));
+
+/** Notes with a mark of their own in the brain. Solved and cancelled ones are plain notes again. */
+export const marksOf = lastOf((state, day): ReadonlyMap<NotePath, 'subscription' | 'soon' | 'defect'> => {
+  const subs = subscriptionsOf(state).filter(({ status }) => status !== 'cancelled');
+  const soon = dueSoon(subs, day, state.settings.reminders.days);
+  const defects = state.settings.brain.showDefects ? defectsOf(state).filter(isOpen) : [];
+  return new Map([...subs.map(({ path }) => [path, 'subscription'] as const), ...soon.map(({ path }) => [path, 'soon'] as const), ...defects.map(({ path }) => [path, 'defect'] as const)]);
+});
 
 export type Redness = Partial<Record<BrainRegion, number>>;
 

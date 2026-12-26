@@ -1,5 +1,8 @@
 import type { AreaId, BrainRegion, NotePath } from '../../../shared/types.ts';
 
+/** What a note stands for, when it is more than a note. "soon" is a subscription to be reminded of. */
+export type Mark = 'subscription' | 'soon' | 'defect';
+
 export interface BrainNode {
   /** Note path, or "skill:<id>" for a skill in the cerebellum. */
   id: string;
@@ -8,6 +11,7 @@ export interface BrainNode {
   region: BrainRegion;
   /** Area colour step, or null for grey. */
   hue: number | null;
+  mark?: Mark;
   /** Connected notes. Bigger numbers get bigger marks. */
   degree: number;
   /** Notes keep their place: older ones are placed first and never move for newer ones. */
