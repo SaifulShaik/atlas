@@ -47,6 +47,12 @@ export class Events implements Audience {
     for (const listener of this.#watching) listener(watched);
   }
 
+  /** The last word to every window: this workspace is not open any more. */
+  leave(): void {
+    this.send({ type: 'closed' });
+    for (const res of this.#open) res.end();
+  }
+
   send(event: ServerEvent): void {
     this.#write(`data: ${JSON.stringify(event)}\n\n`);
   }
