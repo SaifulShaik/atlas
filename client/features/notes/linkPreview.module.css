@@ -1,0 +1,55 @@
+.card {
+  position: fixed;
+  z-index: var(--z-popover);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(23rem, calc(100vw - 1rem));
+  max-height: 18rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  font-size: var(--fs-ui);
+  animation: appear var(--fast);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  padding: var(--s3) var(--s4) 0;
+}
+
+.head strong {
+  font-weight: 600;
+}
+
+.place {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s2);
+  max-width: 45%;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.text,
+.empty {
+  overflow: auto;
+  padding: var(--s2) var(--s4) var(--s4);
+  color: var(--text-2);
+}
+
+.text {
+  font-size: var(--fs-ui);
+  line-height: 1.5;
+}
