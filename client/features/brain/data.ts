@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import type { NoteMeta, NotePath, Settings } from '../../../shared/types.ts';
 import type { Graph } from '../../../shared/links.ts';
+import { today } from '../../lib/time.ts';
 import { marksOf } from '../../store/records.ts';
 import { isTemplate, useGraph, useNotes, useSettings, useVault } from '../../store/vault.ts';
 import type { BrainData, BrainNode, Mark } from './types.ts';
@@ -49,6 +50,6 @@ export function useBrainData(): BrainData {
   const graph = useGraph();
   const settings = useSettings();
   // Looked at again when something else draws the view, never by a clock.
-  const marks = useVault((state) => marksOf(state));
+  const marks = useVault((state) => marksOf(state, today()));
   return useMemo(() => steady(toBrainData(notes, graph, settings, marks)), [notes, graph, settings, marks]);
 }
