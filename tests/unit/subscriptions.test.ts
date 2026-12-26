@@ -137,6 +137,11 @@ describe('reminders', () => {
     expect(list.map(({ date }) => date)).toEqual(['2026-02-28', '2026-03-31', '2026-04-30']);
   });
 
+  it('ends without a real day or number of days', () => {
+    const sub = read('every: week\nnext: 2026-03-04');
+    for (const wrong of [{ today: '' }, { days: Infinity }, { remindDays: NaN }]) expect(upcomingReminders([sub], { today, days: 9, remindDays: 3, ...wrong })).toEqual([]);
+  });
+
   it('starts so many days before, and says when a trial ends', () => {
     const trial = read('price: 9\nevery: month\nnext: 2026-03-12\nstatus: trial');
     const days = (count: number): string[] => upcomingReminders([trial], { today, days: count, remindDays: 3 }).map(({ title }) => title);

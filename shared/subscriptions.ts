@@ -1,6 +1,6 @@
 import type { AreaId, NoteMeta, NotePath, Settings } from './types.ts';
 import { afterCycles, cyclesUntil, readEvery, wishFor, type Every } from './cycles.ts';
-import { addDays } from './dates.ts';
+import { addDays, isDay } from './dates.ts';
 import { money, readAmount, readCurrency } from './money.ts';
 import { inFolder, join, topFolder } from './paths.ts';
 import { countOf, dayOf, flagOf, isOfType, textOf, type Change } from './records.ts';
@@ -168,6 +168,8 @@ export const REMIND_DAYS = 3;
  * from its first day on: with 3 days of warning, a payment in 10 days is in the list for the next 7.
  */
 export function upcomingReminders(subs: Subscription[], { today, days, remindDays }: { today: string; days: number; remindDays: number }): Reminder[] {
+  // Without a real day the list would have no end.
+  if (!isDay(today) || !Number.isFinite(days) || !Number.isFinite(remindDays)) return [];
   const end = addDays(today, days);
   const list: Reminder[] = [];
   for (const sub of subs) {
