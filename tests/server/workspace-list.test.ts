@@ -60,6 +60,14 @@ describe('the list on disk', () => {
     expect(one.all.map(({ name }) => name)).toEqual(['A', 'B']);
   });
 
+  it('opens without a list it cannot read, and does not write over it', async () => {
+    await fs.mkdir(file());
+    const list = await WorkspaceList.open(dir);
+    expect(list.all).toEqual([]);
+    await expect(add(list, 'A')).rejects.toThrow();
+    expect((await fs.stat(file())).isDirectory()).toBe(true);
+  });
+
   it.each(['{"workspaces": [', 'null', '', '[1]'])('puts a broken list aside before it writes a new one: %j', async (text) => {
     await fs.writeFile(file(), text);
     const list = await WorkspaceList.open(dir);

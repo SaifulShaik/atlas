@@ -61,7 +61,8 @@ export class WorkspaceList {
 
   static async open(dir = configDir()): Promise<WorkspaceList> {
     const list = new WorkspaceList(nodePath.join(dir, 'workspaces.json'));
-    await list.refresh();
+    // A list that cannot be read must not keep anybody from their notes. It is not written over either.
+    await list.refresh().catch(() => {});
     return list;
   }
 
