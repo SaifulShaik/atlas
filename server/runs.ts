@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import type { NoteMeta, NotePath, Run, RunRequest } from '../shared/types.ts';
+import type { Draft, NoteMeta, NotePath, Run, RunRequest } from '../shared/types.ts';
 import { toDay } from '../shared/dates.ts';
 import { dirname, titleOf } from '../shared/paths.ts';
 import { plainName } from '../shared/skills.ts';
-import { claudeStatus, findClaude, NOT_FOUND, startClaude, type ClaudeProcess } from './claude.ts';
+import { claudeStatus, findClaude, NOT_FOUND, startClaude, type ClaudeProcess, type ClaudeTask } from './claude.ts';
 import type { Core } from './context.ts';
 import { badRequest, conflict, HttpError, notFound } from './http.ts';
 import { baseOf, editDraft, isReserved, newDraft, rebase, type Base } from './runs/draft.ts';
@@ -33,6 +33,8 @@ const MAX_REQUEST = 20_000;
 /** Claude has to write an edited note in full, and it can only write so much at once. */
 const MAX_EDIT = 60_000;
 const MAX_STEPS = 200;
+
+const failed = (message: string): HttpError => new HttpError(502, 'failed', message);
 
 const isActive = ({ status }: Run): boolean => status === 'queued' || status === 'running';
 
@@ -287,7 +289,7 @@ export class RunQueue {
     const started = this.#change(run, { status: 'running', startedAt: Date.now(), steps: [{ at: Date.now(), text: 'Reading the skill' }] });
     try {
       await started;
-      const draft = await this.#ask(run);
+      const draft = await this.#draft(run);
       if (run.status === 'running') await this.#change(run, { status: 'waiting', finishedAt: Date.now(), draft });
     } catch (error) {
       // Somebody stopped it, and that is already written down.
@@ -298,11 +300,9 @@ export class RunQueue {
     }
   }
 
-  async #ask(run: Run): Promise<Run['draft']> {
-    const { vault, notebook, settings, info: { kind }, others } = this.#core;
-    const failed = (message: string): HttpError => new HttpError(502, 'failed', message);
-    const [file, skill] = await Promise.all([findClaude(), this.#skills.read(run.skillId)]);
-    if (!file) throw failed(NOT_FOUND);
+  async #draft(run: Run): Promise<Draft> {
+    const { notebook, settings, info: { kind }, others } = this.#core;
+    const skill = await this.#skills.read(run.skillId);
     if (!skill) throw failed('That skill is not on this computer any more.');
     // Claude may read the folder of the skill. A link could make that a folder of another workspace.
     for (const other of others()) if (await relationOf(skill.folder, other)) throw failed('This skill lies in the folder of another workspace, so it was not started. Skills only read the workspace that is open.');
@@ -324,15 +324,24 @@ export class RunQueue {
       today: toDay(new Date()),
     });
 
+    const { model } = settings.value.skills;
+    const { answer } = await this.#claude(run, { prompt, rules: rulesFor(kind), answer: answerFor(kind), extra: skill.folder, model }, (stream) => !!stream.answer);
+    return note && run.mode === 'edit' ? editDraft(answer!, note) : newDraft(answer!, this.#folderFor(note?.path ?? null, skill.meta.area), (path) => notebook.has(path));
+  }
+
+  /** Lets Claude Code do one task for a run, within its limits. Fails in plain words when there is no `useful` answer. */
+  async #claude(run: Run, task: Omit<ClaudeTask, 'cwd' | 'budget'>, useful: (stream: ClaudeStream) => boolean): Promise<ClaudeStream> {
+    const { vault, events } = this.#core;
+    const file = await findClaude();
+    if (!file) throw failed(NOT_FOUND);
     const tell = (text: string): void => {
       if (run.status !== 'running' || run.steps.at(-1)?.text === text || run.steps.length >= MAX_STEPS) return;
       run.steps.push({ at: Date.now(), text });
-      this.#core.events.send({ type: 'run', run });
+      events.send({ type: 'run', run });
     };
-    const stream = new ClaudeStream({ vault: vault.root, skill: skill.folder, onStep: tell });
+    const stream = new ClaudeStream({ vault: vault.root, skill: task.extra, tools: task.tools, onStep: tell });
     if (run.status !== 'running' || this.#closed) throw failed('Stopped.');
-    const { model } = settings.value.skills;
-    const child = startClaude(file, { prompt, rules: rulesFor(kind), answer: answerFor(kind), cwd: vault.root, extra: skill.folder, model, budget: this.#limits.budget }, (line) => {
+    const child = startClaude(file, { ...task, cwd: vault.root, budget: this.#limits.budget }, (line) => {
       if (!stream.read(line)) child.stop();
     });
     this.#processes.set(run.id, child);
@@ -348,8 +357,8 @@ export class RunQueue {
     run.costUsd = stream.costUsd;
     if (this.#closed) throw failed('Atlas was closed while this was running. Nothing was changed. Start it again if you still need it.');
     if (late) throw failed(`This took longer than ${Math.round(this.#limits.time / 60_000)} minutes, so Atlas stopped it. Try again with a smaller task.`);
-    if (!stream.answer) throw failed(stream.explain(code, errors));
-    return note && run.mode === 'edit' ? editDraft(stream.answer, note) : newDraft(stream.answer, this.#folderFor(note?.path ?? null, skill.meta.area), (path) => notebook.has(path));
+    if (!useful(stream)) throw failed(stream.explain(code, errors));
+    return stream;
   }
 
   /** The run and the ones it improves on, oldest first. */
