@@ -329,11 +329,11 @@ export class Stage {
       if (this.labels.place(view, this.order, most, this.names, this.still ? 1000 : passed)) this.dirty = true;
       if (props.onAnchors) this.reportAnchors(props.onAnchors);
     }
-    if (pace === 'quick' || this.dirty) {
+    if (pace === 'slow') this.sleep(SLOW);
+    else if (pace === 'quick' || this.dirty) {
       this.dirty = true;
       this.next();
-    } else if (pace === 'slow') this.sleep(SLOW);
-    else {
+    } else {
       this.last = 0;
       this.sleep(this.quietFor(now));
     }
