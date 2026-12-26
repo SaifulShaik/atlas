@@ -1,5 +1,6 @@
-import type { Run, RunStatus } from '../../../shared/types.ts';
+import type { Learning, Run, RunStatus } from '../../../shared/types.ts';
 import { titleOf } from '../../../shared/paths.ts';
+import { plural } from '../../lib/words.ts';
 
 export const isActive = ({ status }: Run): boolean => status === 'queued' || status === 'running';
 
@@ -11,6 +12,12 @@ export function statusText(run: Run, runs: Run[]): string {
   if (run.status === 'rejected' && newerVersion(run, runs)) return 'Replaced';
   const words: Record<RunStatus, string> = { queued: 'Next in line', running: 'Working', waiting: 'Waiting for you', approved: 'Saved', rejected: 'Discarded', failed: 'Did not work', stopped: 'Stopped' };
   return words[run.status];
+}
+
+/** How reading a source ended, in a few words. */
+export function learnedText({ found, read, notes, problem }: Learning): string {
+  if (notes.length) return plural(notes.length, 'summary', 'summaries');
+  return problem || read ? 'Nothing to save' : found ? 'Nothing new' : 'No pages found';
 }
 
 /** What a run is called in the list: the note it is about, as soon as there is one. */
