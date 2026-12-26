@@ -61,7 +61,7 @@ function readLine(line: string): Line {
 }
 
 export interface GapOptions {
-  /** In a playbook every numbered step is something to do, so each one counts. */
+  /** In a playbook the numbered steps are what there is to do, and nothing else counts. */
   playbook?: boolean;
 }
 
@@ -76,6 +76,7 @@ export function findGaps(source: string, { playbook = false }: GapOptions = {}):
     return next;
   };
   const gaps: Gap[] = [];
+  const all = !playbook;
   let heading: Line | null = null;
   const add = (at: number, asks: string, how: Gap['how'], indent = ''): void => {
     gaps.push({ id: gaps.length + 1, line: at + 1 + front.lines, heading: heading && plainText(heading.text), asks: plainText(asks).slice(0, 300), how, indent });
@@ -89,7 +90,7 @@ export function findGaps(source: string, { playbook = false }: GapOptions = {}):
     if (line.kind === 'heading') {
       heading = line;
       const onlyCode = written.slice(at + 1, after(at)).some((one) => !blank(one));
-      if ((!next || (next.kind === 'heading' && next.depth <= line.depth)) && !onlyCode) add(at, line.text, 'after');
+      if ((!next || (next.kind === 'heading' && next.depth <= line.depth)) && !onlyCode && all) add(at, line.text, 'after');
       return;
     }
     if (line.kind === 'item') {
@@ -97,10 +98,11 @@ export function findGaps(source: string, { playbook = false }: GapOptions = {}):
       const answered = (direct && direct.kind !== 'blank' && direct.kind !== 'heading' && indentOf(written[at + 1]!) > line.depth) || (next && next.kind !== 'heading' && indentOf(written[after(at)]!) > line.depth);
       if (!line.text) {
         // A list with one empty line in it is one gap. A list that has begun is none.
-        if (!answered && !neighbours(lines, at).some(({ text }) => text) && lines[at - 1]?.kind !== 'item') add(at, heading?.text ?? textBefore(lines, at), 'in', ' '.repeat(line.inside));
-      } else if (!answered && (waits(line.text) || (playbook && line.depth === 0 && /^\d/.test(written[at]!)))) add(at, line.text, 'under', ' '.repeat(line.inside));
+        if (all && !answered && !neighbours(lines, at).some(({ text }) => text) && lines[at - 1]?.kind !== 'item') add(at, heading?.text ?? textBefore(lines, at), 'in', ' '.repeat(line.inside));
+      } else if (!answered && (playbook ? line.depth === 0 && /^\d/.test(written[at]!) : waits(line.text))) add(at, line.text, 'under', ' '.repeat(line.inside));
       return;
     }
+    if (playbook) return;
     if (line.kind === 'quote' && !line.text && lines[at - 1]?.kind !== 'quote' && lines[at + 1]?.kind !== 'quote') add(at, heading?.text ?? textBefore(lines, at), 'in', '> ');
     if (line.kind !== 'text' || !waits(line.text)) return;
     const alone = lines[at - 1]?.kind !== 'text' && lines[at + 1]?.kind !== 'text';
