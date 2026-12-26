@@ -107,7 +107,7 @@ export function NoteSettings() {
 }
 
 export function BrainSettings() {
-  const { spin, labels, showSkills } = useSettings().brain;
+  const { spin, labels, showSkills, showDefects } = useSettings().brain;
   return (
     <>
       <div className={css.item}>
@@ -124,6 +124,7 @@ export function BrainSettings() {
         />
       </div>
       <Switch label="Let the brain turn by itself" hint="For a few moments after you open or touch it. Then it rests, so your computer stays cool. It never turns when your computer asks for less motion." checked={spin} onChange={(on) => void updateSettings({ brain: { spin: on } })} />
+      <Switch label="Show defects in red" hint="An area gets redder the more is wrong in it. The names of the areas say how many defects there are." checked={showDefects} onChange={(on) => void updateSettings({ brain: { showDefects: on } })} />
       <Switch label="Show skills" hint="As points in the cerebellum, at the back." checked={showSkills} onChange={(on) => void updateSettings({ brain: { showSkills: on } })} />
     </>
   );
