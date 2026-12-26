@@ -3,6 +3,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState, type ClipboardE
 import { dateTasks, embed, isTaskLine, readTask, readThought, splitThoughts, type NewTask } from '../../../shared/tidy.ts';
 import { api, messageOf } from '../../lib/api.ts';
 import { cx } from '../../lib/cx.ts';
+import { ON_PHONE } from '../../lib/phone.ts';
 import { load, store } from '../../lib/storage.ts';
 import { dueLabel } from '../../lib/time.ts';
 import { useToday } from '../../lib/useToday.ts';
@@ -228,7 +229,7 @@ export default function Capture() {
             </label>
           )}
           <span className={css.gap} />
-          {!pile && (
+          {!pile && !ON_PHONE && (
             <>
               <FileButton label="Add files" icon={FileUp} onPick={take} />
               <FileButton label="Add a folder" icon={FolderUp} folder onPick={take} />
