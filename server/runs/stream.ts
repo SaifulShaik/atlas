@@ -64,6 +64,10 @@ export class ClaudeStream {
   /** The answer in the shape that was asked for. Nobody has checked its values yet. */
   output: Loose | null = null;
   costUsd: number | null = null;
+  /** Every tool Claude Code offered at the start. */
+  offered: string[] = [];
+  /** The state of each connector by its name, such as "connected". */
+  connectors = new Map<string, string>();
   /** Reason why there will be no draft, in plain words. */
   problem: string | null = null;
   readonly #tell: (step: string) => void;
@@ -112,6 +116,8 @@ export class ClaudeStream {
 
   #system(event: Loose): boolean {
     if (event.subtype === 'init') {
+      this.offered = list(event.tools).map(text);
+      this.connectors = new Map(list(event.mcp_servers).map(object).map(({ name, status }) => [text(name), text(status)]));
       const extra = list(event.tools).filter((tool) => !this.#tools.includes(text(tool)) && tool !== 'StructuredOutput');
       if (!extra.length) return true;
       this.problem = 'Claude Code offered more tools than Atlas allows, so Atlas stopped it before it began.';
