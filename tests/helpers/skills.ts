@@ -28,7 +28,8 @@ const skillFile = (name: string, description: string, body: string): string => `
 /** What the stand-in for Claude Code does when it is asked for a draft. */
 export interface Scenario {
   kind: 'draft' | 'hang' | 'stubborn' | 'child' | 'broken' | 'no-answer' | 'result' | 'old' | 'offline' | 'bad-key' | 'extra-tool';
-  answer?: { title: string; summary: string; content: string };
+  /** Any shape: a draft for a skill, something else for what Atlas asks itself. */
+  answer?: Record<string, unknown>;
   /** Tool calls before the answer. */
   reads?: { name: string; input: Record<string, string> }[];
   /** Fields of the last line, for failures. */
@@ -72,7 +73,7 @@ const end = (fields) => say({ type: 'result', subtype: 'success', is_error: fals
   const prompt = fs.readFileSync(0, 'utf8');
   fs.writeFileSync(path.join(here, 'calls', process.hrtime.bigint() + '.json'), JSON.stringify({ args, env: process.env, prompt, pid: process.pid, cwd: process.cwd() }));
   if (scenario.kind === 'old') { console.error("error: unknown option '--restricted'"); process.exit(1); }
-  const tools = ['Glob', 'Grep', 'Read', 'StructuredOutput', ...(scenario.kind === 'extra-tool' ? ['Bash'] : [])];
+  const tools = [...args[args.indexOf('--tools') + 1].split(',').filter(Boolean), 'StructuredOutput', ...(scenario.kind === 'extra-tool' ? ['Bash'] : [])];
   await say({ type: 'system', subtype: 'init', tools, mcp_servers: [] });
   for (const { name, input } of scenario.reads ?? []) await say({ type: 'assistant', message: { content: [{ type: 'tool_use', name, input }] } });
   if (scenario.kind === 'stubborn') process.on('SIGTERM', () => {});
