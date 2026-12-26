@@ -5,23 +5,14 @@ import os from 'node:os';
 import nodePath from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import type { VaultInfo } from '../shared/types.ts';
-import type { Core, Ctx } from './context.ts';
+import type { Ctx } from './context.ts';
 import { makeDemoVault } from './demo.ts';
-import { Events } from './events.ts';
 import { checkRequest, securityHeaders } from './guard.ts';
 import { HttpError, notFound, readBody, readJson, sendJson, type Req } from './http.ts';
-import { Notebook } from './notebook.ts';
-import { PluginHost } from './plugins.ts';
+import { openVault } from './open.ts';
 import { PROJECT } from './project.ts';
 import { makeRouter } from './routes/index.ts';
-import { RunQueue } from './runs.ts';
-import { SettingsStore } from './settings.ts';
-import { SkillLibrary } from './skills.ts';
 import { sendStatic } from './static.ts';
-import { Vault } from './vault.ts';
-import { watchVault } from './watch.ts';
-import { idOf } from './workspaces/list.ts';
 
 export { PROJECT };
 
@@ -45,29 +36,9 @@ export interface Running {
 export async function start(options: StartOptions): Promise<Running> {
   const { dev = false, demo = false, log = (message) => console.error(message) } = options;
   const packageFile = await fs.readFile(nodePath.join(PROJECT, 'package.json'), 'utf8');
-  const vault = await Vault.open(options.vaultDir);
-  const settings = await SettingsStore.open(vault);
-  const notebook = new Notebook(vault, () => settings.value);
-  const events = new Events();
-  const info: VaultInfo = {
-    name: settings.value.name,
-    path: vault.root.replace(os.homedir(), '~'),
-    version: (JSON.parse(packageFile) as { version: string }).version,
-    firstRun: false,
-    demo,
-    workspace: demo ? 'demo' : idOf(vault.root),
-    kind: 'business',
-  };
-  const core: Core = { info, vault, settings, notebook, events };
-  await notebook.rescan();
-  // Folders without notes can be a vault somebody emptied on purpose. Nothing at all means set-up never finished.
-  info.firstRun = notebook.size === 0 && (settings.fresh || notebook.folders.length === 0);
-  notebook.onChange((change) => events.send({ type: 'notes', ...change, folders: notebook.folders }));
-
-  const skills = await SkillLibrary.open(core);
-  const runs = await RunQueue.open(core, skills);
-  const plugins = await PluginHost.open(core);
-  const ctx: Ctx = { ...core, skills, runs, plugins };
+  const { version } = JSON.parse(packageFile) as { version: string };
+  const open = await openVault(options.vaultDir, { version, demo });
+  const { ctx } = open;
   const router = makeRouter();
 
   let port = options.port ?? 0;
@@ -76,7 +47,7 @@ export async function start(options: StartOptions): Promise<Running> {
 
   const server = http.createServer(async (req, res) => {
     try {
-      securityHeaders(res, { dev, remoteImages: settings.value.remoteImages });
+      securityHeaders(res, { dev, remoteImages: ctx.settings.value.remoteImages });
       checkRequest(req, port);
       const url = new URL(req.url ?? '/', `http://127.0.0.1:${port}`);
       if (!url.pathname.startsWith('/api/')) {
@@ -147,18 +118,13 @@ export async function start(options: StartOptions): Promise<Running> {
       resolve();
     });
   });
-  const stopWatching = watchVault(vault, () => notebook.rescan(), events);
 
   return {
     url: `http://127.0.0.1:${port}`,
     port,
     ctx,
     close: async () => {
-      stopWatching();
-      events.close();
-      await runs.close();
-      skills.close();
-      plugins.close();
+      await open.close();
       await closeDev?.();
       server.closeAllConnections();
       await new Promise<void>((resolve) => server.close(() => resolve()));
