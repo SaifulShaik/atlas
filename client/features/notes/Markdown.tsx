@@ -14,16 +14,18 @@ interface MarkdownProps {
   source: string;
   /** The note that holds the text. Links start from it, and its task boxes can be ticked. */
   path?: NotePath;
+  /** Leaves out pictures from the web, whatever the settings allow. For text that notes from here may have gone into. */
+  offline?: boolean;
   className?: string;
 }
 
 /** Markdown as a finished page. Safe for text from anywhere. */
-export default function Markdown({ source, path, className }: MarkdownProps) {
+export default function Markdown({ source, path, offline, className }: MarkdownProps) {
   const page = useRef<HTMLDivElement>(null);
   const shown = useRef('');
   const notes = useNotes();
   const { resolve } = useGraph();
-  const { remoteImages } = useSettings();
+  const remoteImages = useSettings().remoteImages && !offline;
   const embedded = useMemo(() => embeddedNotes(source, path, resolve), [source, path, resolve]);
   const textOf = useTexts(embedded);
   const texts = embedded.map(textOf);

@@ -2,7 +2,7 @@ import { Menu as MenuIcon, PanelLeft, Search, SquarePen } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import Capture from '../features/capture/index.tsx';
 import Palette from '../features/palette/index.tsx';
-import { startPlugins } from '../features/plugins/host.ts';
+import { startPlugins, usePlugins } from '../features/plugins/host.ts';
 import { cx } from '../lib/cx.ts';
 import { openCapture, openPalette, toggleSidebar, useUi } from '../store/ui.ts';
 import { useVault } from '../store/vault.ts';
@@ -29,7 +29,8 @@ function Shell() {
   const { sidebarOpen, drawerOpen, palette, capture, run } = useUi();
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
-  const title = route.view === 'note' ? route.path.replace(/^.*\/|\.md$/g, '') : TITLES[route.view]!;
+  const plugin = usePlugins((state) => (route.view === 'plugin' ? state.pages[route.id]?.title : undefined));
+  const title = route.view === 'note' ? route.path.replace(/^.*\/|\.md$/g, '') : (plugin ?? TITLES[route.view]!);
 
   useEffect(() => {
     document.title = `${title} · ${name}`;

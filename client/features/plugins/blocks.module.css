@@ -1,0 +1,120 @@
+.page {
+  display: grid;
+  gap: var(--s5);
+}
+
+.quiet {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.field {
+  max-width: 20rem;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: var(--s5);
+  align-items: stretch;
+}
+
+.column {
+  /* The tint of a drop reaches a little past the text, without moving it. */
+  margin: calc(-1 * var(--s2));
+  padding: var(--s2);
+  border-radius: var(--r-lg);
+  transition: background-color var(--fast);
+}
+
+.over {
+  background: var(--hover);
+}
+
+.column h2 {
+  padding-bottom: var(--s2);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-ui);
+}
+
+.column h2 .quiet {
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.column > p {
+  padding-top: var(--s3);
+}
+
+.card {
+  display: flex;
+  gap: var(--s2);
+  align-items: flex-start;
+  padding: var(--s3) 0;
+}
+
+.card + .card {
+  border-top: 1px solid var(--line);
+}
+
+.card[draggable='true'] {
+  cursor: grab;
+}
+
+.card > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.card :is(a, div > button) {
+  text-decoration: none;
+}
+
+.card :is(a, div > button):hover {
+  text-decoration: underline;
+}
+
+.arrows {
+  display: flex;
+  flex: none;
+}
+
+@media (max-width: 47.5rem) {
+  /* One list at a time, with a bit of the next one, instead of a very long page. */
+  .columns {
+    grid-template-columns: none;
+    grid-auto-columns: 86%;
+    grid-auto-flow: column;
+    margin: 0 calc(-1 * var(--s4));
+    padding: 0 var(--s4) var(--s2);
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding: 0 var(--s4);
+  }
+
+  .column {
+    margin: 0;
+    padding: 0;
+    scroll-snap-align: start;
+  }
+
+  .page {
+    --control: 2.5rem;
+  }
+
+  .arrows button {
+    width: 2.5rem;
+    min-height: 2.5rem;
+  }
+
+  .column h2 {
+    padding-top: var(--s2);
+  }
+}
