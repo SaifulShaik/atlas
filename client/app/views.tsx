@@ -1,4 +1,6 @@
 import { lazy, type ReactNode } from 'react';
+import { ON_PHONE, ONLY_ON_COMPUTER } from '../lib/phone.ts';
+import { Empty } from '../ui/index.ts';
 import type { Route } from './router.ts';
 
 const Brain = lazy(() => import('../features/brain/index.tsx'));
@@ -16,6 +18,7 @@ const Today = lazy(() => import('../features/today/index.tsx'));
 
 /** Views read extra parts of the address, such as the chosen area, with useRoute(). */
 export function renderView(route: Route): ReactNode {
+  if (ON_PHONE && ONLY_ON_COMPUTER.has(route.view)) return <Empty title="This works only on your computer">Open Atlas there to do this.</Empty>;
   switch (route.view) {
     case 'brain':
       return <Brain />;
