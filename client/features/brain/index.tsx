@@ -2,6 +2,7 @@ import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState 
 import type { AreaId, BrainRegion } from '../../../shared/types.ts';
 import { go, useRoute } from '../../app/router.ts';
 import { cx } from '../../lib/cx.ts';
+import { useRedness } from '../../store/records.ts';
 import { openNote } from '../../store/tabs.ts';
 import { openCapture } from '../../store/ui.ts';
 import { useAreas, useSettings } from '../../store/vault.ts';
@@ -35,6 +36,7 @@ export default function BrainView() {
   const [kept, setKept] = useState<AreaId | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const [query, setQuery] = useState('');
+  const red = useRedness();
   const hits = useNoteSearch(useDeferredValue(query), notes.nodes);
   const view = useRef<HTMLDivElement>(null);
   const { width, height } = useSize(view);
@@ -82,6 +84,7 @@ export default function BrainView() {
           focus={chosen}
           highlight={near ?? (chosen ? null : (area?.region ?? null))}
           hues={hues}
+          red={red}
           matches={matches}
           labels={brain.labels}
           spin={brain.spin}
