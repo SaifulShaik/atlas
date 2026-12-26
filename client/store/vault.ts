@@ -64,6 +64,15 @@ export const graphOf = memo((notes: Map<NotePath, NoteMeta>): Graph => buildGrap
 /** Newest edit first. */
 export const byRecent = memo((notes: Map<NotePath, NoteMeta>): NoteMeta[] => [...notes.values()].sort((a, b) => b.modified - a.modified));
 
+/** Remembers the last answer while the notes, the settings and the day stay the same. */
+export function lastOf<T>(make: (state: VaultState, day: string) => T): (state: VaultState, day?: string) => T {
+  let known: { notes: unknown; settings: unknown; day: string; value: T } | null = null;
+  return (state, day = '') => {
+    if (known?.notes !== state.notes || known.settings !== state.settings || known.day !== day) known = { notes: state.notes, settings: state.settings, day, value: make(state, day) };
+    return known.value;
+  };
+}
+
 export const useNotes = (): Map<NotePath, NoteMeta> => useVault((state) => state.notes);
 export const useNote = (path: NotePath | null | undefined): NoteMeta | undefined => useVault((state) => (path ? state.notes.get(path) : undefined));
 export const useRecentNotes = (): NoteMeta[] => useVault((state) => byRecent(state.notes));

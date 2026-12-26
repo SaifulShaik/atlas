@@ -11,7 +11,7 @@ import { plural } from '../lib/words.ts';
 import { unsaved } from './actions.ts';
 import { closeTab, followTabs } from './tabs.ts';
 import { toast } from './ui.ts';
-import { applyNotes, graphOf, useVault, type VaultState } from './vault.ts';
+import { applyNotes, graphOf, lastOf, useVault } from './vault.ts';
 
 /** What an action did, and how to take it back. */
 export interface Done {
@@ -21,15 +21,6 @@ export interface Done {
   undo: Undo;
 }
 type Undo = () => Promise<unknown>;
-
-/** Remembers the last answer while the notes and settings stay the same. */
-function lastOf<T>(make: (state: VaultState, day: string) => T): (state: VaultState, day?: string) => T {
-  let known: { notes: unknown; settings: unknown; day: string; value: T } | null = null;
-  return (state, day = '') => {
-    if (known?.notes !== state.notes || known.settings !== state.settings || known.day !== day) known = { notes: state.notes, settings: state.settings, day, value: make(state, day) };
-    return known.value;
-  };
-}
 
 /** Knows what the notes of each area are about. */
 export const tidyIndexOf = lastOf(({ notes, settings }): TidyIndex => makeTidyIndex(notes.values(), graphOf(notes), settings));
