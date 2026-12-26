@@ -160,3 +160,10 @@ canvas {
     scroll-behavior: auto !important;
   }
 }
+
+/* iOS zooms into a field with smaller letters and does not zoom back. */
+@media (pointer: coarse) {
+  :is(input, textarea, select, [contenteditable='true']) {
+    font-size: max(16px, 1em) !important;
+  }
+}
