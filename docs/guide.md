@@ -26,7 +26,7 @@ To see what a workspace looks like after a year, run `npm run demo`. It opens an
 
 Open **Today** in the morning. It shows what is late and what is due. Do one of those things before you read your mail.
 
-When a thought turns up, press `Cmd J` (`Ctrl J` on Windows and Linux), type it and carry on. It lands in the inbox.
+When a thought turns up, press `Cmd J` (`Ctrl J` on Windows and Linux), type it and carry on. It lands in the inbox. A line such as `- [ ] call Ana friday` becomes a task with a day, and a list of thoughts can be saved as one note each. You can also drop in text files, pictures or a whole folder of old notes.
 
 In the evening, open today's note with `Alt D` (`Option D` on a Mac) and write two lines: what moved, what is stuck.
 
@@ -52,9 +52,11 @@ The date and the priority are optional. Leave the task where it belongs, for exa
 
 ## Tidying up
 
-Being messy is fine. That is what the inbox is for. Once a week, open **Tidy up** and go through it: which area does this belong to, or can it go?
+Being messy is fine. That is what the inbox is for. Once a week, open **Tidy up** and go through it, one note at a time: which area does this belong to, or can it go? Press `Enter` to take the suggestion, a number for another area, `S` to skip and `Cmd Z` to take a step back. You do not need the mouse.
 
-It also shows loose ends: notes that nothing links to, links that lead nowhere, and notes with nearly the same name. Fix the ones that bother you. A quiet note in a corner is not a mistake.
+It also shows loose ends: notes that nothing links to, links that lead nowhere, and notes with nearly the same name. Fix the ones that bother you and choose **Leave it** for the rest: Atlas remembers that in your notes folder, in `.atlas/tidy.json`. A quiet note in a corner is not a mistake.
+
+From Friday to Sunday, **Today** offers a weekly review. It shows what still waits and ends in a note with three things for next week.
 
 ## Skills and playbooks
 
