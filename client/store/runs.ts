@@ -23,13 +23,25 @@ export async function loadRuns(): Promise<void> {
   useRuns.setState({ runs: runs.sort((a, b) => b.createdAt - a.createdAt) });
 }
 
+let listing: Promise<void> | null = null;
+
+/** Only the skills, once. Asking how Claude Code is starts a program twice, and a picture of the skills does not need that. */
+export function loadSkillList(force = false): Promise<void> {
+  if (listing && !force) return listing;
+  const mine = api.skills().then((skills) => useRuns.setState({ skills }));
+  mine.catch(() => {
+    if (listing === mine) listing = null;
+  });
+  return (listing = mine);
+}
+
 let loading: Promise<void> | null = null;
 
-/** Loads the skill list once. Call again with `force` after skills were installed. */
+/** Loads the skills and the state of Claude Code once. Call again with `force` after skills were installed. */
 export function loadSkills(force = false): Promise<void> {
   if (loading && !force) return loading;
-  loading = Promise.all([api.skills(), api.claude()]).then(
-    ([skills, claude]) => useRuns.setState({ skills, claude, error: null }),
+  loading = Promise.all([api.claude(), loadSkillList(force)]).then(
+    ([claude]) => useRuns.setState({ claude, error: null }),
     (error: unknown) => {
       loading = null;
       useRuns.setState({ error: messageOf(error) });
