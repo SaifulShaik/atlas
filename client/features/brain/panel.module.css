@@ -112,6 +112,21 @@
   font-size: var(--fs-sm);
 }
 
+/* The same marks as in the brain. */
+.diamond,
+.frame {
+  width: 0.5rem;
+  height: 0.5rem;
+  rotate: 45deg;
+  background: var(--defect);
+}
+
+.frame {
+  rotate: none;
+  border: 1.5px solid var(--text-3);
+  background: none;
+}
+
 .more {
   margin-top: var(--s2);
 }

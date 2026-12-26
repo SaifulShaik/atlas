@@ -2,11 +2,16 @@ import { X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Area, NotePath } from '../../../shared/types.ts';
 import { plainName, shortDescription } from '../../../shared/skills.ts';
+import { nextPayment, soonestFirst } from '../../../shared/subscriptions.ts';
+import { useToday } from '../../lib/useToday.ts';
+import { SEVERITY } from '../../store/defects.ts';
+import { shownDefects, useSubscriptions } from '../../store/records.ts';
+import { DEFECTS_VIEW, useKind } from '../../store/workspaces.ts';
 import { changeTask } from '../../store/actions.ts';
 import { useRuns } from '../../store/runs.ts';
 import { openNote } from '../../store/tabs.ts';
 import { openRun } from '../../store/ui.ts';
-import { isTemplate, useArea, useGraph, useNote, useNotes, useRecentNotes, useSettings } from '../../store/vault.ts';
+import { isTemplate, useArea, useGraph, useNote, useNotes, useRecentNotes, useSettings, useVault } from '../../store/vault.ts';
 import { A, AreaDot, Button, Check, IconButton, Row, Rows, Section, TimeAgo } from '../../ui/index.ts';
 import { dueLabel } from '../../lib/time.ts';
 import css from './panel.module.css';
@@ -114,9 +119,33 @@ export function AreaPanel({ area, onPick, onClose }: PickProps & { area: Area })
   const [shown, setShown] = useState(STEP);
   const inside = useMemo(() => notes.filter((note) => note.area === area.id), [notes, area.id]);
   useEffect(() => setShown(STEP), [area.id]);
+  const kind = useKind();
+  const defects = useVault((state) => shownDefects(state)).get(area.id) ?? [];
+  const now = useToday();
+  const all = useSubscriptions();
+  const subs = useMemo(() => all.filter((sub) => sub.area === area.id && sub.status !== 'cancelled').sort(soonestFirst(now)), [all, area.id, now]);
   return (
     <Panel title={area.name} label="Chosen area" onClose={onClose}>
       <p className={css.excerpt}>{area.purpose}</p>
+      {defects.length > 0 && (
+        <Section title={DEFECTS_VIEW[kind]} count={defects.length} className={css.section}>
+          <Rows label={`${DEFECTS_VIEW[kind]} in ${area.name}`}>
+            {defects.map(({ path, title, component, severity, status }) => (
+              <Row key={path} note={path} lead={<i className={css.diamond} />} title={title} detail={[SEVERITY[severity], status === 'fixing' ? 'being fixed' : null, component].filter(Boolean).join(' · ')} />
+            ))}
+          </Rows>
+        </Section>
+      )}
+      {subs.length > 0 && (
+        <Section title="Subscriptions" count={subs.length} className={css.section}>
+          <Rows label={`Subscriptions in ${area.name}`}>
+            {subs.map((sub) => {
+              const due = nextPayment(sub, now);
+              return <Row key={sub.path} title={sub.title} lead={<i className={css.frame} />} side={due && dueLabel(due, now)} onClick={() => onPick(sub.path)} />;
+            })}
+          </Rows>
+        </Section>
+      )}
       <Section title="Notes" count={inside.length} className={css.section}>
         {inside.length ? (
           <Rows label={`Notes in ${area.name}`}>
