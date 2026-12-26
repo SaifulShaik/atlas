@@ -5,6 +5,7 @@ import { chromium, type Browser, type Page } from '@playwright/test';
 import { makeDemoVault } from '../../server/demo.ts';
 import { PROJECT, start, type Running } from '../../server/main.ts';
 import { sampleVault } from './sample.ts';
+import { fakeClaude } from './skills.ts';
 
 export type VaultKind = 'demo' | 'sample' | 'empty' | Record<string, string>;
 
@@ -77,6 +78,8 @@ export interface LookOptions {
 export async function withApp(options: LookOptions, steps: (look: Look) => Promise<void>): Promise<void> {
   const { vault = 'sample', path = '/', theme = 'dark', size = [1440, 900], out = nodePath.join(PROJECT, 'shots'), reducedMotion = false, built = false } = options;
   const { slot, free } = await takeSlot();
+  // Pictures and tests show invented skills, never the ones of this computer.
+  const claude = process.env.ATLAS_CLAUDE_DIR ? null : await fakeClaude();
   process.env.ATLAS_STILL = '1';
   process.env.ATLAS_CACHE = nodePath.join(PROJECT, `node_modules/.vite-${slot}`);
   let app: Running | undefined;
@@ -111,6 +114,7 @@ export async function withApp(options: LookOptions, steps: (look: Look) => Promi
     await browser?.close();
     await app?.close();
     if (dir) await fs.rm(dir, { recursive: true, force: true });
+    await claude?.remove();
     await free();
     if (errors.length) console.error(`Browser errors:\n${errors.map((error) => `  - ${error}`).join('\n')}`);
   }
