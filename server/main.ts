@@ -1,7 +1,6 @@
 import { execFile } from 'node:child_process';
 import * as fs from 'node:fs/promises';
 import http from 'node:http';
-import os from 'node:os';
 import nodePath from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -9,15 +8,22 @@ import type { Ctx } from './context.ts';
 import { makeDemoVault } from './demo.ts';
 import { checkRequest, checkWorkspace, securityHeaders } from './guard.ts';
 import { HttpError, notFound, readBody, readJson, sendJson, type Req } from './http.ts';
-import { openVault } from './open.ts';
 import { PROJECT } from './project.ts';
 import { makeRouter } from './routes/index.ts';
 import { forWorkspace, sendStatic } from './static.ts';
+import { Workspaces } from './workspaces.ts';
+import { expandHome } from './workspaces/folders.ts';
+import { WorkspaceList } from './workspaces/list.ts';
 
 export { PROJECT };
 
 export interface StartOptions {
-  vaultDir: string;
+  /** The folder to open. Null opens the workspace that was open last, or the usual folder. */
+  vaultDir: string | null;
+  /** The usual folder, for a computer without workspaces. */
+  usual?: string;
+  /** The workspaces of this computer. Without them the folder stands alone. */
+  list?: WorkspaceList;
   /** 0 picks a free port. */
   port?: number;
   dev?: boolean;
@@ -29,23 +35,24 @@ export interface StartOptions {
 export interface Running {
   url: string;
   port: number;
-  ctx: Ctx;
+  /** What belongs to the workspace that is open now. */
+  readonly ctx: Ctx;
   close: () => Promise<void>;
 }
 
 export async function start(options: StartOptions): Promise<Running> {
-  const { dev = false, demo = false, log = (message) => console.error(message) } = options;
+  const { dev = false, demo = false, list = null, log = (message) => console.error(message) } = options;
   const packageFile = await fs.readFile(nodePath.join(PROJECT, 'package.json'), 'utf8');
   const { version } = JSON.parse(packageFile) as { version: string };
-  const open = await openVault(options.vaultDir, { version, demo });
-  const { ctx } = open;
+  const desk = await Workspaces.start({ folder: options.vaultDir, usual: options.usual ?? expand(USUAL), list, version, demo, log });
   const router = makeRouter();
 
   let port = options.port ?? 0;
   let page: (req: http.IncomingMessage, res: http.ServerResponse) => unknown = (req, res) =>
-    sendStatic(nodePath.join(PROJECT, 'dist/client'), ctx.info.workspace, req, res);
+    sendStatic(nodePath.join(PROJECT, 'dist/client'), desk.ctx.info.workspace, req, res);
 
   const server = http.createServer(async (req, res) => {
+    const { ctx } = desk;
     try {
       securityHeaders(res, { dev, remoteImages: ctx.settings.value.remoteImages });
       checkRequest(req, port);
@@ -107,7 +114,7 @@ export async function start(options: StartOptions): Promise<Running> {
         const html = await fs.readFile(nodePath.join(PROJECT, 'index.html'), 'utf8');
         res.setHeader('content-type', 'text/html; charset=utf-8');
         res.setHeader('cache-control', 'no-store');
-        res.end(await vite.transformIndexHtml(req.url ?? '/', forWorkspace(html, ctx.info.workspace)));
+        res.end(await vite.transformIndexHtml(req.url ?? '/', forWorkspace(html, desk.ctx.info.workspace)));
       });
     };
   }
@@ -119,14 +126,20 @@ export async function start(options: StartOptions): Promise<Running> {
       port = (server.address() as { port: number }).port;
       resolve();
     });
+  }).catch(async (error: unknown) => {
+    await desk.close();
+    await closeDev?.();
+    throw error;
   });
 
   return {
     url: `http://127.0.0.1:${port}`,
     port,
-    ctx,
+    get ctx() {
+      return desk.ctx;
+    },
     close: async () => {
-      await open.close();
+      await desk.close();
       await closeDev?.();
       server.closeAllConnections();
       await new Promise<void>((resolve) => server.close(() => resolve()));
@@ -135,7 +148,7 @@ export async function start(options: StartOptions): Promise<Running> {
 }
 
 const HELP = `
-  atlas [folder]        Open a folder of Markdown notes. The default is ~/Atlas.
+  atlas [folder]        Open a folder of Markdown notes. Without one, the last workspace opens, or ~/Atlas.
   atlas --demo          Look around a sample company. Nothing you change is kept.
 
   --port <number>       Use another port. The default is 4317.
@@ -143,7 +156,8 @@ const HELP = `
   --version             Print the version.
 `;
 
-const expand = (dir: string): string => nodePath.resolve(dir.replace(/^~(?=$|[/\\])/, os.homedir()));
+const USUAL = '~/Atlas';
+const expand = (dir: string): string => nodePath.resolve(expandHome(dir));
 
 function openBrowser(url: string): void {
   const [command, ...args] =
@@ -174,14 +188,16 @@ export async function cli(argv = process.argv.slice(2)): Promise<void> {
   }
 
   const demoDir = values.demo ? await makeDemoVault(nodePath.join(PROJECT, 'templates/demo')) : null;
-  const vaultDir = demoDir ?? expand(positionals[0] ?? process.env.ATLAS_VAULT ?? '~/Atlas');
+  const asked = positionals[0] ?? process.env.ATLAS_VAULT;
+  const vaultDir = demoDir ?? (asked ? expand(asked) : null);
+  const list = values.demo ? undefined : await WorkspaceList.open();
   const wanted = Number(values.port ?? process.env.PORT ?? 4317);
   if (!Number.isInteger(wanted) || wanted < 0 || wanted > 65535) throw new Error('--port needs a number from 0 to 65535.');
 
   let running: Running | null = null;
   for (let port = wanted; !running; port++) {
     try {
-      running = await start({ vaultDir, port, dev: values.dev, demo: values.demo });
+      running = await start({ vaultDir, list, port, dev: values.dev, demo: values.demo });
     } catch (error) {
       const busy = (error as NodeJS.ErrnoException).code === 'EADDRINUSE';
       if (!busy || values.port !== undefined || port > wanted + 20) {
