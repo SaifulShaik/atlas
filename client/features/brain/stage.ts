@@ -16,6 +16,8 @@ const SPIN = 0.055;
 const REST = 5000;
 /** Milliseconds it turns, with marks running along the links. Then it rests, and costs nothing until someone touches it again. */
 const SHOW = 20_000;
+/** Milliseconds between two pictures of the slow turn. The next frame of the screen comes on top, which makes 30 a second. */
+const SLOW = 26;
 const TURN_TIME = 700;
 const GROW_TIME = 650;
 /** Above 1 a note shows through the brain by the rest, so that every link of the chosen note leads somewhere. */
@@ -303,6 +305,7 @@ export class Stage {
   /** Asks for a new picture. Frames stop by themselves when nothing moves. */
   private wake(): void {
     this.dirty = true;
+    clearTimeout(this.alarm);
     this.next();
   }
 
@@ -315,8 +318,8 @@ export class Stage {
     this.frame = 0;
     const passed = Math.min(50, now - (this.last || now));
     this.last = now;
-    const moving = this.move(now, passed);
-    if (moving || this.dirty) {
+    const pace = this.move(now, passed);
+    if (pace !== 'rest' || this.dirty) {
       this.dirty = false;
       const { view, picture, props } = this;
       this.updateView();
@@ -326,21 +329,25 @@ export class Stage {
       if (this.labels.place(view, this.order, most, this.names, this.still ? 1000 : passed)) this.dirty = true;
       if (props.onAnchors) this.reportAnchors(props.onAnchors);
     }
-    if (moving || this.dirty) {
-      this.dirty ||= moving;
+    if (pace === 'quick' || this.dirty) {
+      this.dirty = true;
       this.next();
-    } else {
+    } else if (pace === 'slow') this.sleep(SLOW);
+    else {
       this.last = 0;
-      this.sleep(now);
+      this.sleep(this.quietFor(now));
     }
   };
 
-  /** Nothing moves now. Sets an alarm for the next thing that starts by itself, so waiting costs nothing. */
-  private sleep(now: number): void {
+  private sleep(time: number): void {
     clearTimeout(this.alarm);
+    if (time < Infinity) this.alarm = window.setTimeout(() => this.wake(), time);
+  }
+
+  /** Nothing moves now. Says how long until the next thing starts by itself, so waiting costs nothing. */
+  private quietFor(now: number): number {
     const pulses = this.lively(now) && !this.still && this.picture.links.count > 0;
-    const next = Math.min(this.restEnds, pulses ? this.nextPulse : Infinity);
-    if (next < Infinity) this.alarm = window.setTimeout(() => this.wake(), Math.max(0, next - now) + 1);
+    return Math.max(0, Math.min(this.restEnds, pulses ? this.nextPulse : Infinity) - now) + 1;
   }
 
   /** True for a short time after the last touch. Only then does anything move by itself. */
@@ -355,8 +362,8 @@ export class Stage {
     covered: { right: 0, bottom: 0 },
   };
 
-  /** Moves everything on by a few milliseconds. Returns false when all is at rest. */
-  private move(now: number, passed: number): boolean {
+  /** Moves everything on by a few milliseconds. Says how soon the next picture is needed: what moves by itself can take its time. */
+  private move(now: number, passed: number): 'quick' | 'slow' | 'rest' {
     const { view, picture, props, speed } = this;
     this.names.at = picture.notes.at;
     this.names.chosen = picture.chosen;
@@ -391,7 +398,7 @@ export class Stage {
       // Come back to a good height while nobody holds the brain.
       if (wantsSpin) view.pitch += ((props.home ?? HOME).pitch - view.pitch) * Math.min(1, passed / 9000);
     }
-    if (wantsSpin || this.spinning > 0.002) moving = true;
+    let slow = wantsSpin || this.spinning > 0.002;
     this.restEnds = free && !wantsSpin ? this.touchedAt + REST : Infinity;
 
     if (Math.abs(this.zoomAim - view.zoom) > 0.001) {
@@ -415,8 +422,8 @@ export class Stage {
       picture.grown = 1 - (1 - t) ** 2;
       if (t < 1) moving = true;
     }
-    if (!still && this.movePulses(now, passed)) moving = true;
-    return moving;
+    if (!still && this.movePulses(now, passed)) slow = true;
+    return moving ? 'quick' : slow ? 'slow' : 'rest';
   }
 
   /** Now and then a bright mark runs along a link. */
