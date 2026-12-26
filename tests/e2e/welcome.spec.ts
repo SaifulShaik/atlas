@@ -5,7 +5,7 @@ test.use({ vault: 'empty' });
 
 test('sets up a workspace with the chosen areas and opens the first note', async ({ page, app }) => {
   await page.goto('/');
-  await expect(page.getByText(/^45 notes in 12 folders, saved in /)).toBeVisible();
+  await expect(page.getByText(/^47 notes in 12 folders, saved in /)).toBeVisible();
   await page.getByLabel('Company name').fill('Kitewright');
   await page.getByRole('checkbox', { name: 'Use Engineering' }).uncheck();
   const people = page.getByRole('textbox', { name: 'Name of the area People' });
