@@ -77,3 +77,9 @@ const WEIGHT: Record<Severity, number> = { 1: 1, 2: 2.5, 3: 5 };
 
 /** How much is wrong, in one number. What is being fixed counts half, and what is solved not at all. */
 export const weightOf = (defects: Defect[]): number => defects.reduce((sum, { severity, status }) => sum + (status === 'solved' ? 0 : WEIGHT[severity] * (status === 'fixing' ? 0.5 : 1)), 0);
+
+/** For each area from 0 to 1. More and worse defects bring it closer to 1, and it never jumps. */
+export function rednessOf(defects: Defect[]): Map<AreaId | null, number> {
+  const areas = Map.groupBy(defects.filter(isOpen), ({ area }) => area);
+  return new Map(Array.from(areas, ([area, own]) => [area, 1 - Math.exp(-weightOf(own) / 5)]));
+}
