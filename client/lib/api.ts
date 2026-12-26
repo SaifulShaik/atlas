@@ -16,12 +16,16 @@ import type {
   SetupRequest,
   SkillFile,
   SkillMeta,
+  SourceId,
+  SourceInfo,
   StarterNote,
   WorkspaceInfo,
   WorkspaceKind,
 } from '../../shared/types.ts';
 import { ON_PHONE } from './phone.ts';
 import { ofWorkspace, WORKSPACE } from './workspace.ts';
+
+export type Sources = Record<SourceId, SourceInfo>;
 
 /** A failed request. `message` can be shown to people as it is. */
 export class ApiFailure extends Error {
@@ -151,12 +155,16 @@ export const api = {
   claude: () => request<ClaudeStatus>('GET', '/api/claude'),
   skills: () => request<SkillMeta[]>('GET', '/api/skills'),
   skill: (id: string) => request<SkillFile>('GET', `/api/skills/${encodeURIComponent(id)}`),
+  sources: () => request<Sources>('GET', '/api/sources'),
+  setSource: (id: SourceId, change: { on?: boolean; folder?: string }) => request<Sources>('PUT', `/api/sources/${id}`, { body: change }),
+  forgetSource: (id: SourceId) => request<Sources>('POST', `/api/sources/${id}/forget`),
+  learn: (id: SourceId, most: number) => request<Run>('POST', `/api/sources/${id}/learn`, { body: { most } }),
   /** Notes with something to fill in. */
   openNotes: () => request<OpenNote[]>('GET', '/api/ask/open'),
   runs: () => request<Run[]>('GET', '/api/runs'),
   startRun: (run: RunRequest & { revises?: string }) => request<Run>('POST', '/api/runs', { body: run }),
   stopRun: (id: string) => request<Run>('POST', `/api/runs/${id}/stop`),
-  approveRun: (id: string, draft: { path: NotePath; content: string }) => request<Run>('POST', `/api/runs/${id}/approve`, { body: draft }),
+  approveRun: (id: string, draft: { path: NotePath; content: string } | { notes: string[] }) => request<Run>('POST', `/api/runs/${id}/approve`, { body: draft }),
   rejectRun: (id: string) => request<Run>('POST', `/api/runs/${id}/reject`),
   /** Takes a yes or a no back. The draft waits again. */
   undoRun: (id: string) => request<Run>('POST', `/api/runs/${id}/undo`),
