@@ -2,7 +2,7 @@ export { AreaDot, areaColor, Dot, Empty, Problem, Skeleton, TimeAgo } from './Bi
 export { Button, IconButton } from './Button.tsx';
 export { DayMenu } from './DayMenu.tsx';
 export { Dialog } from './Dialog.tsx';
-export { Check, Segments, Select, Switch, TextArea, TextField } from './Fields.tsx';
+export { Check, Segments, Select, Switch, TextArea, TextField, type Segment } from './Fields.tsx';
 export { Kbd } from './Kbd.tsx';
 export { A, NoteLink } from './Link.tsx';
 export { Marked } from './Marked.tsx';
