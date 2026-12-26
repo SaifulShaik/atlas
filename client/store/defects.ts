@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import type { Defect, DefectStatus, Severity } from '../../shared/defects.ts';
 import type { Noticed } from '../../shared/noticed.ts';
 import { join, safeTitle, titleOf } from '../../shared/paths.ts';
@@ -10,7 +11,7 @@ import { api } from '../lib/api.ts';
 import { today } from '../lib/time.ts';
 import { subscriptionsOf } from './records.ts';
 import { editProps } from './subscriptions.ts';
-import { leaveEnds, trashQuietly, undoAll, type Done } from './tidy.ts';
+import { leaveEnds, trashQuietly, undoAll, useLeftKeys, type Done } from './tidy.ts';
 import { applyNotes, graphOf, lastOf, useVault } from './vault.ts';
 
 export const SEVERITY: Record<Severity, string> = { 1: 'Small', 2: 'Medium', 3: 'Serious' };
@@ -50,6 +51,17 @@ export function noticedOn(day: string, left: ReadonlySet<string>): Noticed[] {
   const state = useVault.getState();
   return whatAtlasNoticed({ ...factsOf(state, day), subs: subscriptionsOf(state), today: day, kind: state.info.kind, left });
 }
+
+/** Null until the list of what was left is here. */
+export function useNoticed(day: string): Noticed[] | null {
+  const left = useLeftKeys();
+  const notes = useVault((state) => state.notes);
+  const settings = useVault((state) => state.settings);
+  return useMemo(() => left && noticedOn(day, left), [day, left, notes, settings]);
+}
+
+/** Keys that belong to what Atlas noticed, among everything that was left. */
+export const isNoticedKey = (key: string): boolean => key.startsWith('noticed:');
 
 /** The facts take a moment to work out, so they are kept until the notes change. */
 const factsOf = lastOf((state, day) => {
