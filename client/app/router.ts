@@ -5,8 +5,9 @@ import { encodePath } from '../lib/api.ts';
 export type Route =
   | { view: 'brain'; note?: NotePath }
   | { view: 'company'; area?: AreaId }
-  | { view: 'today' }
-  | { view: 'tidy' }
+  /** `part` opens the weekly review, or the loose ends. */
+  | { view: 'today'; part?: 'review' }
+  | { view: 'tidy'; part?: 'loose-ends' }
   | { view: 'skills'; id?: string }
   | { view: 'review'; id?: string }
   | { view: 'search'; query?: string }
@@ -35,7 +36,7 @@ export function toHref(route: Route): string {
     case 'note':
       return `/note/${encodePath(route.path)}${route.line ? `#L${route.line}` : ''}`;
     default:
-      return `/${route.view}`;
+      return route.part ? `/${route.view}/${route.part}` : `/${route.view}`;
   }
 }
 
@@ -55,8 +56,9 @@ export function fromHref(href: string): Route {
     case 'review':
       return { view, id: tail || undefined };
     case 'today':
+      return { view, part: tail === 'review' ? tail : undefined };
     case 'tidy':
-      return { view };
+      return { view, part: tail === 'loose-ends' ? tail : undefined };
     case 'search':
       return { view, query: url.searchParams.get('q') ?? undefined };
     case 'settings':

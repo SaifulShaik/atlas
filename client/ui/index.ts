@@ -1,5 +1,6 @@
 export { AreaDot, areaColor, Dot, Empty, Problem, Skeleton, TimeAgo } from './Bits.tsx';
 export { Button, IconButton } from './Button.tsx';
+export { DayMenu } from './DayMenu.tsx';
 export { Dialog } from './Dialog.tsx';
 export { Check, Segments, Select, Switch, TextArea, TextField } from './Fields.tsx';
 export { Kbd } from './Kbd.tsx';
