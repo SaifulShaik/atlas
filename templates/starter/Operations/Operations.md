@@ -18,6 +18,7 @@ Money, contracts, and the things that stop when nobody does them.
 ## Every week
 
 - Fill in the five numbers. If one of them moved, say why in a few words.
+- Write down what went wrong for the second time, with [[Defect]].
 
 ## Every month
 

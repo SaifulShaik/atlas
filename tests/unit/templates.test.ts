@@ -139,7 +139,7 @@ describe('starter workspace', () => {
 
   it('has a template for everything that comes back', () => {
     const templates = notes.filter((note) => note.folder === 'Templates').map((note) => note.title);
-    expect(templates.sort()).toEqual(['Brain dump', 'Customer', 'Daily note', 'Decision', 'Experiment', 'Meeting', 'Person', 'Playbook', 'Project', 'Subscription', 'Weekly review']);
+    expect(templates.sort()).toEqual(['Brain dump', 'Customer', 'Daily note', 'Decision', 'Defect', 'Experiment', 'Meeting', 'Person', 'Playbook', 'Project', 'Subscription', 'Weekly review']);
   });
 });
 
