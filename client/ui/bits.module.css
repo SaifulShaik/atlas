@@ -78,3 +78,10 @@
   flex: none;
   color: var(--danger);
 }
+
+/* Grey, because vermilion is only for what is selected. */
+.mark {
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--text) 18%, transparent);
+  color: var(--text);
+}
