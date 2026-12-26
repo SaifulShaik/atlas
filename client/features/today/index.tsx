@@ -5,6 +5,7 @@ import { weekEnd, type AgendaGroup, type AgendaTask } from '../../../shared/tidy
 import type { AreaId } from '../../../shared/types.ts';
 import { useRoute } from '../../app/router.ts';
 import { cx } from '../../lib/cx.ts';
+import { ON_PHONE } from '../../lib/phone.ts';
 import { longDate } from '../../lib/time.ts';
 import { useNextFocus } from '../../lib/useNextFocus.ts';
 import { useToday } from '../../lib/useToday.ts';
@@ -190,7 +191,7 @@ function Nothing({ now, open, filtered, done }: { now: string; open: number; fil
 
 /** What else waits, in one quiet line each. */
 function Also({ now, open }: { now: string; open: number }) {
-  const inbox = useVault((state) => inboxNotes(state).length);
+  const inbox = useVault((state) => (ON_PHONE ? 0 : inboxNotes(state).length));
   const drafts = useRuns((state) => waitingRuns(state).length);
   const loose = useLooseEnds(now)?.count ?? 0;
   const notes = useNotes();

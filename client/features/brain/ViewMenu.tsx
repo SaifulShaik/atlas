@@ -1,4 +1,5 @@
 import { SlidersHorizontal, X } from 'lucide-react';
+import { ON_PHONE } from '../../lib/phone.ts';
 import { updateSettings } from '../../store/actions.ts';
 import { useSettings } from '../../store/vault.ts';
 import { DEFECTS_VIEW, useKind } from '../../store/workspaces.ts';
@@ -30,13 +31,13 @@ export function ViewMenu({ only, onOnly, onReset }: { only: Only; onOnly: (only:
         side="top"
         align="end"
         entries={[
-          { heading: 'Names' },
-          ...NAMES.map(([value, label]) => ({ label, checked: labels === value, run: () => updateSettings({ brain: { labels: value } }) })),
-          '-',
-          { label: 'Turn by itself', checked: spin, run: () => updateSettings({ brain: { spin: !spin } }) },
-          { label: 'Show what is wrong in red', checked: showDefects, run: () => updateSettings({ brain: { showDefects: !showDefects } }) },
-          { label: 'Show skills', checked: showSkills, run: () => updateSettings({ brain: { showSkills: !showSkills } }) },
-          '-',
+          !ON_PHONE && { heading: 'Names' },
+          ...(ON_PHONE ? [] : NAMES).map(([value, label]) => ({ label, checked: labels === value, run: () => updateSettings({ brain: { labels: value } }) })),
+          !ON_PHONE && '-',
+          !ON_PHONE && { label: 'Turn by itself', checked: spin, run: () => updateSettings({ brain: { spin: !spin } }) },
+          !ON_PHONE && { label: 'Show what is wrong in red', checked: showDefects, run: () => updateSettings({ brain: { showDefects: !showDefects } }) },
+          !ON_PHONE && { label: 'Show skills', checked: showSkills, run: () => updateSettings({ brain: { showSkills: !showSkills } }) },
+          !ON_PHONE && '-',
           { heading: 'Show only' },
           { label: 'Subscriptions', checked: only === 'subscriptions', run: () => onOnly(only === 'subscriptions' ? null : 'subscriptions') },
           showDefects && { label: DEFECTS_VIEW[kind], checked: only === 'defects', run: () => onOnly(only === 'defects' ? null : 'defects') },

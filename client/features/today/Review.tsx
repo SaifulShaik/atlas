@@ -4,6 +4,7 @@ import { addDays } from '../../../shared/dates.ts';
 import { join } from '../../../shared/paths.ts';
 import { api, messageOf } from '../../lib/api.ts';
 import { cx } from '../../lib/cx.ts';
+import { ON_PHONE, ONLY_ON_COMPUTER } from '../../lib/phone.ts';
 import { load, store } from '../../lib/storage.ts';
 import { longDate, weekStart } from '../../lib/time.ts';
 import { useToday } from '../../lib/useToday.ts';
@@ -101,7 +102,7 @@ function Step({ title, count, clear, wait, to, action }: { title: string; count:
         <h2>{title}</h2>
         <p>{count ? wait : clear}</p>
       </div>
-      {count > 0 && (
+      {count > 0 && !(ON_PHONE && ONLY_ON_COMPUTER.has(to.view)) && (
         <A to={to} className={css.go}>
           {action}
         </A>
