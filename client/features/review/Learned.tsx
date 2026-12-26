@@ -34,7 +34,8 @@ function Summary({ note, chosen, onChoose }: { note: LearnedNote; chosen?: boole
           </summary>
           {open && <Reading content={note.content} />}
         </details>
-        <a href={note.url} target="_blank" rel="noreferrer noopener" aria-label={`Open the original of "${note.title}"`}>
+        {/* The open text ends with the same link. */}
+        <a hidden={open} href={note.url} target="_blank" rel="noreferrer noopener" aria-label={`Open the original of "${note.title}"`}>
           Original
           <ExternalLink size={14} strokeWidth={1.75} aria-hidden />
         </a>
