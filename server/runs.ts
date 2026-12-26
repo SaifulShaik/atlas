@@ -441,7 +441,7 @@ export class RunQueue {
   /** Reads what is new in a source. */
   async #learn(run: Run, learn: Learning): Promise<void> {
     const { source } = learn;
-    const connector = source === 'drive' ? driveConnector(this.sources.folder!) : notionConnector();
+    const connector = source === 'drive' ? driveConnector(this.sources.folder!) : notionConnector(this.sources.later(source));
     await learnFrom(connector, {
       core: this.#core,
       store: this.sources,
@@ -474,7 +474,8 @@ export class RunQueue {
     // Reading a source starts Claude more than once, and all of it counts.
     const spent = run.costUsd ?? 0;
     const child = startClaude(file, { cwd: vault.root, ...task, budget: Math.max(0.01, this.#limits.budget - spent) }, (line) => {
-      if (!stream.read(line)) child.stop();
+      // A look at the tools is over as soon as they are named. Claude itself is not asked anything then.
+      if (!stream.read(line) || (task.connector?.allow.length === 0 && stream.offered)) child.stop();
     });
     this.#processes.set(run.id, child);
     onStart(child.stop);

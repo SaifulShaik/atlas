@@ -64,8 +64,8 @@ export class ClaudeStream {
   /** The answer in the shape that was asked for. Nobody has checked its values yet. */
   output: Loose | null = null;
   costUsd: number | null = null;
-  /** Every tool Claude Code offered at the start. */
-  offered: string[] = [];
+  /** Every tool Claude Code offered at the start. Null as long as it has not begun. */
+  offered: string[] | null = null;
   /** The state of each connector by its name, such as "connected". */
   connectors = new Map<string, string>();
   /** Reason why there will be no draft, in plain words. */
