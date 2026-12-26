@@ -56,6 +56,8 @@ function handle(event: ServerEvent): void {
 /** Loads the vault, then keeps it up to date. Returns a function that stops listening. */
 export function connect(): () => void {
   let first = true;
+  const tellLooking = (): void => void api.looking(!document.hidden).catch(() => {});
+  document.addEventListener('visibilitychange', tellLooking);
   const source = new EventSource('/api/events');
   source.onmessage = (message: MessageEvent<string>) => {
     const event = JSON.parse(message.data) as ServerEvent;
@@ -65,10 +67,15 @@ export function connect(): () => void {
       if (!first) void loadVault();
       void thenCatchUp(loadRuns);
       first = false;
+      // The server takes a new page for one that is looked at.
+      if (document.hidden) tellLooking();
     }
     handle(event);
   };
   source.onerror = () => useVault.setState({ online: false });
   void loadVault();
-  return () => source.close();
+  return () => {
+    document.removeEventListener('visibilitychange', tellLooking);
+    source.close();
+  };
 }

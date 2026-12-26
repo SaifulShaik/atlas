@@ -83,6 +83,8 @@ export interface TaskChange {
 
 export const api = {
   vault: () => request<Bootstrap>('GET', '/api/vault'),
+  /** Tells the server whether someone can see this page. It looks at the disk less often while nobody does. */
+  looking: (looking: boolean) => request<{ ok: true }>('PUT', '/api/looking', { body: { looking } }),
   saveSettings: (patch: SettingsPatch) => request<Settings>('PUT', '/api/settings', { body: patch }),
 
   readNote: (path: NotePath, signal?: AbortSignal) => request<NoteFile>('GET', `/api/notes/${encodePath(path)}`, { signal }),
