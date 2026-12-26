@@ -3,12 +3,17 @@ import { today } from './time.ts';
 
 const MINUTE = 60_000;
 
-/** Today as YYYY-MM-DD. Stays right when midnight passes, or when the computer wakes up on another day. */
+/** Today as YYYY-MM-DD. Stays right when midnight passes, or when the computer wakes up on another day. A hidden page does not look at the clock. */
 export function useToday(): string {
   const [day, setDay] = useState(today);
   useEffect(() => {
-    const check = (): void => setDay(today());
-    const timer = setInterval(check, MINUTE);
+    let timer = 0;
+    const check = (): void => {
+      setDay(today());
+      clearInterval(timer);
+      if (!document.hidden) timer = window.setInterval(check, MINUTE);
+    };
+    check();
     document.addEventListener('visibilitychange', check);
     addEventListener('focus', check);
     return () => {
