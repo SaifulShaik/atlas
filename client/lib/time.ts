@@ -26,6 +26,9 @@ export function shortDate(time: number, now = Date.now()): string {
   return (date.getFullYear() === new Date(now).getFullYear() ? dayMonth : dayMonthYear).format(date);
 }
 
+/** "4 Mar" for a day such as 2026-03-04, also for one that has passed. */
+export const shortDay = (day: string): string => shortDate(fromDay(day).getTime());
+
 export const fullDate = (time: number): string => full.format(time);
 
 /** "Friday 25 December" */

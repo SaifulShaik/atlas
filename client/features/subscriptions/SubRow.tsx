@@ -3,7 +3,7 @@ import { daysBetween } from '../../../shared/dates.ts';
 import { money } from '../../../shared/money.ts';
 import { lastCancelDay, nextPayment, priceText, type Subscription } from '../../../shared/subscriptions.ts';
 import { cx } from '../../lib/cx.ts';
-import { dueLabel } from '../../lib/time.ts';
+import { dueLabel, shortDay } from '../../lib/time.ts';
 import { cancelSubscription, markPaid, setUnused, useAgain } from '../../store/subscriptions.ts';
 import { openNote } from '../../store/tabs.ts';
 import { tell, trashQuietly } from '../../store/tidy.ts';
@@ -19,10 +19,10 @@ function factsOf(sub: Subscription, now: string): string[] {
   const { next, status, oldPrice, priceSince, price, currency, owner, category } = sub;
   const cancel = lastCancelDay(sub, now);
   return [
-    status === 'active' && next !== null && next < now ? `Was due ${dueLabel(next, now).replace(/^due /, '')}` : null,
+    status === 'active' && next !== null && next < now ? `Was due ${shortDay(next)}` : null,
     cancel && daysBetween(now, cancel) <= CANCEL_SOON ? `Cancel by ${dueLabel(cancel, now)}` : null,
     priceText(sub) ?? 'No price',
-    oldPrice !== null && price !== null && oldPrice !== price ? `${money(oldPrice, currency)} before${priceSince ? ` ${dueLabel(priceSince, now).replace(/^due /, '')}` : ''}` : null,
+    oldPrice !== null && price !== null && oldPrice !== price ? `${money(oldPrice, currency)} until ${priceSince ? shortDay(priceSince) : 'lately'}` : null,
     category,
     owner,
   ].filter((fact) => fact !== null);
