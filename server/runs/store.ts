@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import nodePath from 'node:path';
-import type { Ask, AskKind, Draft, Run, RunStatus, TaskLine } from '../../shared/types.ts';
+import type { Ask, AskKind, Draft, Learning, Run, RunStatus, SourceId, TaskLine } from '../../shared/types.ts';
 
 const ID = /^[\w-]{1,64}$/;
 const STATUSES: RunStatus[] = ['queued', 'running', 'waiting', 'approved', 'rejected', 'failed', 'stopped'];
@@ -20,6 +20,24 @@ function readDraft(input: unknown): Draft | null {
   if (typeof from.content !== 'string' || typeof from.path !== 'string') return null;
   const moves = readLines(from.moves);
   return { title: text(from.title), summary: text(from.summary), content: from.content, path: from.path, before: textOrNull(from.before), baseRev: textOrNull(from.baseRev), ...(moves.length ? { moves } : {}) };
+}
+
+const SOURCES: SourceId[] = ['notion', 'drive'];
+const count = (value: unknown): number => numberOrNull(value) ?? 0;
+
+function readLearn(input: unknown): Learning | null {
+  if (!input || typeof input !== 'object') return null;
+  const from = input as Loose;
+  const source = SOURCES.find((one) => one === from.source);
+  if (!source) return null;
+  const notes = (Array.isArray(from.notes) ? (from.notes as Loose[]) : []).flatMap((note) => {
+    const draft = readDraft(note);
+    // The address becomes a link in the page.
+    if (!draft || typeof note.id !== 'string' || typeof note.url !== 'string' || !note.url.startsWith('https://')) return [];
+    return [{ ...draft, id: note.id, url: note.url, cut: note.cut === true, savedPath: textOrNull(note.savedPath) }];
+  });
+  const failed = (Array.isArray(from.failed) ? from.failed : []).filter((title): title is string => typeof title === 'string');
+  return { source, most: count(from.most), found: count(from.found), todo: count(from.todo), read: count(from.read), same: count(from.same), failed, notes, problem: textOrNull(from.problem) };
 }
 
 const KINDS: AskKind[] = ['week', 'month', 'fill', 'question'];
@@ -48,11 +66,13 @@ export function readRun(input: unknown): Run | null {
   const createdAt = numberOrNull(from.createdAt);
   const draft = readDraft(from.draft);
   if (!status || createdAt === null || typeof from.id !== 'string' || !ID.test(from.id)) return null;
-  if (status === 'waiting' && !draft) return null;
+  const learn = readLearn(from.learn);
+  if (status === 'waiting' && !draft && !learn?.notes.length) return null;
   const steps = Array.isArray(from.steps) ? (from.steps as Loose[]) : [];
   return {
     id: from.id,
     ask: readAsk(from.ask),
+    learn,
     skillId: text(from.skillId),
     skillName: text(from.skillName) || text(from.skillId),
     notePath: textOrNull(from.notePath),
