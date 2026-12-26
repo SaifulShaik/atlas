@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { splitFrontMatter } from '../../shared/parse.ts';
-import { addProperty, convert, nameProblem, readProperties, removeProperty, renameProperty, setProperty, type Value } from '../../client/features/notes/properties/properties.ts';
+import { addProperty, convert, nameProblem, readProperties, removeProperty, renameProperty, setProperty, type Value } from '../../shared/properties.ts';
 
 const FRONT = `---
 # Who this is

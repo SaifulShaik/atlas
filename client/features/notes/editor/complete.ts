@@ -9,7 +9,7 @@ import { createNote } from '../../../store/actions.ts';
 import { toast } from '../../../store/ui.ts';
 import { graphOf, useVault } from '../../../store/vault.ts';
 import { el } from '../markdown.ts';
-import { addProperty, readProperties } from '../properties/properties.ts';
+import { addProperty, readProperties } from '../../../../shared/properties.ts';
 import type { Session } from '../session.ts';
 import { readText } from '../texts.ts';
 import { dayChoices, fillTemplate, headingChoices, INSERTS, noteChoices, tagChoices, wantedIn, type Choice } from './choices.ts';

@@ -9,7 +9,7 @@ import { useGraph, useVault } from '../../../store/vault.ts';
 import { Button, Check, IconButton } from '../../../ui/index.ts';
 import { follow, linkData } from '../links.ts';
 import css from './properties.module.css';
-import type { Kind, Value } from './properties.ts';
+import type { Kind, Value } from '../../../../shared/properties.ts';
 
 interface FieldProps {
   name: string;

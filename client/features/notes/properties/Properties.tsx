@@ -7,7 +7,7 @@ import { askText } from '../../../store/ui.ts';
 import { useNotes, useVault } from '../../../store/vault.ts';
 import { Button, Menu, Problem, type MenuEntry } from '../../../ui/index.ts';
 import { useInfo, type Session } from '../session.ts';
-import { addProperty, convert, guessKind, nameProblem, readProperties, removeProperty, renameProperty, setProperty, yamlOf, type Kind, type Property } from './properties.ts';
+import { addProperty, convert, guessKind, nameProblem, readProperties, removeProperty, renameProperty, setProperty, yamlOf, type Kind, type Property } from '../../../../shared/properties.ts';
 import css from './properties.module.css';
 import { ValueField } from './ValueField.tsx';
 

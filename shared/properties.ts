@@ -1,5 +1,5 @@
 import { isMap, isScalar, isSeq, parseDocument, stringify, type Pair, type Scalar, type YAMLMap } from 'yaml';
-import { isDay, parseDay } from '../../../../shared/dates.ts';
+import { isDay, parseDay } from './dates.ts';
 
 export type Kind = 'text' | 'list' | 'number' | 'date' | 'checkbox' | 'other';
 /** A date is a string such as 2026-01-31. Null is a name without a value. */
