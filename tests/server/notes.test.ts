@@ -108,7 +108,7 @@ describe('tasks and daily notes', () => {
 describe('files', () => {
   it('stores uploads without overwriting and never runs them', async () => {
     app = await testServer();
-    const send = () => fetch(`${app.url}/api/files?name=logo.svg`, { method: 'POST', headers: { 'x-atlas': '1' }, body: '<svg/>' }).then((r) => r.json());
+    const send = () => fetch(`${app.url}/api/files?name=logo.svg`, { method: 'POST', headers: { 'x-atlas': '1', 'x-atlas-workspace': app.ctx.info.workspace }, body: '<svg/>' }).then((r) => r.json());
     expect([await send(), await send()]).toEqual([{ path: 'Files/logo.svg' }, { path: 'Files/logo 2.svg' }]);
     const picture = await fetch(`${app.url}/api/files/Files/logo.svg`);
     expect(picture.headers.get('content-type')).toBe('image/svg+xml');
