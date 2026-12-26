@@ -62,7 +62,8 @@ export interface DefectGroup {
   parts: { component: string | null; defects: Defect[] }[];
 }
 
-const byWorst = (a: Defect[], b: Defect[]): number => weightOf(b) - weightOf(a);
+const worstOf = (defects: Defect[]): number => Math.max(...defects.map(({ severity }) => severity));
+const byWorst = (a: Defect[], b: Defect[]): number => weightOf(b) - weightOf(a) || worstOf(b) - worstOf(a);
 
 /** The area in the worst state first, and inside it the worst component. */
 export function groupDefects(defects: Defect[]): DefectGroup[] {

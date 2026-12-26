@@ -40,10 +40,13 @@ it('puts the worst area and component first', () => {
     read('Sales/C.md', 'severity: 2\ncomponent: support\nfound: 2026-02-02'),
     read('Sales/A.md', 'severity: 2\ncomponent: Support\nfound: 2026-02-01'),
     read('Sales/D.md', 'severity: 3\ncomponent: Support'),
+    read('Product/Slow.md', 'severity: 2\ncomponent: Search'),
+    // It weighs as much as the one before while it is being fixed, and is more serious.
+    read('Product/Fixing.md', 'severity: 3\nstatus: fixing\ncomponent: Start'),
   ]);
   expect(groups.map(({ area, parts }) => [area, parts.map(({ component, defects }) => [component, defects.map(({ title }) => title)])])).toEqual([
     ['sales', [['support', ['D', 'A', 'C']], ['Quotes', ['B']]]],
-    ['product', [[null, ['Small']]]],
+    ['product', [['Start', ['Fixing']], ['Search', ['Slow']], [null, ['Small']]]],
   ]);
 });
 
