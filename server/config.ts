@@ -19,3 +19,13 @@ export async function putPrivate(file: string, value: unknown): Promise<void> {
     throw error;
   }
 }
+
+/** Reads such a file. Null when it is not there or damaged, so that everything in it counts as switched off. */
+export async function getPrivate(file: string): Promise<Record<string, unknown> | null> {
+  try {
+    const value: unknown = JSON.parse(await fs.readFile(file, 'utf8'));
+    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
