@@ -158,6 +158,8 @@ export class Workspaces {
         // A run may have started while the notes were read.
         ask();
         await from.runs.stopAll();
+        // A new workspace looks like the one you come from. After that each keeps its own look.
+        if (next.ctx.settings.fresh) await next.ctx.settings.update({ theme: from.settings.value.theme });
       } catch (error) {
         await next.close();
         throw error;

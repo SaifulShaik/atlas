@@ -174,6 +174,17 @@ describe('adding a workspace', () => {
     expect((await fs.readdir(desk.root)).sort()).toEqual(['Business', 'config']);
   });
 
+  it('starts with the theme of the workspace you come from', async () => {
+    desk = await testDesk(FILES);
+    await desk.api('PUT', '/api/settings', { theme: 'light' });
+    await add(desk.at('Ada'));
+    await desk.open('Ada');
+    expect(desk.app.ctx.settings.value).toMatchObject({ theme: 'light', name: 'Ada' });
+    await desk.api('PUT', '/api/settings', { theme: 'dark' });
+    await desk.open('Business');
+    expect(desk.app.ctx.settings.value.theme).toBe('light');
+  });
+
   it('gives a folder the same id again after it was off the list', async () => {
     desk = await testDesk(FILES);
     const { id } = (await add(desk.at('Ada'))).body;
