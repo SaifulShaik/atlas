@@ -21,6 +21,7 @@ bin/        The start command
 server/     The local server: files, API, live updates
   routes/   One file per part of the API
   ask/      What Ask Atlas asks Claude, and what it accepts as an answer
+  sources/  Reading Notion and one Google Drive folder
 shared/     Code both sides use: types, Markdown parser, links, tasks, dates
 client/     The page
   app/      Shell, router, commands, themes
@@ -78,6 +79,18 @@ For Ask Atlas, one run goes like this:
 4. Claude Code returns data in a fixed shape. `plan.ts`, `fill.ts` or `question.ts` check it and write the note. They check days, add up hours, and accept as a source only a note that was given (`sources.ts`).
 
 Open questions are found by `shared/gaps.ts`, which also fills them in. It can only add lines.
+
+## Reading Notion and Google Drive
+
+`server/sources` lets Claude Code use the connections of the person's own Claude account. A run of this kind is several short starts of `claude -p` (`learn.ts`):
+
+1. The first start only lists the tools by name and ends before Claude is asked anything. All of them but one are switched off in the next starts.
+2. The list. `drive.ts` or `notion.ts` writes the calls and reads the raw results. Claude does not see them. The next part of a long list needs a new start, because Claude rightly does not follow orders from a tool result.
+3. The pages, four at a time. Claude sees the text between marks and answers in a fixed shape. `summary.ts` makes it harmless and builds the note. Title, link and date come from the raw result and not from Claude.
+
+`gate.ts` stands in between. It is a small server on `127.0.0.1` with a secret address, open for one start only. Claude Code reports every call to it before and after (`PreToolUse` and `PostToolUse` hooks with `"onFailure": "block"`). A call goes through only if its tool and input equal one that Atlas planned.
+
+`store.ts` remembers what was read, in the settings folder of the computer and apart for each vault. A new source is a file with the `Connector` interface (`connector.ts`). Try it with the invented world in `tests/helpers/skills.ts`, never with real pages.
 
 ## Rules that keep notes safe
 
