@@ -32,6 +32,7 @@
     "demo": "node bin/atlas.mjs --demo",
     "dev": "node server/main.ts --dev",
     "build": "vite build && vite build --ssr server/main.ts",
+    "app": "desktop/mac/build.sh",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",

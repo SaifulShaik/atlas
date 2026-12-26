@@ -1,0 +1,44 @@
+#!/bin/sh
+# Builds dist/mac/Atlas.app. Needs a Mac with Xcode's command line tools, and "npm install" first.
+set -eu
+cd "$(dirname "$0")/../.."
+app=dist/mac/Atlas.app
+version=$(node -p "require('./package.json').version")
+
+npm run build --silent
+rm -rf dist/mac
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/dist" "$app/Contents/Resources/node_modules" dist/mac/Atlas.iconset
+
+swiftc -O -swift-version 5 desktop/mac/Atlas.swift -o "$app/Contents/MacOS/Atlas"
+
+# Everything the server needs travels inside, so the app also works without this folder.
+cp -R dist/client dist/server "$app/Contents/Resources/dist/"
+cp -R templates package.json desktop/mac/server.mjs "$app/Contents/Resources/"
+cp -R node_modules/diff node_modules/yaml "$app/Contents/Resources/node_modules/"
+
+for size in 16 32 128 256 512; do
+  sips -z $size $size public/icon-512.png --out "dist/mac/Atlas.iconset/icon_${size}x${size}.png" >/dev/null
+  double=$((size * 2))
+  [ $double -gt 512 ] || sips -z $double $double public/icon-512.png --out "dist/mac/Atlas.iconset/icon_${size}x${size}@2x.png" >/dev/null
+done
+iconutil -c icns dist/mac/Atlas.iconset -o "$app/Contents/Resources/Atlas.icns"
+rm -r dist/mac/Atlas.iconset
+
+cat > "$app/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleName</key><string>Atlas</string>
+  <key>CFBundleExecutable</key><string>Atlas</string>
+  <key>CFBundleIdentifier</key><string>io.github.saifulshaik.atlas</string>
+  <key>CFBundleIconFile</key><string>Atlas</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>$version</string>
+  <key>CFBundleVersion</key><string>$version</string>
+  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+</dict></plist>
+PLIST
+codesign --force --sign - "$app"
+echo "Built $app"

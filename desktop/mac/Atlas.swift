@@ -1,0 +1,199 @@
+import AppKit
+import WebKit
+
+/// The window of Atlas. It starts the server that comes inside the app, shows its page, and stops it on quit.
+final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate {
+  private var window: NSWindow!
+  private var web: WKWebView!
+  private let server = Process()
+  private let hold = Pipe()
+  private var home: URL?
+  private var output = ""
+  private var troubles = ""
+  private var quitting = false
+  private var titleWatch: NSKeyValueObservation?
+
+  func applicationDidFinishLaunching(_ note: Notification) {
+    NSApp.mainMenu = makeMenu()
+    web = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
+    web.navigationDelegate = self
+    web.uiDelegate = self
+    web.underPageBackgroundColor = .windowBackgroundColor
+    window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 820), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+    window.title = "Atlas"
+    window.minSize = NSSize(width: 400, height: 480)
+    window.isReleasedWhenClosed = false
+    window.contentView = web
+    window.center()
+    window.setFrameAutosaveName("Atlas")
+    window.makeKeyAndOrderFront(nil)
+    NSApp.activate(ignoringOtherApps: true)
+    titleWatch = web.observe(\.title) { [weak self] web, _ in
+      if let title = web.title, !title.isEmpty { self?.window.title = title }
+    }
+    // Apps get a bare PATH. Node and Claude Code are usually on the one of the terminal.
+    DispatchQueue.global().async {
+      let path = App.shellPath()
+      DispatchQueue.main.async { self.startServer(path: path) }
+    }
+  }
+
+  // MARK: The server
+
+  private static func shellPath() -> String {
+    let usual = "/opt/homebrew/bin:/usr/local/bin:\(NSHomeDirectory())/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    let shell = Process()
+    let out = Pipe()
+    shell.executableURL = URL(fileURLWithPath: ProcessInfo.processInfo.environment["SHELL"] ?? "/bin/zsh")
+    shell.arguments = ["-ilc", "printf '\\n@atlas@%s@atlas@' \"$PATH\""]
+    shell.standardOutput = out
+    shell.standardError = FileHandle.nullDevice
+    shell.standardInput = FileHandle.nullDevice
+    guard (try? shell.run()) != nil else { return usual }
+    DispatchQueue.global().asyncAfter(deadline: .now() + 5) { if shell.isRunning { shell.terminate() } }
+    let text = String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+    let parts = text.components(separatedBy: "@atlas@")
+    return parts.count > 2 ? "\(parts[1]):\(usual)" : usual
+  }
+
+  private func startServer(path: String) {
+    let node = path.split(separator: ":").map { "\($0)/node" }.first { FileManager.default.isExecutableFile(atPath: $0) }
+    guard let node else { return fail("Atlas needs Node 22.18 or newer. Get it at nodejs.org, then open Atlas again.") }
+    let resources = Bundle.main.resourceURL!
+    var env = ProcessInfo.processInfo.environment
+    env["PATH"] = path
+    // A port of its own, so the page finds its open tabs again. If it is taken, the server tries the next one.
+    env["PORT"] = env["PORT"] ?? "4327"
+    let out = Pipe()
+    let err = Pipe()
+    server.executableURL = URL(fileURLWithPath: node)
+    server.arguments = [resources.appendingPathComponent("server.mjs").path]
+    server.currentDirectoryURL = resources
+    server.environment = env
+    server.standardInput = hold
+    server.standardOutput = out
+    server.standardError = err
+    out.fileHandleForReading.readabilityHandler = { handle in
+      let data = handle.availableData
+      if data.isEmpty { handle.readabilityHandler = nil; return }
+      DispatchQueue.main.async { self.read(String(decoding: data, as: UTF8.self)) }
+    }
+    err.fileHandleForReading.readabilityHandler = { handle in
+      let data = handle.availableData
+      if data.isEmpty { handle.readabilityHandler = nil; return }
+      DispatchQueue.main.async { self.troubles = String((self.troubles + String(decoding: data, as: UTF8.self)).suffix(1500)) }
+    }
+    server.terminationHandler = { _ in
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+        if !self.quitting { self.fail(self.troubles.isEmpty ? "Atlas stopped unexpectedly. Your notes are safe on disk." : self.troubles) }
+      }
+    }
+    do { try server.run() } catch { fail(error.localizedDescription) }
+  }
+
+  private func read(_ text: String) {
+    guard home == nil else { return }
+    output += text
+    guard let found = output.range(of: #"http://127\.0\.0\.1:\d+(?=\s)"#, options: .regularExpression), let url = URL(string: String(output[found])) else { return }
+    home = url
+    web.load(URLRequest(url: url))
+  }
+
+  private func fail(_ text: String) {
+    guard !quitting else { return }
+    let alert = NSAlert()
+    alert.messageText = "Atlas could not go on"
+    alert.informativeText = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    alert.runModal()
+    quitting = true
+    NSApp.terminate(nil)
+  }
+
+  // MARK: Closing
+
+  /// The red button only hides the window, as in Mail. A click in the Dock brings it back.
+  func applicationShouldHandleReopen(_ app: NSApplication, hasVisibleWindows: Bool) -> Bool {
+    window.makeKeyAndOrderFront(nil)
+    return true
+  }
+
+  func applicationShouldTerminate(_ app: NSApplication) -> NSApplication.TerminateReply {
+    guard !quitting, home != nil else { quitting = true; return .terminateNow }
+    quitting = true
+    // The page saves what was typed a moment ago when it hears this.
+    web.evaluateJavaScript("dispatchEvent(new Event('pagehide')); 0") { _, _ in }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+      try? self.hold.fileHandleForWriting.close()
+      app.reply(toApplicationShouldTerminate: true)
+    }
+    return .terminateLater
+  }
+
+  // MARK: The page
+
+  private func isHome(_ url: URL) -> Bool { url.scheme == home?.scheme && url.host == home?.host && url.port == home?.port }
+
+  /// Atlas stays in the window. Everything else opens where it belongs, such as the browser.
+  func webView(_ web: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+    guard let url = action.request.url, action.targetFrame?.isMainFrame == true, !isHome(url) else { return decisionHandler(.allow) }
+    openOutside(url)
+    decisionHandler(.cancel)
+  }
+
+  func webView(_ web: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+    if let url = action.request.url { openOutside(url) }
+    return nil
+  }
+
+  private func openOutside(_ url: URL) {
+    if ["http", "https", "mailto", "tel"].contains(url.scheme?.lowercased() ?? "") { NSWorkspace.shared.open(url) }
+  }
+
+  func webViewWebContentProcessDidTerminate(_ web: WKWebView) { web.reload() }
+
+  func webView(_ web: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
+    let panel = NSOpenPanel()
+    panel.allowsMultipleSelection = parameters.allowsMultipleSelection
+    panel.beginSheetModal(for: window) { completionHandler($0 == .OK ? panel.urls : nil) }
+  }
+
+  @objc private func reload() { web.reload() }
+
+  // MARK: The menu. Without it, copy and paste would not work.
+
+  private func makeMenu() -> NSMenu {
+    func item(_ title: String, _ action: Selector?, _ key: String = "", _ flags: NSEvent.ModifierFlags = .command) -> NSMenuItem {
+      let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+      item.keyEquivalentModifierMask = flags
+      return item
+    }
+    let menus: [(String, [NSMenuItem])] = [
+      ("Atlas", [
+        item("About Atlas", #selector(NSApplication.orderFrontStandardAboutPanel(_:))), .separator(),
+        item("Hide Atlas", #selector(NSApplication.hide(_:)), "h"), item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]), .separator(),
+        item("Quit Atlas", #selector(NSApplication.terminate(_:)), "q"),
+      ]),
+      ("Edit", [
+        item("Undo", Selector(("undo:")), "z"), item("Redo", Selector(("redo:")), "z", [.command, .shift]), .separator(),
+        item("Cut", #selector(NSText.cut(_:)), "x"), item("Copy", #selector(NSText.copy(_:)), "c"), item("Paste", #selector(NSText.paste(_:)), "v"), item("Select All", #selector(NSText.selectAll(_:)), "a"),
+      ]),
+      ("View", [item("Reload", #selector(reload), "r"), item("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control])]),
+      ("Window", [item("Close", #selector(NSWindow.performClose(_:)), "w"), item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m")]),
+    ]
+    let bar = NSMenu()
+    for (title, items) in menus {
+      let menu = NSMenu(title: title)
+      items.forEach(menu.addItem)
+      let top = NSMenuItem()
+      top.submenu = menu
+      bar.addItem(top)
+    }
+    return bar
+  }
+}
+
+let app = NSApplication.shared
+let delegate = App()
+app.delegate = delegate
+app.setActivationPolicy(.regular)
+app.run()
