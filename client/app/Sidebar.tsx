@@ -9,6 +9,7 @@ import { updateSettings } from '../store/actions.ts';
 import { AREAS_VIEW, defectCount, DEFECTS_VIEW, KIND, loadWorkspaces, openAddWorkspace, OVER, switchTo, useKind, useWorkspaces } from '../store/workspaces.ts';
 import Explorer from '../features/explorer/index.tsx';
 import { usePlugins } from '../features/plugins/host.ts';
+import { ON_PHONE, ONLY_ON_COMPUTER } from '../lib/phone.ts';
 import { today } from '../lib/time.ts';
 import { A, Button, IconButton, Kbd, Menu, Tip, type MenuEntry } from '../ui/index.ts';
 import { commandKeys } from './commands.ts';
@@ -37,6 +38,7 @@ interface ItemProps {
 
 function Item({ to, icon: Icon, label, count, meaning }: ItemProps) {
   const current = useRoute(({ route }) => route.view === to.view && (to.view !== 'plugin' || (route.view === 'plugin' && route.id === to.id)));
+  if (ON_PHONE && ONLY_ON_COMPUTER.has(to.view)) return null;
   return (
     <li>
       <Tip text={meaning ?? label} keys={commandKeys(`go-${to.view satisfies ViewId}`)} side="right">
@@ -88,6 +90,14 @@ function WorkspaceMenu() {
   const { name, kind, demo, workspace } = useVault((state) => state.info);
   const list = useWorkspaces((state) => state.list);
   const light = document.documentElement.dataset.theme === 'light';
+  if (ON_PHONE) {
+    return (
+      <p className={css.company}>
+        <span className="truncate">{name}</span>
+        <small>{KIND[kind]}</small>
+      </p>
+    );
+  }
   const entries: MenuEntry[] = [
     ...list.map(({ id, name: label, kind: what, missing }) => ({ label, detail: missing ? 'Folder is missing' : KIND[what], checked: id === workspace, run: () => switchTo(id) })),
     !!list.length && { label: 'Add a workspace', icon: Plus, run: openAddWorkspace },
@@ -166,7 +176,7 @@ export function Sidebar() {
           ) : !online ? (
             <p className={css.offline} role="status">
               <Unplug size={15} strokeWidth={1.75} aria-hidden />
-              Atlas stopped. Start it again in the terminal. This page reconnects by itself.
+              {ON_PHONE ? 'Your computer does not answer. Atlas must run there, and both must be in the same Wi-Fi.' : 'Atlas stopped. Start it again in the terminal.'} This page reconnects by itself.
             </p>
           ) : (
             <p className={css.offline}>This is a sample company. Changes are not kept.</p>
