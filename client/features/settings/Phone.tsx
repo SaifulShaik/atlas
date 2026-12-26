@@ -70,13 +70,13 @@ function Reminders({ reminders }: { reminders: PhoneReminders }) {
       {(failed ?? problem) && <Problem>{failed ?? problem}</Problem>}
       {on && !problem && checkedAt !== null && (
         <p className={css.hint} role="status">
-          {plural(count, 'reminder')} in the list "{list}"{account && ` of ${account}`}. Last checked {timeAgo(checkedAt)}.
+          {count ? `${plural(count, 'reminder')} in the list "${list}"${account ? ` of ${account}` : ''}` : 'Nothing to remind of in the next weeks'}. Last checked {timeAgo(checkedAt)}.
         </p>
       )}
       {on && !isCloud && <p className={css.hint}>This list is not in iCloud, so it may not reach your iPhone. Switch on Reminders in System Settings, under your name, iCloud. Then switch this off and on again.</p>}
       <h4>For other phones and calendars</h4>
       <p className={css.hint}>
-        A calendar file has the same {plural(count, 'reminder')}, each with an alarm. It is a copy and does not update itself. Save and import it again when something has changed: what is already there is updated then, in calendars that support it.
+        A calendar file has the same reminders{count > 0 && ` (${count})`}, each with an alarm. It is a copy and does not update itself. Save and import it again when something has changed: what is already there is updated then, in calendars that support it.
       </p>
       <Button icon={CalendarDays} onClick={saveFile}>
         Save calendar file
