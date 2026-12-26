@@ -1,7 +1,7 @@
 import { makeFlat } from './flat.ts';
 import { Labels, type LabelSource } from './labels.ts';
 import type { Brain } from './load.ts';
-import { readColors, regionColor, type Painter, type Picture } from './picture.ts';
+import { FORMS, readColors, regionColor, type Painter, type Picture } from './picture.ts';
 import { placesOf } from './place.ts';
 import { makeScene } from './scene.ts';
 import { REGION_LIST, type Point } from './shape.ts';
@@ -24,6 +24,8 @@ const GROW_TIME = 650;
 const LINKED = 1.45;
 const PULSE_TIME = 1100;
 const QUIET_REGION = 0.3;
+/** Marks with a form of their own are at least this large, in CSS pixels. */
+const SMALLEST = { subscription: 7, soon: 10, defect: 8 };
 
 const soft = (t: number): number => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
 
@@ -117,7 +119,7 @@ export class Stage {
     this.picture = {
       colors: readColors(host),
       regions: new Float32Array(REGION_LIST.length * 4),
-      notes: { count: 0, at: new Float32Array(0), hue: new Float32Array(0), size: new Float32Array(0), level: new Float32Array(0) },
+      notes: { count: 0, at: new Float32Array(0), hue: new Float32Array(0), form: new Float32Array(0), size: new Float32Array(0), level: new Float32Array(0) },
       links: { count: 0, from: new Float32Array(0), to: new Float32Array(0), lit: new Float32Array(0) },
       chosen: -1,
       hovered: -1,
@@ -212,7 +214,7 @@ export class Stage {
     this.nodes = nodes;
     places.clear();
     nodes.forEach((node, i) => places.set(node.id, i));
-    const notes = { count: nodes.length, at: new Float32Array(nodes.length * 3), hue: new Float32Array(nodes.length), size: new Float32Array(nodes.length), level: new Float32Array(nodes.length) };
+    const notes = { count: nodes.length, at: new Float32Array(nodes.length * 3), hue: new Float32Array(nodes.length), form: new Float32Array(nodes.length), size: new Float32Array(nodes.length), level: new Float32Array(nodes.length) };
     // Many notes get smaller marks, so the brain stays visible between them.
     const count = nodes.filter((node) => !isSkill(node)).length;
     const base = clamp(7.2 - Math.log2(Math.max(1, count / 60)) * 0.75, 3.2, 6);
@@ -220,7 +222,10 @@ export class Stage {
       const { at, face } = placed.get(node.id)!;
       notes.at.set(at, i * 3);
       notes.hue[i] = node.hue ?? 8;
-      notes.size[i] = isSkill(node) ? 2.6 : base + Math.min(4, 0.9 * Math.log2(1 + node.degree));
+      notes.form[i] = FORMS[node.mark ?? 'note'];
+      const size = isSkill(node) ? 2.6 : base + Math.min(4, 0.9 * Math.log2(1 + node.degree));
+      // A form needs a few pixels to be seen.
+      notes.size[i] = node.mark ? Math.max(size, SMALLEST[node.mark]) : size;
       notes.level[i] = old.get(node.id) ?? 0;
       return face;
     });

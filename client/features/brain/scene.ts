@@ -108,30 +108,34 @@ void main() {
 const NOTES_VERTEX = /* glsl */ `
 ${COMMON}
 in vec3 position;
-/** Colour, size, brightness. */
-in vec3 extra;
+/** Colour, size, brightness, form. */
+in vec4 extra;
 uniform vec3 areas[9];
+uniform vec3 defect;
 uniform float noteSize;
 uniform ivec2 marked;
 out vec4 color;
 /** Half the square and half the point, in device pixels. */
 out vec2 halves;
 out float frame;
+flat out int form;
 
 void main() {
   gl_Position = clip * vec4(position, 1.);
+  form = int(extra.w + 0.5);
   bool chosen = gl_VertexID == marked.x;
   bool hovered = gl_VertexID == marked.y;
   float seen = clarity(position, ${float(SKIP)});
   float level = extra.z;
   float near = ${float(EYE_DISTANCE)} / gl_Position.w;
-  vec3 tint = mix(areas[int(extra.x + 0.5)], ink, 0.16);
+  vec3 tint = form == 3 ? defect : mix(areas[int(extra.x + 0.5)], ink, 0.16);
   color = vec4(chosen ? accent : hovered ? ink : tint, chosen ? 1. : max(seen, hovered ? 1. : level - 1.) * min(1., level));
   float size = extra.y * noteSize * mix(0.7, 1., seen) * mix(0.75, 1., min(1., level)) * near;
   if (chosen || hovered) size = max(size + 2., 8.);
   halves.x = 0.5 * size * canvas.z;
   frame = chosen ? 1. : 0.;
-  halves.y = halves.x + (chosen ? 8. : 1.5) * canvas.z + 1.;
+  // A diamond reaches further than a square of the same area.
+  halves.y = halves.x * (form == 3 ? 1.45 : 1.) + (chosen ? 8. : 1.5) * canvas.z + 1.;
   gl_PointSize = 2. * halves.y;
   if (color.a < 0.03) gl_Position = vec4(2., 2., 2., 1.);
 }
@@ -142,6 +146,7 @@ precision highp float;
 in vec4 color;
 in vec2 halves;
 in float frame;
+flat in int form;
 uniform vec3 canvas;
 uniform vec3 paper;
 uniform vec3 accent;
@@ -152,11 +157,17 @@ float box(vec2 p, float size) {
   return d.x * d.y;
 }
 
+float diamond(vec2 p, float size) {
+  return clamp(size + 0.5 - (abs(p.x) + abs(p.y)) * 0.7071, 0., 1.);
+}
+
 void main() {
   vec2 p = (gl_PointCoord - 0.5) * 2. * halves.y;
-  float fill = box(p, halves.x);
+  float fill = form == 3 ? diamond(p, halves.x) : box(p, halves.x);
+  if (form == 1 || form == 2) fill -= box(p, halves.x - 1.5 * canvas.z);
+  if (form == 2) fill += box(p, halves.x - 3. * canvas.z);
   // A thin edge in the colour of the page keeps the mark apart from the dots around it.
-  float edge = box(p, halves.x + 1.25 * canvas.z);
+  float edge = form == 3 ? diamond(p, halves.x + 1.25 * canvas.z) : box(p, halves.x + 1.25 * canvas.z);
   result = vec4(mix(paper, color.rgb, fill), edge * color.a);
   if (frame > 0.) {
     // Four corners around the chosen note.
@@ -292,6 +303,7 @@ export const makeScene: MakePainter = (canvas, dots) => {
     ink: { value: [1, 1, 1] },
     paper: { value: [0, 0, 0] },
     accent: { value: [1, 0, 0] },
+    defect: { value: [1, 0, 0] },
     stipple: { value: false },
     dotSize: { value: 1 },
     noteSize: { value: 1 },
@@ -327,7 +339,7 @@ export const makeScene: MakePainter = (canvas, dots) => {
   const relight = ({ notes, links }: Picture): void => {
     if (notes.count) {
       const attribute = notesShape.getAttribute('extra') as BufferAttribute;
-      for (let i = 0; i < notes.count; i++) attribute.setXYZ(i, notes.hue[i]!, notes.size[i]!, notes.level[i]!);
+      for (let i = 0; i < notes.count; i++) attribute.setXYZW(i, notes.hue[i]!, notes.size[i]!, notes.level[i]!, notes.form[i]!);
       attribute.needsUpdate = true;
     }
     if (links.count) linksShape.getAttribute('lit').needsUpdate = true;
@@ -345,7 +357,7 @@ export const makeScene: MakePainter = (canvas, dots) => {
       linksShape.dispose();
       notesShape = new BufferGeometry();
       notesShape.setAttribute('position', new BufferAttribute(notes.at, 3));
-      notesShape.setAttribute('extra', new BufferAttribute(new Float32Array(notes.count * 3), 3).setUsage(DynamicDrawUsage));
+      notesShape.setAttribute('extra', new BufferAttribute(new Float32Array(notes.count * 4), 4).setUsage(DynamicDrawUsage));
       marks.geometry = notesShape;
       marks.visible = notes.count > 0;
 
@@ -376,6 +388,7 @@ export const makeScene: MakePainter = (canvas, dots) => {
       shared.ink.value = colors.ink;
       shared.paper.value = colors.paper;
       shared.accent.value = colors.accent;
+      shared.defect.value = colors.defect;
       shared.stipple.value = colors.light;
       shared.dotSize.value = dotRadius(view.scale);
       shared.noteSize.value = markSize(view.scale);

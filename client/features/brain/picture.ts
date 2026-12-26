@@ -25,6 +25,8 @@ export interface Picture {
     at: Float32Array;
     /** Place in `colors.areas`. */
     hue: Float32Array;
+    /** Its form: 0 a square, 1 a frame, 2 a frame with a core, 3 a diamond in the red for defects. */
+    form: Float32Array;
     /** Side of the square in CSS pixels. */
     size: Float32Array;
     /** 0 is hidden, 1 is normal. */
@@ -60,6 +62,9 @@ export interface Painter {
 }
 
 export type MakePainter = (canvas: HTMLCanvasElement, dots: BrainDots) => Painter;
+
+/** Place of a mark in `notes.form`. */
+export const FORMS = { note: 0, subscription: 1, soon: 2, defect: 3 };
 
 export const mix = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
