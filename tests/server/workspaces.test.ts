@@ -3,6 +3,7 @@ import http from 'node:http';
 import os from 'node:os';
 import nodePath from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { PERSONAL_AREAS } from '../../shared/areas.ts';
 import { idOf } from '../../server/workspaces/list.ts';
 import { eventually } from '../helpers/server.ts';
 import { fakeClaude, type FakeClaude } from '../helpers/skills.ts';
@@ -179,6 +180,23 @@ describe('adding a workspace', () => {
     await desk.restart();
     expect((await add(desk.at('Ada'))).body.id).toBe(id);
   });
+});
+
+it('sets a personal workspace up for a private life', async () => {
+  desk = await testDesk(FILES);
+  await desk.api('POST', '/api/workspaces', { name: 'Ada', kind: 'personal', folder: desk.at('Ada') });
+  await desk.open('Ada');
+  const before = (await desk.api('GET', '/api/vault')).body;
+  expect(before.vault).toMatchObject({ firstRun: true, kind: 'personal', name: 'Ada' });
+  expect(before.settings.areas).toEqual(PERSONAL_AREAS);
+  const promised = (await desk.api('GET', '/api/setup')).body.map(({ path }: { path: string }) => path);
+  const areas = PERSONAL_AREAS.map(({ id, name }) => ({ id, name }));
+  expect((await desk.api('POST', '/api/setup', { name: 'Ada', starter: true, areas: [...areas, { id: 'sales', name: 'Sales' }] })).status).toBe(400);
+  expect(await desk.api('POST', '/api/setup', { name: 'Ada', starter: true, areas })).toEqual({ status: 200, body: { open: 'Start here.md' } });
+  const after = (await desk.api('GET', '/api/vault')).body;
+  expect(after.notes.map(({ path }: { path: string }) => path).sort()).toEqual(promised.sort());
+  expect(after.folders).toEqual(expect.arrayContaining(['Health', 'Family and friends', 'Inbox']));
+  expect(after.folders.join()).not.toMatch(/Playbooks|Sales/);
 });
 
 describe('changing the list', () => {

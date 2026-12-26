@@ -3,7 +3,7 @@ import os from 'node:os';
 import nodePath from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Area, Bootstrap, Run, Settings, SetupRequest, StarterNote } from '../../shared/types.ts';
-import { DEFAULT_AREAS } from '../../shared/areas.ts';
+import { DEFAULT_AREAS, PERSONAL_AREAS } from '../../shared/areas.ts';
 import { toDay } from '../../shared/dates.ts';
 import { buildGraph } from '../../shared/links.ts';
 import { parseNote } from '../../shared/parse.ts';
@@ -15,25 +15,26 @@ import { revOf } from '../../server/vault.ts';
 import { testServer, type TestServer } from '../helpers/server.ts';
 
 const starter = await readStarter();
+const personal = await readStarter('personal');
 const TODAY = '2026-03-04';
 
 /** The default areas under other names. Areas with an empty name are left out. */
 const named = (names: Record<string, string>): Area[] =>
   DEFAULT_AREAS.map((area) => ({ ...area, name: names[area.id] ?? area.name, folder: names[area.id] ?? area.name })).filter((area) => area.name);
 
-function check(areas: Area[]) {
-  const plan = planStarter(starter, areas, TODAY);
+function check(areas: Area[], usual = DEFAULT_AREAS) {
+  const plan = planStarter(usual === DEFAULT_AREAS ? starter : personal, areas, TODAY, usual);
   const notes = [...plan].map(([path, content]) => parseNote({ path, content, created: 0, modified: 0, rev: '', areas }));
   const graph = buildGraph(notes);
   return { plan, notes, graph, broken: graph.broken.map(({ from, target }) => `${from}: ${target}`) };
 }
 
 describe('planning the starter notes', () => {
-  it('leaves no broken link and no empty section, whichever areas are chosen', () => {
-    for (let choice = 1; choice < 1 << DEFAULT_AREAS.length; choice++) {
-      const areas = DEFAULT_AREAS.filter((_, i) => choice & (1 << i));
+  it.each([['business', DEFAULT_AREAS], ['personal', PERSONAL_AREAS]])('leaves no broken link and no empty section, whichever areas are chosen: %s', (_, usual) => {
+    for (let choice = 1; choice < 1 << usual.length; choice++) {
+      const areas = usual.filter((_, i) => choice & (1 << i));
       const label = areas.map((area) => area.name).join(', ');
-      const { plan, notes, broken } = check(areas);
+      const { plan, notes, broken } = check(areas, usual);
       expect(broken, label).toEqual([]);
       for (const [path, text] of plan) {
         if (path.startsWith('Templates/')) continue;

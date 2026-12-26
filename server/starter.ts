@@ -1,7 +1,7 @@
 import * as fs from 'node:fs/promises';
 import nodePath from 'node:path';
-import type { Area, LinkRef, NotePath, Run, SetupRequest, StarterNote } from '../shared/types.ts';
-import { areaNameProblem, areaOfPath, DEFAULT_AREAS } from '../shared/areas.ts';
+import type { Area, LinkRef, NotePath, Run, SetupRequest, StarterNote, WorkspaceKind } from '../shared/types.ts';
+import { areaNameProblem, areaOfPath, DEFAULT_AREAS, startAreas } from '../shared/areas.ts';
 import { toDay } from '../shared/dates.ts';
 import { makeResolver, rewriteLinks, type Resolver } from '../shared/links.ts';
 import { findLinks, maskCode } from '../shared/parse.ts';
@@ -17,8 +17,9 @@ const INSTRUCTIONS = 'CLAUDE.md';
 
 type Files = Map<NotePath, string>;
 
-/** Reads the starter vault, with its default area names. */
-export async function readStarter(dir = nodePath.join(PROJECT, 'templates/starter')): Promise<Files> {
+/** Reads the starter vault for a kind of workspace, with its default area names. */
+export async function readStarter(kind: WorkspaceKind = 'business'): Promise<Files> {
+  const dir = nodePath.join(PROJECT, 'templates', kind === 'personal' ? 'personal' : 'starter');
   const files: Files = new Map();
   for (const name of (await fs.readdir(dir, { recursive: true })).sort()) {
     if (!name.endsWith('.md')) continue;
@@ -29,12 +30,12 @@ export async function readStarter(dir = nodePath.join(PROJECT, 'templates/starte
 }
 
 /** What a new workspace would hold, for the preview on the welcome screen. */
-export function listStarter(files: Files): StarterNote[] {
+export function listStarter(files: Files, areas = DEFAULT_AREAS): StarterNote[] {
   const notes = [...files].filter(([path]) => path !== INSTRUCTIONS);
   const resolve = resolver(files.keys());
   return notes.map(([path, text]) => {
     const targets = findLinks(maskCode(text)).map((link) => resolve(link.target, path));
-    return { path, area: areaOfPath(path, DEFAULT_AREAS), links: [...new Set(targets)].filter((target) => target !== null) };
+    return { path, area: areaOfPath(path, areas), links: [...new Set(targets)].filter((target) => target !== null) };
   });
 }
 
@@ -75,13 +76,13 @@ function withoutLinks(source: string, gone: (link: LinkRef) => boolean): string 
 
 /**
  * Works out the notes for a new vault: only the chosen areas, under the names they got,
- * with every link following and nothing left that leads nowhere.
+ * with every link following and nothing left that leads nowhere. `usual` are the areas the files were written for.
  */
-export function planStarter(files: Files, areas: Area[], today: string): Files {
+export function planStarter(files: Files, areas: Area[], today: string, usual = DEFAULT_AREAS): Files {
   const homes = new Set(areas.map((area) => area.folder.toLowerCase()));
   const moved = new Map<NotePath, NotePath>();
   for (const path of files.keys()) {
-    const from = DEFAULT_AREAS.find((area) => area.folder === topFolder(path));
+    const from = usual.find((area) => area.folder === topFolder(path));
     const area = from && areas.find(({ id }) => id === from.id);
     if (!from) moved.set(path, path);
     else if (!area) continue;
@@ -109,14 +110,14 @@ export function planStarter(files: Files, areas: Area[], today: string): Files {
   return plan;
 }
 
-function chosenAreas(input: unknown, folders: Core['settings']['value']['folders']): Area[] {
+function chosenAreas(input: unknown, usual: Area[], folders: Core['settings']['value']['folders']): Area[] {
   if (!Array.isArray(input) || !input.length) throw badRequest('Keep at least one area.');
   const wanted = new Map<string, string>();
   for (const item of input as Partial<SetupRequest['areas'][number]>[]) {
     if (typeof item?.id !== 'string' || typeof item.name !== 'string') throw badRequest('Every area needs an id and a name.');
     wanted.set(item.id, item.name.normalize('NFC').replace(/\s+/g, ' ').trim());
   }
-  const areas = DEFAULT_AREAS.filter((area) => wanted.has(area.id)).map((area) => ({ ...area, name: wanted.get(area.id)!, folder: wanted.get(area.id)! }));
+  const areas = usual.filter((area) => wanted.has(area.id)).map((area) => ({ ...area, name: wanted.get(area.id)!, folder: wanted.get(area.id)! }));
   if (areas.length !== input.length) throw badRequest('That is not one of the areas Atlas starts with.');
   for (const area of areas) {
     const problem = areaNameProblem(area.name, areas.filter((other) => other !== area).map((other) => other.name), folders);
@@ -132,7 +133,8 @@ const busy = new WeakSet<Vault>();
 export async function setUp(core: Core, request: Partial<SetupRequest>): Promise<{ open: NotePath | null }> {
   const { info, vault, settings, notebook, events } = core;
   const { folders } = settings.value;
-  const areas = chosenAreas(request.areas, folders);
+  const usual = startAreas(info.kind);
+  const areas = chosenAreas(request.areas, usual, folders);
   if (typeof request.name !== 'string' || typeof request.starter !== 'boolean') throw badRequest('Send a name and whether to add the starter notes.');
   const taken = conflict('not_empty', 'There are notes in this folder already, so nothing was changed.');
   if (busy.has(vault)) throw taken;
@@ -144,7 +146,7 @@ export async function setUp(core: Core, request: Partial<SetupRequest>): Promise
       info.firstRun = false;
       throw taken;
     }
-    const plan: Files = request.starter ? planStarter(await readStarter(), areas, toDay(new Date())) : new Map();
+    const plan: Files = request.starter ? planStarter(await readStarter(info.kind), areas, toDay(new Date()), usual) : new Map();
     if (await vault.exists(INSTRUCTIONS)) plan.delete(INSTRUCTIONS);
 
     const value = await settings.update({ name: request.name, areas });
