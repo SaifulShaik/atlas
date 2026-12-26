@@ -16,11 +16,12 @@ const TYPES: Record<string, string> = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-/** Tells the page which workspace it is for. Ids are plain letters and digits. */
-export const forWorkspace = (html: string, id: string): string => html.replace('name="atlas-workspace" content=""', `name="atlas-workspace" content="${id}"`);
+/** Tells the page which workspace it is for, and whether a phone asked. Ids are plain letters and digits. */
+export const forWorkspace = (html: string, id: string, phone = false): string =>
+  html.replace('name="atlas-workspace" content=""', `name="atlas-workspace" content="${id}"`).replace('name="atlas-phone" content=""', `name="atlas-phone" content="${phone ? 'yes' : ''}"`);
 
 /** Sends the built app. Every address without a file ending gets the app itself, which picks the view. */
-export async function sendStatic(root: string, workspace: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
+export async function sendStatic(root: string, workspace: string, req: IncomingMessage, res: ServerResponse, phone = false): Promise<void> {
   let pathname: string;
   try {
     pathname = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname);
@@ -37,7 +38,7 @@ export async function sendStatic(root: string, workspace: string, req: IncomingM
     return;
   }
   if (isPage) {
-    const html = Buffer.from(forWorkspace(await fs.readFile(file, 'utf8'), workspace));
+    const html = Buffer.from(forWorkspace(await fs.readFile(file, 'utf8'), workspace, phone));
     // Never from a cache: the back button would bring a page of a workspace that is closed.
     res.writeHead(200, { 'content-type': TYPES['.html'], 'content-length': html.length, 'cache-control': 'no-store' });
     res.end(req.method === 'HEAD' ? undefined : html);
