@@ -22,4 +22,4 @@ Money, contracts, and the things that stop when nobody does them.
 ## Every month
 
 - Bring the runway up to date, always on the same day.
-- Look at what renews in the next sixty days.
+- Look at what renews in the next sixty days. Each thing you pay for has a note made with [[Subscription]].

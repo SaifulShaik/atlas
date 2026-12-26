@@ -122,7 +122,7 @@ describe('starter workspace', () => {
 
   it('is small enough not to scare', () => {
     expect(notes.length).toBeGreaterThanOrEqual(35);
-    expect(notes.length).toBeLessThanOrEqual(45);
+    expect(notes.length).toBeLessThanOrEqual(48);
     expect(notes.filter(isPlaybook).length).toBeGreaterThanOrEqual(12);
     expect(notes.filter(isPlaybook).length).toBeLessThanOrEqual(16);
     for (const note of notes) expect(note.words, note.path).toBeLessThan(450);
@@ -139,7 +139,7 @@ describe('starter workspace', () => {
 
   it('has a template for everything that comes back', () => {
     const templates = notes.filter((note) => note.folder === 'Templates').map((note) => note.title);
-    expect(templates.sort()).toEqual(['Brain dump', 'Customer', 'Daily note', 'Decision', 'Experiment', 'Meeting', 'Person', 'Playbook', 'Project', 'Weekly review']);
+    expect(templates.sort()).toEqual(['Brain dump', 'Customer', 'Daily note', 'Decision', 'Experiment', 'Meeting', 'Person', 'Playbook', 'Project', 'Subscription', 'Weekly review']);
   });
 });
 
