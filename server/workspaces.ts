@@ -1,11 +1,12 @@
 import * as fs from 'node:fs/promises';
+import nodePath from 'node:path';
 import type { WorkspaceInfo } from '../shared/types.ts';
 import type { Ctx } from './context.ts';
 import { otherWorkspace } from './guard.ts';
-import { conflict, notFound } from './http.ts';
+import { badRequest, conflict, notFound } from './http.ts';
 import { openVault, shownPath, type OpenVault } from './open.ts';
-import { relationOf } from './workspaces/folders.ts';
-import type { Workspace, WorkspaceList } from './workspaces/list.ts';
+import { oddPlace, readFolder, relationOf } from './workspaces/folders.ts';
+import { cleanName, idOf, MOST, readKind, type Workspace, type WorkspaceList } from './workspaces/list.ts';
 
 export interface DeskOptions {
   /** The folder somebody asked for. Null opens the workspace that was open last. */
@@ -166,6 +167,33 @@ export class Workspaces {
     });
   }
 
+  /** Puts a folder on the list. It can be a new one or one that has notes. Nothing in it changes. */
+  add(input: { name?: unknown; kind?: unknown; folder?: unknown }): Promise<WorkspaceInfo> {
+    return this.#next(async () => {
+      const list = await this.#list();
+      const name = cleanName(input.name);
+      const kind = readKind(input.kind);
+      if (!name) throw badRequest('Give the workspace a name.');
+      if (!kind) throw badRequest('Say if it is for business or personal.');
+      const wanted = readFolder(input.folder);
+      const problem = (await oddPlace(wanted)) ?? (await clash(wanted, list.all));
+      if (problem) throw badRequest(problem);
+      if (list.all.length >= MOST) throw badRequest(`${MOST} workspaces are the most Atlas can keep. Take one off the list first.`);
+      const stat = await fs.stat(wanted).catch(() => null);
+      if (stat && !stat.isDirectory()) throw badRequest('That is a file. Choose a folder.');
+      if (!stat) {
+        const parent = nodePath.dirname(wanted);
+        if (!(await isFolder(parent))) throw badRequest(`There is no folder "${shownPath(parent)}". Check the path.`);
+        await fs.mkdir(wanted);
+      }
+      const folder = await fs.realpath(wanted);
+      const one: Workspace = { id: idOf(folder), name, kind, folder };
+      await list.change(({ workspaces }) => ({ workspaces: [...workspaces.filter(({ id }) => id !== one.id), one] }));
+      await this.#tell();
+      return { id: one.id, name, kind, path: shownPath(folder), missing: false };
+    });
+  }
+
   /** The list as pages show it. Alone there is none. */
   async all(): Promise<WorkspaceInfo[]> {
     const { list } = this.#options;
@@ -194,6 +222,10 @@ export class Workspaces {
     clearTimeout(timer);
     this.#guests.delete(old.ctx);
     await old.close().catch((error: unknown) => this.#options.log(plain(error)));
+  }
+
+  async #tell(): Promise<void> {
+    this.ctx.events.send({ type: 'workspaces', workspaces: await this.all() });
   }
 
   /** The newest list, or an error where there is none. */

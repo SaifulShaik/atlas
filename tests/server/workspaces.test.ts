@@ -1,5 +1,7 @@
 import * as fs from 'node:fs/promises';
 import http from 'node:http';
+import os from 'node:os';
+import nodePath from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { idOf } from '../../server/workspaces/list.ts';
 import { eventually } from '../helpers/server.ts';
@@ -129,6 +131,53 @@ describe('the list for a page', () => {
     await desk.restart({ list: undefined, demo: true, vaultDir: desk.at('Demo') });
     expect((await desk.api('GET', '/api/workspaces')).body).toEqual([]);
     expect((await desk.api('POST', `/api/workspaces/${idOf(desk.at('Business'))}/open`, {})).body.error.code).toBe('alone');
+  });
+});
+
+describe('adding a workspace', () => {
+  const add = (folder: unknown, more: object = {}) => desk.api('POST', '/api/workspaces', { name: 'Ada', kind: 'personal', folder, ...more });
+
+  it('makes a new folder, or takes one with notes as it is', async () => {
+    desk = await testDesk({ ...FILES, 'Old notes/Garden.md': 'Roses' });
+    const made = await add(desk.at('Atlas Ada'), { name: '  Ada  at\nhome ' });
+    expect(made).toMatchObject({ status: 200, body: { id: idOf(desk.at('Atlas Ada')), name: 'Ada at home', kind: 'personal', missing: false } });
+    expect(await fs.readdir(desk.at('Atlas Ada'))).toEqual([]);
+    expect((await add(desk.at('Old notes'))).status).toBe(200);
+    expect(await fs.readdir(desk.at('Old notes'))).toEqual(['Garden.md']);
+    expect((await desk.list()).workspaces.map(({ name }) => name)).toEqual(['Kitewright', 'Ada at home', 'Ada']);
+    expect(desk.app.ctx.info.name).toBe('Kitewright');
+  });
+
+  it('refuses a folder that is another workspace, lies inside one or holds one', async () => {
+    desk = await testDesk(FILES);
+    await fs.mkdir(desk.at('Other'));
+    await fs.symlink(desk.at('Business'), desk.at('Link'), 'junction');
+    await fs.symlink(desk.at('Business/Sales'), desk.at('Other/Deep'), 'junction');
+    const folders = ['Business', 'Business/Sales', 'Business/New', 'Other/../Business', 'Link', 'Link/Sales', 'Link/New', 'Other/Deep', '.'];
+    if (await fs.stat(desk.at('BUSINESS')).catch(() => null)) folders.push('BUSINESS', 'business/sales', 'BUSINESS/new');
+    for (const folder of folders) {
+      const { status, body } = await add(desk.at(folder));
+      expect([folder, status, body.error?.message]).toEqual([folder, 400, expect.any(String)]);
+    }
+    expect((await desk.list()).workspaces).toHaveLength(1);
+    expect(await fs.readdir(desk.at('Business'))).not.toContain('New');
+  });
+
+  it('refuses places that make no sense, and makes no folders for them', async () => {
+    desk = await testDesk(FILES);
+    const odd = ['', 'Atlas', '../x', '~', os.homedir(), nodePath.parse(os.homedir()).root, desk.at('Missing/Deep'), desk.at('Business/Sales/Pipeline.md'), desk.at('.hidden'), 7, null, ['/tmp/x']];
+    for (const folder of odd) expect([folder, (await add(folder)).status]).toEqual([folder, 400]);
+    expect((await add(desk.at('Fine'), { name: ' ' })).status).toBe(400);
+    expect((await add(desk.at('Fine'), { kind: 'secret' })).status).toBe(400);
+    expect((await fs.readdir(desk.root)).sort()).toEqual(['Business', 'config']);
+  });
+
+  it('gives a folder the same id again after it was off the list', async () => {
+    desk = await testDesk(FILES);
+    const { id } = (await add(desk.at('Ada'))).body;
+    await fs.rm(desk.at('config/workspaces.json'));
+    await desk.restart();
+    expect((await add(desk.at('Ada'))).body.id).toBe(id);
   });
 });
 
