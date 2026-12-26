@@ -226,7 +226,7 @@ export function makeFinder<T>(items: Iterable<T>, describe: (item: T) => Findabl
 const ALIKE = 0.72;
 
 /** How much two words look alike, from 0 to 1. A missing, extra, wrong or swapped letter counts as one mistake. */
-function likeness(a: string, b: string): number {
+export function likeness(a: string, b: string): number {
   const longest = Math.max(a.length, b.length);
   if (Math.min(a.length, b.length) < longest * ALIKE) return 0;
   let before: number[] = [];

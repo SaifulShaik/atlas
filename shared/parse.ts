@@ -241,6 +241,7 @@ export function parseNote({ path, content, created, modified, rev, areas }: Pars
     headings,
     excerpt: excerptOf(masked),
     words: masked.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu)?.length ?? 0,
+    ...(content.trim() ? {} : { blank: true as const }),
     created,
     modified,
     props: front.props,

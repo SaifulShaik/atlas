@@ -82,6 +82,8 @@ export interface NoteMeta {
   /** First readable sentence or two, without Markdown marks. */
   excerpt: string;
   words: number;
+  /** Set when the file holds nothing at all. A note with only code has no words, but it is not blank. */
+  blank?: true;
   /** Milliseconds since 1970. */
   created: number;
   modified: number;
