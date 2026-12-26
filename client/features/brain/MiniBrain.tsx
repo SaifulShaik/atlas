@@ -6,16 +6,38 @@ import { showInBrain } from '../../store/actions.ts';
 import { useArea } from '../../store/vault.ts';
 import { useBrainData } from './data.ts';
 import { drawDots, drawLink, drawMark } from './flat.ts';
+import { alongLink } from './links.ts';
 import { loadBrain, type Brain } from './load.ts';
 import css from './mini.module.css';
 import { readColors } from './picture.ts';
 import { placesOf } from './place.ts';
-import { REGION_LIST } from './shape.ts';
+import { REGION_LIST, type Point } from './shape.ts';
 import type { BrainData } from './types.ts';
 import { facing, View } from './view.ts';
 
 /** Every other dot is enough at this size. */
 const EVERY = 2;
+/** Space around the brain, in pixels. A mark at the edge still fits. */
+const MARGIN = 8;
+
+/** Fills the space with the brain and these links, whichever side it shows. */
+function fit(view: View, { positions, count }: Brain['dots'], links: [Point, Point][]): void {
+  view.zoom = 1;
+  view.update();
+  const box = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
+  const add = (x: number, y: number, z: number): void => {
+    view.project(x, y, z);
+    box.left = Math.min(box.left, view.at.x);
+    box.right = Math.max(box.right, view.at.x);
+    box.top = Math.min(box.top, view.at.y);
+    box.bottom = Math.max(box.bottom, view.at.y);
+  };
+  for (let i = 0; i < count * 3; i += 24) add(positions[i]!, positions[i + 1]!, positions[i + 2]!);
+  for (const [from, to] of links) for (let t = 0; t <= 1; t += 0.125) add(...alongLink(from, to, t));
+  const { width, height } = view;
+  view.zoom = Math.min((width - 2 * MARGIN) / (box.right - box.left), (height - 2 * MARGIN) / (box.bottom - box.top));
+  view.update(width / 2 + (width / 2 - (box.left + box.right) / 2) * view.zoom, height / 2 + (height / 2 - (box.top + box.bottom) / 2) * view.zoom);
+}
 
 function draw(canvas: HTMLCanvasElement, brain: Brain, data: BrainData, path: NotePath): void {
   const context = canvas.getContext('2d');
@@ -36,11 +58,9 @@ function draw(canvas: HTMLCanvasElement, brain: Brain, data: BrainData, path: No
   const { yaw, pitch } = facing(here.face);
   view.yaw = yaw + (yaw < 0 ? -0.35 : 0.35);
   view.pitch = pitch * 0.5 + 0.08;
-  view.zoom = 1.3;
-  view.update();
-  drawDots(context, view, brain.dots, { colors, regions }, EVERY);
-
   const others = data.edges.flatMap(([a, b]) => (a === path ? [b] : b === path ? [a] : [])).flatMap((id) => places.get(id) ?? []);
+  fit(view, brain.dots, others.map((other) => [here.at, other.at]));
+  drawDots(context, view, brain.dots, { colors, regions }, EVERY);
   context.lineWidth = 1;
   for (const other of others) drawLink(context, view, here.at, other.at, colors.accent, 0.7);
   for (const { at, node } of others) drawMark(context, view, at, 4, colors.areas[node.hue ?? 8]!, colors.paper, Math.max(0.25, view.clarity(...at)));
