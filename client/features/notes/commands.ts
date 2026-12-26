@@ -4,6 +4,7 @@ import type { NotePath } from '../../../shared/types.ts';
 import { dirname, titleOf, titleProblem } from '../../../shared/paths.ts';
 import { useCommandsHere, type Command } from '../../app/commands.ts';
 import { APPLE } from '../../lib/keys.ts';
+import { ON_PHONE } from '../../lib/phone.ts';
 import { createNote } from '../../store/actions.ts';
 import { closeTab, openNote, useTabs } from '../../store/tabs.ts';
 import { askText, toast } from '../../store/ui.ts';
@@ -70,8 +71,8 @@ export function useNoteCommands(session: Session, path: NotePath, onRename: () =
     const several = (): boolean => useTabs.getState().tabs.length > 1;
     return [
       { id: 'read', title: 'Switch between reading and editing', group: 'Note', icon: BookOpen, keys: 'mod+e', words: 'preview view mode', when: ready, run: () => session.setReading(!info().reading) },
-      { id: 'rename', title: 'Rename this note', group: 'Note', icon: PencilLine, keys: 'f2', words: 'title name', when: ready, run: onRename },
-      { id: 'move', title: 'Move this note', group: 'Note', icon: FolderInput, keys: 'mod+shift+m', words: 'folder area file', when: ready, run: () => askMove(path) },
+      { id: 'rename', title: 'Rename this note', group: 'Note', icon: PencilLine, keys: 'f2', words: 'title name', when: () => ready() && !ON_PHONE, run: onRename },
+      { id: 'move', title: 'Move this note', group: 'Note', icon: FolderInput, keys: 'mod+shift+m', words: 'folder area file', when: () => ready() && !ON_PHONE, run: () => askMove(path) },
       { id: 'duplicate', title: 'Duplicate this note', group: 'Note', icon: Copy, words: 'copy', when: ready, run: () => duplicate(path, session.text) },
       { id: 'property', title: 'Add a property', group: 'Note', icon: Tag, words: 'front matter field tag alias', when: editing, run: onProperty },
       { id: 'extract', title: 'Move the selection into a new note', group: 'Note', icon: SquareArrowOutUpRight, words: 'extract split refactor', when: editing, run: () => extract(session) },

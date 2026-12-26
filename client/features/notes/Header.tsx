@@ -3,6 +3,7 @@ import type { NoteMeta, NotePath } from '../../../shared/types.ts';
 import { dirname, inFolder, join, stripMd, titleOf } from '../../../shared/paths.ts';
 import { splitFrontMatter } from '../../../shared/parse.ts';
 import { commandKeys } from '../../app/commands.ts';
+import { ON_PHONE } from '../../lib/phone.ts';
 import { createNote, showInBrain, trashNote } from '../../store/actions.ts';
 import { openNote } from '../../store/tabs.ts';
 import { openRun, toast } from '../../store/ui.ts';
@@ -34,7 +35,7 @@ export function Header({ session, path, panelOpen, onPanel, onRename, onProperty
       <div className={css.actions}>
         {ready && (
           <>
-            {skill ? (
+            {ON_PHONE ? null : skill ? (
               <Button variant="primary" size="small" icon={Play} onClick={() => openRun({ skillId: skill, notePath: path, instruction: splitFrontMatter(session.text).body.trim() })}>
                 Run this playbook
               </Button>
@@ -132,16 +133,16 @@ export async function makeTemplate(path: NotePath, content: string): Promise<voi
 function noteMenu(note: NoteMeta, session: Session, onRename: () => void, onProperty: () => void): MenuEntry[] {
   const { path } = note;
   return [
-    { label: 'Rename', keys: commandKeys('rename'), run: onRename },
+    !ON_PHONE && { label: 'Rename', keys: commandKeys('rename'), run: onRename },
     { label: 'Add a property', run: onProperty },
-    { label: 'Move to…', keys: commandKeys('move'), run: () => askMove(path) },
+    !ON_PHONE && { label: 'Move to…', keys: commandKeys('move'), run: () => askMove(path) },
     { label: 'Duplicate', run: () => duplicate(path, session.text) },
     { label: 'Make a template', run: () => makeTemplate(path, session.text) },
     '-',
     { label: 'Show in the brain', run: () => showInBrain(path) },
     { label: 'Copy link', run: () => copyLink(path) },
-    '-',
-    { label: 'Move to the trash', danger: true, run: () => trashNote(path) },
+    !ON_PHONE && '-',
+    !ON_PHONE && { label: 'Move to the trash', danger: true, run: () => trashNote(path) },
   ];
 }
 
