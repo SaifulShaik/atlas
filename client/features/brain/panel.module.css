@@ -1,0 +1,136 @@
+.panel {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 0 auto;
+  width: 20rem;
+  padding: var(--s3) var(--s4) var(--s6);
+  overflow-y: auto;
+  border-left: 1px solid var(--line);
+  background: var(--bg);
+  animation: come var(--normal) var(--ease);
+}
+
+@keyframes come {
+  from {
+    opacity: 0;
+    translate: 1rem 0;
+  }
+}
+
+.panel > header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+}
+
+.panel h2 {
+  flex: 1;
+  min-width: 0;
+  padding-top: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.panel > header > button {
+  margin-right: calc(-1 * var(--s2));
+}
+
+.panel > header h2 {
+  font-size: var(--fs-lg);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+  margin-top: var(--s1);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.facts > span:last-child:not(:first-child) {
+  color: var(--text-3);
+}
+
+.excerpt {
+  margin-top: var(--s3);
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s3);
+  margin-top: var(--s2);
+  font-size: var(--fs-sm);
+}
+
+.tags a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  color: var(--text-3);
+  text-decoration: none;
+}
+
+.tags a:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.main {
+  width: 100%;
+  margin-top: var(--s4);
+  justify-content: center;
+}
+
+.section {
+  margin-top: var(--s5);
+}
+
+.section :global(ul) {
+  margin-inline: calc(-1 * var(--s2));
+}
+
+.tasks li {
+  display: flex;
+  gap: var(--s2);
+  align-items: flex-start;
+  padding: 0.3rem var(--s2);
+  overflow-wrap: anywhere;
+}
+
+.tasks input {
+  flex: none;
+  margin-top: 0.1rem;
+}
+
+.due,
+.quiet {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.more {
+  margin-top: var(--s2);
+}
+
+@container brain (width < 640px) {
+  .panel {
+    inset: 50% 0 0;
+    width: auto;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+    background: var(--panel);
+    animation-name: rise;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 2rem;
+  }
+}

@@ -1,9 +1,116 @@
-import { Empty, Page } from '../../ui/index.ts';
+import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import type { AreaId, BrainRegion } from '../../../shared/types.ts';
+import { go, useRoute } from '../../app/router.ts';
+import { cx } from '../../lib/cx.ts';
+import { openNote } from '../../store/tabs.ts';
+import { openCapture } from '../../store/ui.ts';
+import { useAreas, useSettings } from '../../store/vault.ts';
+import { Button } from '../../ui/index.ts';
+import { Areas } from './Areas.tsx';
+import css from './brain.module.css';
+import { useBrainData } from './data.ts';
+import { HoverCard, type Hover } from './HoverCard.tsx';
+import { AreaPanel, NotePanel, SkillPanel } from './Panel.tsx';
+import { Search, useNoteSearch } from './Search.tsx';
+import { isSkill, skillId, useSkillNodes } from './skills.ts';
+import { useSize } from './useSize.ts';
+import { ViewMenu } from './ViewMenu.tsx';
+
+const BrainCanvas = lazy(() => import('./BrainCanvas.tsx'));
+
+/** Below this width of the view the panel becomes a sheet at the bottom. The style sheets use the same number. */
+const NARROW = 640;
+const PANEL = 320;
+
+const plural = (count: number, one: string, many = `${one}s`): string => `${count.toLocaleString('en-GB')} ${count === 1 ? one : many}`;
 
 export default function BrainView() {
+  const notes = useBrainData();
+  const skills = useSkillNodes();
+  const areas = useAreas();
+  const { brain } = useSettings();
+  const route = useRoute((state) => state.route);
+  const [hover, setHover] = useState<Hover | null>(null);
+  const [near, setNear] = useState<BrainRegion | null>(null);
+  const [kept, setKept] = useState<AreaId | null>(null);
+  const [resetKey, setResetKey] = useState(0);
+  const [query, setQuery] = useState('');
+  const hits = useNoteSearch(useDeferredValue(query), notes.nodes);
+  const view = useRef<HTMLDivElement>(null);
+  const { width, height } = useSize(view);
+
+  const data = useMemo(() => (skills.length ? { nodes: [...notes.nodes, ...skills], edges: notes.edges } : notes), [notes, skills]);
+  const hues = useMemo(() => Object.fromEntries(areas.map((area) => [area.region, area.hue])), [areas]);
+  const matches = useMemo(() => hits && new Set(hits.map(({ item }) => item.id)), [hits]);
+
+  const wanted = route.view === 'brain' ? route.note : undefined;
+  const chosen = wanted && data.nodes.some((node) => node.id === wanted) ? wanted : null;
+  const area = areas.find(({ id }) => id === kept);
+
+  /** The first choice and the last step back are places to return to. Hops between notes are not. */
+  const choose = (id: string | null): void => {
+    if (id !== chosen) go({ view: 'brain', note: id ?? undefined }, { replace: !!id && !!chosen });
+  };
+  const close = (): void => {
+    if (query) setQuery('');
+    else if (chosen) choose(null);
+    else setKept(null);
+  };
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog[open]')) return;
+      close();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  });
+
+  const narrow = width > 0 && width < NARROW;
+  const open = !!chosen || !!area;
+  const inset = narrow ? { top: 56, bottom: open ? height * 0.5 : 64 } : { right: open ? PANEL : 0 };
+  const label = `Brain with ${plural(notes.nodes.length, 'note')} in ${plural(areas.length, 'area')} and ${plural(notes.edges.length, 'link')}. The arrow keys turn it, plus and minus zoom.`;
+
   return (
-    <Page title="Brain">
-      <Empty title="Nothing here yet" />
-    </Page>
+    <div ref={view} className={cx(css.view, open && (narrow ? css.sheet : css.open))}>
+      <h1 className="sr-only">Brain</h1>
+      <Suspense fallback={null}>
+        <BrainCanvas
+          className={css.canvas}
+          data={data}
+          label={label}
+          focus={chosen}
+          highlight={near ?? (chosen ? null : (area?.region ?? null))}
+          hues={hues}
+          matches={matches}
+          labels={brain.labels}
+          spin={brain.spin}
+          inset={inset}
+          resetKey={resetKey}
+          onHover={(node, at) => setHover(node && at && { node, at })}
+          onSelect={(node) => (node ? choose(node.id) : close())}
+          onOpen={(node) => !isSkill(node.id) && openNote(node.id)}
+        />
+      </Suspense>
+      <Search query={query} setQuery={setQuery} hits={hits} onPick={choose} />
+      {hover && hover.node.id !== chosen && <HoverCard hover={hover} width={width} height={height} />}
+      {notes.nodes.length === 0 && (
+        <div className={css.first}>
+          <p>Every note you write becomes a point on this brain.</p>
+          <Button variant="primary" onClick={() => openCapture()}>
+            Capture the first thought
+          </Button>
+        </div>
+      )}
+      <Areas kept={kept} onKeep={(id) => (setKept(id), id && chosen && choose(null))} onNear={setNear} />
+      <ViewMenu onReset={() => setResetKey((key) => key + 1)} />
+      {chosen && isSkill(chosen) ? (
+        <SkillPanel key="skill" id={skillId(chosen)} onClose={() => choose(null)} />
+      ) : chosen ? (
+        <NotePanel key="note" path={chosen} onPick={choose} onClose={() => choose(null)} />
+      ) : (
+        area && <AreaPanel key="area" area={area} onPick={choose} onClose={() => setKept(null)} />
+      )}
+    </div>
   );
 }

@@ -1,0 +1,164 @@
+.view {
+  /* Width of the panel while it is open. The canvas uses the same number. */
+  --open: 0rem;
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  container: brain / inline-size;
+}
+
+.open {
+  --open: 20rem;
+}
+
+.canvas {
+  height: 100%;
+}
+
+/* ---------- Note under the pointer ---------- */
+
+.card {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  gap: var(--s1);
+  padding: 0.625rem var(--s3);
+  border-radius: var(--r-md);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  pointer-events: none;
+  animation: appear var(--fast) var(--ease);
+}
+
+.card strong {
+  font-weight: 600;
+}
+
+.card p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.facts {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+
+.facts > :not(:first-child) {
+  margin-left: var(--s1);
+  color: var(--text-3);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Nothing here yet ---------- */
+
+.first {
+  position: absolute;
+  z-index: 1;
+  bottom: var(--s6);
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: var(--s3);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--s4));
+  color: var(--text-2);
+  text-align: center;
+  translate: -50% 0;
+}
+
+/* ---------- Areas ---------- */
+
+.areas {
+  position: absolute;
+  z-index: 1;
+  bottom: var(--s3);
+  left: var(--s3);
+  display: grid;
+}
+
+.areas button {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 1.75rem;
+  padding: 0 0.625rem;
+  border-radius: var(--r-md);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  transition: background-color var(--fast), color var(--fast);
+}
+
+.areas button > :nth-child(2) {
+  max-width: 11rem;
+}
+
+.areas button > :last-child {
+  margin-left: auto;
+  padding-left: var(--s2);
+  color: var(--text-3);
+}
+
+.areas button:hover,
+.areas .kept {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.areas .kept {
+  font-weight: 500;
+}
+
+/* ---------- Options ---------- */
+
+.menu {
+  position: absolute;
+  z-index: 1;
+  right: calc(var(--open) + var(--s3));
+  bottom: var(--s3);
+  transition: right var(--normal) var(--ease);
+}
+
+/* The same width as NARROW in index.tsx. */
+@container brain (width < 640px) {
+  .areas {
+    right: 3.5rem;
+    left: 0;
+    display: flex;
+    overflow-x: auto;
+    padding: 0 var(--s2);
+    scrollbar-width: none;
+  }
+
+  .areas button {
+    min-height: 2.5rem;
+    white-space: nowrap;
+  }
+
+  .menu {
+    right: var(--s2);
+  }
+
+  .sheet .areas,
+  .sheet .menu {
+    display: none;
+  }
+
+  .first {
+    bottom: 5rem;
+  }
+}

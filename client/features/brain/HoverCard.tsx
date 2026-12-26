@@ -1,0 +1,39 @@
+import { useNote, useArea, useGraph } from '../../store/vault.ts';
+import { AreaDot, TimeAgo } from '../../ui/index.ts';
+import css from './brain.module.css';
+import { isSkill } from './skills.ts';
+import type { BrainNode } from './types.ts';
+
+export interface Hover {
+  node: BrainNode;
+  at: { x: number; y: number };
+}
+
+const WIDTH = 256;
+const HEIGHT = 132;
+const AWAY = 16;
+
+/** What the note under the pointer is about. Only a picture for the eye: the same facts are in the panel. */
+export function HoverCard({ hover: { node, at }, width, height }: { hover: Hover; width: number; height: number }) {
+  const note = useNote(node.id);
+  const area = useArea(node.area);
+  const links = useGraph().degree(node.id);
+  const left = at.x + AWAY + WIDTH < width ? at.x + AWAY : Math.max(8, at.x - AWAY - WIDTH);
+  const top = Math.min(Math.max(8, at.y - 20), Math.max(8, height - HEIGHT));
+  return (
+    <div className={css.card} style={{ left, top, width: WIDTH }} aria-hidden>
+      <strong className="truncate">{node.title}</strong>
+      {isSkill(node.id) ? (
+        <span className={css.facts}>Skill</span>
+      ) : (
+        <span className={css.facts}>
+          <AreaDot id={node.area} />
+          {area?.name ?? 'Not sorted yet'}
+          <span>{links === 1 ? '1 link' : `${links} links`}</span>
+          {note && <TimeAgo time={note.modified} />}
+        </span>
+      )}
+      {note?.excerpt && <p>{note.excerpt}</p>}
+    </div>
+  );
+}
