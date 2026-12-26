@@ -133,6 +133,9 @@ export interface VaultInfo {
   /** True the first time this vault is opened. */
   firstRun: boolean;
   demo: boolean;
+  /** Id of the open workspace. Every request says which one it was made for. */
+  workspace: string;
+  kind: WorkspaceKind;
 }
 
 export interface Bootstrap {

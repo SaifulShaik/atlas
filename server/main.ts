@@ -21,6 +21,7 @@ import { SkillLibrary } from './skills.ts';
 import { sendStatic } from './static.ts';
 import { Vault } from './vault.ts';
 import { watchVault } from './watch.ts';
+import { idOf } from './workspaces/list.ts';
 
 export { PROJECT };
 
@@ -54,6 +55,8 @@ export async function start(options: StartOptions): Promise<Running> {
     version: (JSON.parse(packageFile) as { version: string }).version,
     firstRun: false,
     demo,
+    workspace: demo ? 'demo' : idOf(vault.root),
+    kind: 'business',
   };
   const core: Core = { info, vault, settings, notebook, events };
   await notebook.rescan();

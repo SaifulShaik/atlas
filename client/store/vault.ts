@@ -20,7 +20,7 @@ export const useVault = create<VaultState>()(() => ({
   status: 'loading',
   error: null,
   online: true,
-  info: { name: '', path: '', version: '', firstRun: false, demo: false },
+  info: { name: '', path: '', version: '', firstRun: false, demo: false, workspace: '', kind: 'business' },
   settings: {
     version: 1,
     name: '',
