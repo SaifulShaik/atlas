@@ -1,6 +1,6 @@
 import type { BrainDots } from './dots.ts';
 import { alongLink } from './links.ts';
-import type { MakePainter, Picture, Rgb } from './picture.ts';
+import { FORMS, type MakePainter, type Picture, type Rgb } from './picture.ts';
 import type { Point } from './shape.ts';
 import { dotRadius, markSize, type View } from './view.ts';
 
@@ -64,14 +64,29 @@ export function drawLink(context: CanvasRenderingContext2D, view: View, from: Po
 const pointAt = (list: Float32Array, i: number): Point => [list[i * 3]!, list[i * 3 + 1]!, list[i * 3 + 2]!];
 
 /** Draws one note as a square with a thin edge in the colour of the page. */
-export function drawMark(context: CanvasRenderingContext2D, view: View, at: Point, size: number, color: Rgb, paper: Rgb, alpha = 1): void {
+export function drawMark(context: CanvasRenderingContext2D, view: View, at: Point, size: number, color: Rgb, paper: Rgb, alpha = 1, form = FORMS.note): void {
   view.project(...at);
   const { x, y } = view.at;
   context.globalAlpha = alpha;
+  if (form === FORMS.defect) {
+    const reach = size * Math.SQRT1_2;
+    for (const [fill, r] of [[paper, reach + 1.5], [color, reach]] as const) {
+      context.fillStyle = css(fill);
+      context.fill(new Path2D(`M${x} ${y - r}L${x + r} ${y}L${x} ${y + r}L${x - r} ${y}Z`));
+    }
+    context.globalAlpha = 1;
+    return;
+  }
   context.fillStyle = css(paper);
   context.fillRect(x - size / 2 - 1, y - size / 2 - 1, size + 2, size + 2);
   context.fillStyle = css(color);
   context.fillRect(x - size / 2, y - size / 2, size, size);
+  if (form !== FORMS.note) {
+    context.fillStyle = css(paper);
+    context.fillRect(x - size / 2 + 1.5, y - size / 2 + 1.5, size - 3, size - 3);
+    context.fillStyle = css(color);
+    if (form === FORMS.soon) context.fillRect(x - size / 2 + 3, y - size / 2 + 3, size - 6, size - 6);
+  }
   context.globalAlpha = 1;
 }
 
@@ -102,7 +117,7 @@ export const makeFlat: MakePainter = (canvas, dots) => {
       for (let i = 0; i < notes.count; i++) {
         const at = pointAt(notes.at, i);
         const alpha = Math.min(1, notes.level[i]!) * Math.max(notes.level[i]! - 1, view.clarity(...at));
-        if (alpha > 0.05 && i !== chosen) drawMark(context, view, at, notes.size[i]! * share, i === hovered ? colors.ink : colors.areas[notes.hue[i]!]!, colors.paper, alpha);
+        if (alpha > 0.05 && i !== chosen) drawMark(context, view, at, notes.size[i]! * share, i === hovered ? colors.ink : notes.form[i] === FORMS.defect ? colors.defect : colors.areas[notes.hue[i]!]!, colors.paper, alpha, notes.form[i]);
       }
       if (chosen >= 0) drawMark(context, view, pointAt(notes.at, chosen), 9, colors.accent, colors.paper);
     },
