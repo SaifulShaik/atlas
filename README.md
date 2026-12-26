@@ -37,6 +37,8 @@ For your own notes, run `npm start`. They live in `~/Atlas`. After that, `npm st
 
 **Ask Atlas.** Plan a week or a month of marketing from your ideas, let the open questions in your notes and playbooks be answered from the other notes, or just ask. Every answer names the notes it comes from, and every plan has days that show up in your tasks. It runs through your own Claude Code.
 
+**Learn from Notion and Google Drive.** If you switch it on, Claude sums up your pages there, or those of one Drive folder, as notes with a link to the original. It only reads, and you look at the summaries before they are saved.
+
 **Works with your Claude skills.** Atlas finds the skills you have in [Claude Code](https://claude.com/claude-code) and sorts them into your areas. A skill reads your notes and writes a draft. Nothing is saved until you approve it. Atlas comes without skills. The guide [says where to find some](docs/guide.md#skills-and-playbooks).
 
 **Keeps business and private life apart.** Each has a workspace with its own folder, and only one is open at a time. [How that works](docs/guide.md#business-and-private-life).
