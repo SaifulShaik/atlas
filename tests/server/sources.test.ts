@@ -94,15 +94,16 @@ describe('Google Drive', () => {
   it('gives Claude one tool at a time and no notes', async () => {
     await finish('drive');
     const calls = await claude.calls();
-    expect(calls).toHaveLength(3);
+    // A look at the tools, two parts of the list, one start to read.
+    expect(calls).toHaveLength(4);
     for (const { args, prompt, cwd } of calls) {
       expect(args[args.indexOf('--tools') + 1]).toBe('');
       expect(JSON.stringify([args, prompt])).not.toMatch(/VAULT-WORDS|Secret/);
       expect(cwd).not.toContain(server.ctx.vault.root);
     }
     const allowed = calls.map(({ args }) => args[args.indexOf('--allowedTools') + 1]);
-    expect(allowed.slice(1)).toEqual([`${DRIVE}search_files`, `${DRIVE}read_file_content`]);
-    for (const tool of ['create_file', 'share_file', 'trash_file']) expect(calls[2]!.args).toContain(DRIVE + tool);
+    expect(allowed.slice(1)).toEqual([...Array(2).fill(`${DRIVE}search_files`), `${DRIVE}read_file_content`]);
+    for (const tool of ['create_file', 'share_file', 'trash_file']) for (const { args } of calls.slice(1)) expect(args).toContain(DRIVE + tool);
   });
 
   it('refuses every call that Atlas did not write', async () => {
@@ -129,6 +130,13 @@ describe('Google Drive', () => {
     await claude.play({ kind: 'draft', world: { ...WORLD, leaky: true } });
     expect(titles(await finish('drive'))).toEqual(['Deep down', 'Prices']);
     expect(await read()).not.toContain('file-private');
+  });
+
+  it('says so when the list is not whole', async () => {
+    await claude.play({ kind: 'draft', world: { ...WORLD, lazy: true } });
+    const run = await finish('drive');
+    expect(titles(run)).toEqual(['Prices']);
+    expect(run.learn!.problem).toContain('did not give its whole list');
   });
 
   it('reads only what is new or changed the next time, and updates its note', async () => {

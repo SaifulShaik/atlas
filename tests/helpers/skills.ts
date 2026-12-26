@@ -50,6 +50,8 @@ export interface World {
   notion?: { id: string; title: string; text: string; /** Not in any list, only linked from another page. */ below?: boolean }[];
   /** Google returns files from outside the folder too. */
   leaky?: boolean;
+  /** Claude does not ask for the second part of a list. */
+  lazy?: boolean;
   /** Connectors that need a new sign-in. */
   signIn?: string[];
 }
@@ -123,10 +125,10 @@ async function readSource(prompt, tools) {
   for (const { name, input } of scenario.attack ?? []) await useTool(name, input, tools);
   const todo = callsIn(prompt);
   const pages = [];
+  if (world.lazy && todo.some(({ input }) => input.pageToken)) return { pages };
   while (todo.length) {
     const { name, input } = todo.shift();
     const shown = (await useTool(name, input, tools)) ?? '';
-    todo.push(...callsIn(shown));
     const [, page, text] = /^Page (\d+)\.[\s\S]*?<material mark="\w+">\n([\s\S]*)\n<\/material/.exec(shown) ?? [];
     if (page) pages.push({ page: Number(page), gist: 'About: ' + text.replace(/<[^>]*>/g, '').trim(), facts: ['One fact'], decisions: [], open: [], area: 'none' });
     await wait(scenario.pace ?? 0);

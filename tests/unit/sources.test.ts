@@ -21,7 +21,7 @@ describe('the gate', () => {
   const after = (tool_name: string, tool_input: unknown, tool_use_id = 'a') => send({ hook_event_name: 'PostToolUse', tool_name, tool_input, tool_use_id, tool_response: 'RAW' });
 
   it('lets exactly the planned call through, once', async () => {
-    gate = await Gate.open([CALL], () => ({ show: 'SHOWN' }));
+    gate = await Gate.open([CALL], () => 'SHOWN');
     for (const [tool, input] of [
       ['mcp__a__write', CALL.input],
       ['mcp__a__read', { id: 'two', deep: { b: 1, a: 2 } }],
@@ -31,14 +31,14 @@ describe('the gate', () => {
       ['Bash', { command: 'ls' }],
     ] as const) expect((await before(tool, input)).body.permissionDecision).toBe('deny');
     expect((await before('mcp__a__read', { deep: { a: 2, b: 1 }, id: 'one' })).body.permissionDecision).toBe('allow');
-    expect(gate.done).toBe(false);
+    expect(gate.left).toEqual([CALL]);
     expect((await after('mcp__a__read', CALL.input)).body.updatedToolOutput).toBe('SHOWN');
-    expect(gate.done).toBe(true);
+    expect(gate.left).toEqual([]);
     expect((await before('mcp__a__read', CALL.input, 'b')).body.permissionDecision).toBe('deny');
   });
 
   it('answers only under its secret address, and always blocks when it cannot answer', async () => {
-    gate = await Gate.open([CALL], () => ({ show: '' }));
+    gate = await Gate.open([CALL], () => '');
     const url = urlOf(gate);
     expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/[0-9a-f]{48}$/);
     expect((await send({ hook_event_name: 'PreToolUse' }, url.slice(0, -1))).status).toBe(404);
@@ -47,7 +47,7 @@ describe('the gate', () => {
   });
 
   it('ends everything when something ran that it never allowed, or after many wrong calls', async () => {
-    const look = vi.fn(() => ({ show: 'SHOWN' }));
+    const look = vi.fn(() => 'SHOWN');
     gate = await Gate.open([CALL], look);
     gate.onBroken = vi.fn();
     expect((await after('mcp__a__write', { text: 'x' })).body.updatedToolOutput).toBe('');

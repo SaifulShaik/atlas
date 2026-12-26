@@ -9,8 +9,8 @@ export interface Call {
   input: Record<string, unknown>;
 }
 
-/** Looks at what a connector answered. Returns what Claude gets to see of it, and calls it may make next. */
-export type OnResult = (call: Call, output: unknown) => { show: string; next?: Call[] };
+/** Looks at what a connector answered. Returns what Claude gets to see of it. */
+export type OnResult = (call: Call, output: unknown) => string;
 
 const EVENTS = ['PreToolUse', 'PostToolUse', 'PostToolUseFailure'];
 const MAX_BODY = 32 * 1024 * 1024;
@@ -86,9 +86,9 @@ export class Gate {
     return gate;
   }
 
-  /** Whether every planned call was made and answered. */
-  get done(): boolean {
-    return this.#plan.every(({ done }) => done);
+  /** Calls nobody has made yet, or that failed. */
+  get left(): Call[] {
+    return this.#plan.filter(({ done }) => !done).map(({ call }) => call);
   }
 
   /** Settings for Claude Code that send every tool call through here. */
@@ -145,8 +145,6 @@ export class Gate {
       return '';
     }
     planned.done = true;
-    const { show, next = [] } = this.#onResult(planned.call, event.tool_response);
-    this.#plan.push(...next.map((call) => ({ call, tries: 0, done: false })));
-    return show;
+    return this.#onResult(planned.call, event.tool_response);
   }
 }
