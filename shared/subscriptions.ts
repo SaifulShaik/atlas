@@ -140,3 +140,53 @@ export function totalsOf(subs: Subscription[]): { totals: Total[]; left: Subscri
 export function priceText({ price, currency, every }: Subscription): string | null {
   return price === null ? null : `${money(price, currency)}${every ? ` a ${every}` : ''}`;
 }
+
+export interface Reminder {
+  /** Stays the same for the same payment, so a phone can tell which ones it knows. */
+  id: string;
+  kind: 'payment' | 'trial' | 'cancel';
+  path: NotePath;
+  /** "Phone cards", as the note is called. */
+  name: string;
+  /** Says it all in one line: "Phone cards: last day to cancel". */
+  title: string;
+  date: string;
+  /** The first day to say it. It can be before today when the date is close. */
+  remindOn: string;
+  /** "£116", or null when no price is known. */
+  amount: string | null;
+}
+
+const SAYS: Record<Reminder['kind'], string> = { payment: 'payment', trial: 'trial ends', cancel: 'last day to cancel' };
+
+/** Used while the settings say nothing else. */
+export const REMIND_DAYS = 3;
+
+/**
+ * Everything to be reminded of between today and `days` later, the soonest first. A reminder belongs to the list
+ * from its first day on: with 3 days of warning, a payment in 10 days is in the list for the next 7.
+ */
+export function upcomingReminders(subs: Subscription[], { today, days, remindDays }: { today: string; days: number; remindDays: number }): Reminder[] {
+  const end = addDays(today, days);
+  const list: Reminder[] = [];
+  for (const sub of subs) {
+    const first = nextPayment(sub, today);
+    if (first === null) continue;
+    const { path, title, every, payDay, status, price, currency } = sub;
+    const lead = sub.remindDays ?? remindDays;
+    const add = (kind: Reminder['kind'], date: string): boolean => {
+      const remindOn = addDays(date, -lead);
+      if (date < today || remindOn > end) return false;
+      list.push({ id: `${kind}:${path}:${date}`, kind, path, name: title, title: `${title}: ${SAYS[kind]}`, date, remindOn, amount: price === null ? null : money(price, currency) });
+      return true;
+    };
+    const cancel = lastCancelDay(sub, today);
+    if (cancel) add('cancel', cancel);
+    if (status === 'trial') add('trial', first);
+    else if (add('payment', first) && every) for (let step = 1; add('payment', afterCycles(first, every, step, payDay)); step++);
+  }
+  return list.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
+}
+
+/** What to show today: everything whose first day of warning has come. */
+export const dueSoon = (subs: Subscription[], today: string, remindDays: number): Reminder[] => upcomingReminders(subs, { today, days: 0, remindDays });
