@@ -98,6 +98,18 @@ It also shows loose ends: notes that nothing links to, links that lead nowhere, 
 
 From Friday to Sunday, **Today** offers a weekly review. It shows what still waits and ends in a note with three things for next week.
 
+## Ask Atlas
+
+**Ask Atlas** in the sidebar lets Claude work with your notes, without any skill. It needs [Claude Code](https://claude.com/claude-code) on your computer, signed in with your own account. Everything it makes waits under **Waiting for you** until you say yes.
+
+- **Ask a question.** The answer links to the notes it comes from and lists what your notes do not say.
+- **Plan a week** or **Plan a month** of marketing. Say which day it starts and how many hours a week you have. You get a goal, ideas for the four stages (get noticed, get interest, get a yes, keep them), a schedule, numbers to watch and a list of what only you can answer. When you save the plan, its tasks have days, so they show up in **Today** and in the reminders on your phone. The next plan offers to take along what you did not get to.
+- **Fill in notes.** Lists every note with a question nobody has answered and every playbook. Choose some, or all of an area, and each becomes a draft of its own. An answer has to name the note it comes from, otherwise the question stays open. Your own words are never changed. A playbook stays as it is and is worked through in a new note.
+
+Under **What Claude reads** you choose all notes, one area or single notes. Claude gets the text of those and nothing else. Only when you choose all notes and they are too long to send together, it searches in the workspace by itself. In the brain, choose an area and press **Plan marketing from these ideas** to plan from that area.
+
+Atlas uses the small Claude model unless you choose the large one. Both count towards the limits of your Claude plan. Marketing plans are only in business workspaces.
+
 ## Skills and playbooks
 
 If you use Claude Code, Atlas finds the skills you have installed and sorts them into your areas. Sorted wrongly? Open the skill and choose another area. **Use this skill** asks what it should do and with which note, and the draft lands under **Waiting for you**.
@@ -120,9 +132,9 @@ What it cannot do:
 
 - change, move or delete a note. Every draft sits under **Waiting for you** until you say yes.
 - use the internet, run programs or send anything. Scripts that come with a skill are never run.
-- go on for ever. Two skills work at a time, each for ten minutes at most, and Claude Code ends each one at about $2. Start Atlas with `ATLAS_RUN_BUDGET=0.50` for a lower limit.
+- go on for ever. Two things are worked on at a time, each for ten minutes at most, and Claude Code ends each one at about $2. Start Atlas with `ATLAS_RUN_BUDGET=0.50` for a lower limit.
 
-Read a draft the way you would read one from a clever stranger. It can be wrong and sound sure, above all with numbers. The notes Claude reads for it are sent to Anthropic, under the terms of your own account. As long as no skill runs and nothing is switched on under Settings, Phone, your notes stay on your computer.
+Read a draft the way you would read one from a clever stranger. It can be wrong and sound sure, above all with numbers. The notes Claude reads for it are sent to Anthropic, under the terms of your own account. As long as you start nothing with Claude and nothing is switched on under Settings, Phone, your notes stay on your computer.
 
 No skills yet? There is a large free collection under the MIT licence at [github.com/alirezarezvani/claude-skills](https://github.com/alirezarezvani/claude-skills). In Claude Code, add it with `/plugin marketplace add alirezarezvani/claude-skills` and install what you want, or copy single skill folders into `~/.claude/skills`. Claude follows what a skill says, so read one before you install it.
 
