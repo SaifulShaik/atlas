@@ -11,6 +11,7 @@ import { SkillSettings } from './Skills.tsx';
 import { WorkspaceSettings } from './Workspace.tsx';
 
 const PhoneSettings = lazy(() => import('./Phone.tsx'));
+const SourceSettings = lazy(() => import('./Sources.tsx'));
 const PluginSettings = lazy(() => import('../plugins/PluginSettings.tsx'));
 
 const SECTIONS = [
@@ -21,6 +22,7 @@ const SECTIONS = [
   { id: 'reminders', name: 'Reminders', View: ReminderSettings },
   { id: 'phone', name: 'Phone', View: PhoneSettings },
   { id: 'skills', name: 'Skills', View: SkillSettings },
+  { id: 'sources', name: 'Sources', View: SourceSettings },
   { id: 'plugins', name: 'Plugins', View: PluginSettings },
   { id: 'keys', name: 'Keys', View: KeySettings },
   { id: 'about', name: 'About', View: AboutSettings },
