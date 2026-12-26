@@ -97,7 +97,7 @@ const end = (fields) => say({ type: 'result', subtype: 'success', is_error: fals
 export async function fakeClaude(skills = SKILLS): Promise<FakeClaude> {
   const root = await fs.mkdtemp(nodePath.join(os.tmpdir(), 'atlas-claude-'));
   const dir = nodePath.join(root, 'home');
-  const command = nodePath.join(root, 'claude');
+  const command = nodePath.join(root, process.platform === 'win32' ? 'claude.cjs' : 'claude');
   await fs.mkdir(nodePath.join(root, 'calls'));
   await fs.writeFile(command, SCRIPT, { mode: 0o755 });
   const play = (scenario: Scenario): Promise<void> => fs.writeFile(nodePath.join(root, 'scenario.json'), JSON.stringify({ answer: DRAFT, ...scenario }));
@@ -127,7 +127,8 @@ export async function fakeClaude(skills = SKILLS): Promise<FakeClaude> {
         if (value === undefined) delete process.env[name];
         else process.env[name] = value;
       }
-      await fs.rm(root, { recursive: true, force: true });
+      // Windows lets go of a finished program's files a little later.
+      await fs.rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     },
   };
 }

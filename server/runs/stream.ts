@@ -37,9 +37,10 @@ function plainPattern(pattern: string): string {
 
 /** One use of a tool as a short sentence, or null when there is nothing to tell. */
 export function describeTool(name: string, input: Loose, vault: string, skill: string): string | null {
+  const home = nodePath.resolve(skill);
   const place = (path: string): { path: string; own: boolean } => {
     const full = nodePath.resolve(vault, path);
-    return full.startsWith(skill + nodePath.sep) ? { path: nodePath.relative(skill, full), own: false } : { path: nodePath.relative(vault, full), own: true };
+    return full.startsWith(home + nodePath.sep) ? { path: nodePath.relative(home, full), own: false } : { path: nodePath.relative(vault, full), own: true };
   };
   if (name === 'Read') {
     const { path, own } = place(text(input.file_path));

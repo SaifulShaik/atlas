@@ -1,4 +1,5 @@
 import * as fs from 'node:fs/promises';
+import nodePath from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Run, RunRequest } from '../../shared/types.ts';
 import { RunQueue } from '../../server/runs.ts';
@@ -73,7 +74,7 @@ describe('a run', () => {
     await until(id, 'waiting');
     const [call] = await claude.calls();
     const { args, env, prompt, cwd } = call!;
-    expect(cwd).toBe(await fs.realpath(server.dir));
+    expect(await fs.realpath(cwd)).toBe(await fs.realpath(server.dir));
     expect(args.slice(0, 4)).toEqual(['-p', '--restricted', '--strict-mcp-config', '--no-session-persistence']);
     expect(args[args.indexOf('--tools') + 1]).toBe('Glob,Grep,Read');
     expect(args[args.indexOf('--permission-prompts') + 1]).toBe('none');
@@ -245,7 +246,7 @@ describe('the queue', () => {
     await claude.play({ kind: 'child' });
     const { id } = await begin();
     let child = 0;
-    await eventually(async () => expect((child = Number(await fs.readFile(claude.command.replace(/claude$/, 'child'), 'utf8')))).toBeGreaterThan(0));
+    await eventually(async () => expect((child = Number(await fs.readFile(nodePath.join(nodePath.dirname(claude.command), 'child'), 'utf8')))).toBeGreaterThan(0));
     const [call] = await claude.calls();
     expect(alive(child)).toBe(true);
     await act(id, 'stop');

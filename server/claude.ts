@@ -16,17 +16,21 @@ export const TOO_OLD = 'This version of Claude Code is too old for Atlas. Open a
 /** Looks for the `claude` command. ATLAS_CLAUDE names another one, for example for tests. */
 export async function findClaude(): Promise<string | null> {
   const home = os.homedir();
-  const name = WINDOWS ? 'claude.exe' : 'claude';
+  // On Windows, npm only puts a .cmd file on the path, and that needs a shell. The program itself lies next to it.
+  const names = WINDOWS ? ['claude.exe', 'node_modules/@anthropic-ai/claude-code/bin/claude.exe'] : ['claude'];
   // Relative entries could lead into the vault, and a vault can come from somebody else.
   const path = (process.env.PATH ?? '').split(nodePath.delimiter).filter((dir) => nodePath.isAbsolute(dir));
   const usual = [`${home}/.local/bin`, `${home}/.claude/local`, '/opt/homebrew/bin', '/usr/local/bin', `${home}/.npm-global/bin`, `${home}/.bun/bin`, `${home}/.volta/bin`];
-  const files = process.env.ATLAS_CLAUDE ? [process.env.ATLAS_CLAUDE] : [...path, ...usual].map((dir) => nodePath.join(dir, name));
+  const files = process.env.ATLAS_CLAUDE ? [process.env.ATLAS_CLAUDE] : [...path, ...usual].flatMap((dir) => names.map((name) => nodePath.join(dir, name)));
   for (const file of files) {
     const works = await fs.access(file, constants.X_OK).then(() => fs.stat(file)).then((stat) => stat.isFile(), () => false);
     if (works) return file;
   }
   return null;
 }
+
+/** A script needs Node to run it. Windows cannot start one by itself. */
+const launch = (file: string, args: string[]): [string, string[]] => (/\.[cm]?js$/.test(file) ? [process.execPath, [file, ...args]] : [file, args]);
 
 /** Settings of a Claude Code session that say how to sign in or connect. All others would make it think it runs inside another session. */
 const SIGN_IN = /^CLAUDE_(?:CONFIG_DIR$|CODE_(?:OAUTH_TOKEN|API_KEY|USE_|SKIP_\w+_AUTH$|CLIENT_|CERT_STORE))/;
@@ -45,7 +49,7 @@ export function cleanEnv(from: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
 
 const ask = (file: string, args: string[]): Promise<string> =>
   new Promise((resolve) => {
-    execFile(file, args, { timeout: 8000, env: cleanEnv(process.env), cwd: os.tmpdir() }, (_error, output) => resolve(output));
+    execFile(...launch(file, args), { timeout: 8000, env: cleanEnv(process.env), cwd: os.tmpdir() }, (_error, output) => resolve(output));
   });
 
 async function look(): Promise<ClaudeStatus> {
@@ -119,7 +123,7 @@ const MAX_LINE = 20 * 1024 * 1024;
 /** Starts Claude Code with nothing but permission to read. Calls `onLine` with every line it prints. */
 export function startClaude(file: string, task: ClaudeTask, onLine: (line: string) => void): ClaudeProcess {
   // A group of its own lets us end the children too. Never through a shell.
-  const child = spawn(file, claudeArgs(task), { cwd: task.cwd, env: cleanEnv(process.env), stdio: 'pipe', detached: !WINDOWS, windowsHide: true });
+  const child = spawn(...launch(file, claudeArgs(task)), { cwd: task.cwd, env: cleanEnv(process.env), stdio: 'pipe', detached: !WINDOWS, windowsHide: true });
   const kill = (signal: NodeJS.Signals): void => {
     if (!child.pid) return;
     if (WINDOWS) execFile('taskkill', ['/pid', String(child.pid), '/t', '/f'], () => {});
