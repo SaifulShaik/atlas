@@ -75,11 +75,12 @@ export const openRun = (run: NonNullable<UiState['run']> = {}): void => useUi.se
 
 let nextToast = 1;
 
-/** Shows a short message at the bottom of the window. Messages with an action stay longer. */
-export function toast(message: string, options: { kind?: Toast['kind']; action?: Toast['action'] } = {}): void {
+/** Shows a short message at the bottom of the window. Messages with an action stay longer. Returns its id. */
+export function toast(message: string, options: { kind?: Toast['kind']; action?: Toast['action'] } = {}): number {
   const id = nextToast++;
   const { kind = 'info', action } = options;
   useUi.setState(({ toasts }) => ({ toasts: [...toasts.slice(-2), { id, message, kind, action }] }));
+  return id;
 }
 
 export const dismissToast = (id: number): void => useUi.setState(({ toasts }) => ({ toasts: toasts.filter((item) => item.id !== id) }));
