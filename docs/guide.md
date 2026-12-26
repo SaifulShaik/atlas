@@ -86,6 +86,18 @@ Read a draft the way you would read one from a clever stranger. It can be wrong 
 
 No skills yet? There is a large free collection under the MIT licence at [github.com/alirezarezvani/claude-skills](https://github.com/alirezarezvani/claude-skills). In Claude Code, add it with `/plugin marketplace add alirezarezvani/claude-skills` and install what you want, or copy single skill folders into `~/.claude/skills`. Claude follows what a skill says, so read one before you install it.
 
+## Business and private life
+
+Each gets a **workspace** of its own: its own folder, settings, tabs and drafts. Only one is open at a time. Search and skills never look into the others.
+
+The name at the top of the sidebar says where you are, with the word Business or Personal next to it. Choose it to switch or to **Add a workspace**. A personal one starts with areas such as Health, Money, Home and Travel, and about 30 notes without any business talk. You can also add a folder that already holds notes.
+
+Atlas saves what you typed before it switches, and asks when a skill is still working. Other open windows follow. The window for a quick thought always says which workspace it saves to.
+
+Rename workspaces under Settings, Workspace. **Take off the list** only removes the entry: the folder and every note in it stay where they are. Atlas refuses a folder that lies inside another workspace or around it, because then the two would share notes.
+
+Next time, Atlas opens the workspace you used last.
+
 ## Bringing your Obsidian vault
 
 Start Atlas with the folder:
@@ -93,6 +105,8 @@ Start Atlas with the folder:
 ```
 npm start -- ~/path/to/your/vault
 ```
+
+Or add it as a workspace, from the name at the top of the sidebar.
 
 Atlas makes areas out of your fullest folders. It adds a hidden folder called `.atlas` and leaves your notes as they are. You can keep both apps open. What you save in one shows up in the other a moment later.
 
@@ -109,6 +123,7 @@ With a little JavaScript you can [write your own](plugins.md) in about ten minut
 | What | Where |
 | --- | --- |
 | Your notes | `~/Atlas`, or the folder you chose |
+| The list of your workspaces, and which plugins are on | `~/.config/atlas`, or `%APPDATA%\atlas` on Windows |
 | Settings, drafts and deleted notes | `.atlas` inside that folder |
 | Skills | `~/.claude/skills`, your Claude Code plugins, and `.claude/skills` inside your notes folder |
 
