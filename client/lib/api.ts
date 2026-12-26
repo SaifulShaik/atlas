@@ -98,7 +98,8 @@ export const api = {
   createFolder: (path: string) => request<{ ok: true }>('POST', '/api/folders', { body: { path } }),
   /** Works only while the folder is empty. */
   removeFolder: (path: string) => request<{ ok: true }>('DELETE', `/api/folders/${encodePath(path)}`),
-  daily: (day: string) => request<NoteMeta>('POST', '/api/daily', { body: { day } }),
+  /** `made` says that the note was not there before. */
+  daily: (day: string) => request<NoteMeta & { made?: true }>('POST', '/api/daily', { body: { day } }),
   changeTask: (task: { path: NotePath; line: number; text: string }, change: TaskChange) =>
     request<NoteMeta>('POST', '/api/tasks', { body: { path: task.path, line: task.line, text: task.text, ...change } }),
   upload: (file: File) => request<{ path: string }>('POST', `/api/files?name=${encodeURIComponent(file.name)}`, { body: file }),

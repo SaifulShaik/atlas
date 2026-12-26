@@ -125,7 +125,8 @@ test.describe('sorting the inbox', () => {
     expect(await app.read('Strategy/Links.md')).toBe('[[Hotel idea]]');
     expect(await app.read('Sales/Harbor Hotels.md')).toBe('Pays every month.');
     expect(await app.read('Inbox/Ring Ana.md')).toBe('She likes mornings.');
-    expect(await app.read(`Daily/${today}.md`)).not.toContain('Ring Ana');
+    // The daily note was only made for the task, so it is gone too.
+    expect(app.ctx.notebook.has(`Daily/${today}.md`)).toBe(false);
   });
 });
 

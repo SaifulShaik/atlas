@@ -78,3 +78,13 @@ test('ends the weekly review in a note with tasks', async ({ page, app }) => {
   await expect(page).toHaveURL(/Weekly%20review/);
   expect(await app.read(`Daily/${today} Weekly review.md`)).toMatch(/- \[ \] Finish the search priority:high due:\d{4}-\d\d-\d\d/);
 });
+
+test('taking back the first task of a day leaves no empty note behind', async ({ page, app }) => {
+  await page.goto('/today');
+  await page.getByRole('button', { name: 'Capture a thought' }).click();
+  await page.getByRole('dialog').getByRole('textbox').fill('- [ ] Ring the printer');
+  await page.keyboard.press('ControlOrMeta+Enter');
+  await expect.poll(() => app.ctx.notebook.has(`Daily/${today}.md`)).toBe(true);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(() => app.ctx.notebook.has(`Daily/${today}.md`)).toBe(false);
+});

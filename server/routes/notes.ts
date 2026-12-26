@@ -86,5 +86,5 @@ export default (router: Router): Router =>
       const existing = notebook.peek(path);
       if (existing) return existing.meta;
       const template = notebook.peek(join(templates, 'Daily note.md'))?.content ?? '## Today\n\n- [ ] \n\n## Notes\n\n';
-      return notebook.create(path, template.replaceAll('{{date}}', day).replaceAll('{{title}}', day));
+      return { ...(await notebook.create(path, template.replaceAll('{{date}}', day).replaceAll('{{title}}', day))), made: true };
     });

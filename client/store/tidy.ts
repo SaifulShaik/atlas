@@ -159,27 +159,31 @@ export async function fileFolder(from: string, into: string): Promise<Done> {
   return { message: `Moved the folder "${titleOf(from)}" to ${placeName(into)}.`, undo: await move(from, to) };
 }
 
-/** Today's note, made from its template when it is not there yet. */
-async function dailyNote(day: string): Promise<NotePath> {
-  const note = await api.daily(day);
+/** Runs a step on today's note. If the note was only made for this, undo takes it away again. */
+async function onDailyNote(step: (path: NotePath) => Promise<Undo>): Promise<{ path: NotePath; undo: Undo }> {
+  const { made, ...note } = await api.daily(today());
   applyNotes([note], []);
-  return note.path;
+  const undo = await step(note.path);
+  // The step goes back first. It stops here when someone wrote in the note since then.
+  return { path: note.path, undo: made ? undoAll([() => trash(note.path), undo]) : undo };
 }
+
+const onNote = async (into: NotePath | null, step: (path: NotePath) => Promise<Undo>): Promise<{ path: NotePath; undo: Undo }> =>
+  into ? { path: into, undo: await step(into) } : onDailyNote(step);
 
 const whereTo = (path: NotePath): string => (titleOf(path) === today() ? "today's note" : `"${titleOf(path)}"`);
 
 /** Adds tasks to a note, or to today's note. */
 export async function addTasks(tasks: NewTask[], into: NotePath | null = null): Promise<Done> {
-  const path = into ?? (await dailyNote(today()));
-  return { message: `Added ${tasks.length === 1 ? `"${tasks[0]!.text}"` : plural(tasks.length, 'task')} to ${whereTo(path)}.`, path, undo: await editNote(path, (content) => insertTasks(content, tasks.map(taskLine).join('\n'))) };
+  const { path, undo } = await onNote(into, (to) => editNote(to, (content) => insertTasks(content, tasks.map(taskLine).join('\n'))));
+  return { message: `Added ${tasks.length === 1 ? `"${tasks[0]!.text}"` : plural(tasks.length, 'task')} to ${whereTo(path)}.`, path, undo };
 }
 
 /** Makes one task out of a whole note. The rest of its text goes below the task. */
 export async function noteToTask(path: NotePath, task: NewTask, into: NotePath | null): Promise<Done> {
   await flush(path);
   const source = await api.readNote(path);
-  const target = into ?? (await dailyNote(today()));
-  const undo = await inSteps([() => editNote(target, (content) => insertTasks(content, taskFromNote(task, target, source, resolver()))), () => trash(path)]);
+  const { path: target, undo } = await onNote(into, (to) => inSteps([() => editNote(to, (content) => insertTasks(content, taskFromNote(task, to, source, resolver()))), () => trash(path)]));
   return { message: `Added "${task.text}" to ${whereTo(target)}.`, path: target, undo };
 }
 
