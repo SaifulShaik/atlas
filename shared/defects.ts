@@ -52,3 +52,28 @@ export function readDefects(notes: Iterable<NoteMeta>, settings: Pick<Settings, 
 }
 
 export const isOpen = ({ status }: Defect): boolean => status !== 'solved';
+
+/** The most serious first, then the one that waits the longest. */
+export const worstFirst = (a: Defect, b: Defect): number => b.severity - a.severity || (a.found ?? '~').localeCompare(b.found ?? '~') || a.title.localeCompare(b.title);
+
+export interface DefectGroup {
+  area: AreaId | null;
+  parts: { component: string | null; defects: Defect[] }[];
+}
+
+const byWorst = (a: Defect[], b: Defect[]): number => weightOf(b) - weightOf(a);
+
+/** The area in the worst state first, and inside it the worst component. */
+export function groupDefects(defects: Defect[]): DefectGroup[] {
+  const areas = [...Map.groupBy(defects, ({ area }) => area)].sort(([, a], [, b]) => byWorst(a, b));
+  return areas.map(([area, own]) => {
+    // "onboarding" and "Onboarding" are one component.
+    const parts = [...Map.groupBy(own, ({ component }) => component?.toLowerCase() ?? null).values()].sort(byWorst);
+    return { area, parts: parts.map((list) => ({ component: list[0]!.component, defects: list.sort(worstFirst) })) };
+  });
+}
+
+const WEIGHT: Record<Severity, number> = { 1: 1, 2: 2.5, 3: 5 };
+
+/** How much is wrong, in one number. What is being fixed counts half, and what is solved not at all. */
+export const weightOf = (defects: Defect[]): number => defects.reduce((sum, { severity, status }) => sum + (status === 'solved' ? 0 : WEIGHT[severity] * (status === 'fixing' ? 0.5 : 1)), 0);
