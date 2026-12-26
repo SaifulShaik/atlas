@@ -1,4 +1,4 @@
-import type { Area, AreaId, BrainRegion, Settings } from './types.ts';
+import type { Area, AreaId, BrainRegion, Settings, WorkspaceKind } from './types.ts';
 import { titleProblem, topFolder } from './paths.ts';
 
 /** The eight lobes, in the order areas fill them. A brain has eight, so a company gets eight. */
@@ -25,6 +25,21 @@ export const DEFAULT_AREAS: Area[] = [
   { id: 'people', name: 'People', folder: 'People', region: 'occipital-right', hue: 6, purpose: 'Team, hiring, contacts, advisors and investors.' },
   { id: 'knowledge', name: 'Knowledge', folder: 'Knowledge', region: 'occipital-left', hue: 7, purpose: 'What we learned: books, articles, market notes and how-tos.' },
 ];
+
+/** What a private life starts with. */
+export const PERSONAL_AREAS: Area[] = [
+  { id: 'projects', name: 'Projects', folder: 'Projects', region: 'frontal-left', hue: 0, purpose: 'Things with an end: a move, a repair, a course, a party.' },
+  { id: 'ideas', name: 'Ideas', folder: 'Ideas', region: 'frontal-right', hue: 1, purpose: 'What you might do, make or give one day.' },
+  { id: 'health', name: 'Health', folder: 'Health', region: 'parietal-right', hue: 2, purpose: 'Doctors, medicine, sleep, food and sport.' },
+  { id: 'learning', name: 'Learning', folder: 'Learning', region: 'temporal-left', hue: 3, purpose: 'Books, courses, languages and skills to practise.' },
+  { id: 'family', name: 'Family and friends', folder: 'Family and friends', region: 'temporal-right', hue: 4, purpose: 'The people close to you: birthdays, visits, presents and promises.' },
+  { id: 'money', name: 'Money', folder: 'Money', region: 'parietal-left', hue: 5, purpose: 'Bills, savings, insurance, taxes and what you pay for every month.' },
+  { id: 'home', name: 'Home', folder: 'Home', region: 'occipital-right', hue: 6, purpose: 'The place you live in: repairs, papers, plants, pets and the car.' },
+  { id: 'travel', name: 'Travel', folder: 'Travel', region: 'occipital-left', hue: 7, purpose: 'Trips, bookings, packing and places to see.' },
+];
+
+/** The areas a new workspace starts with. */
+export const startAreas = (kind: WorkspaceKind): Area[] => (kind === 'personal' ? PERSONAL_AREAS : DEFAULT_AREAS);
 
 export function areaOfPath(path: string, areas: Area[]): AreaId | null {
   const top = topFolder(path).toLowerCase();

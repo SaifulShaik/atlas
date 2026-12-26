@@ -122,6 +122,9 @@ export interface Settings {
   };
 }
 
+/** Business and private life each get a folder of their own, and only one is open at a time. */
+export type WorkspaceKind = 'business' | 'personal';
+
 export interface VaultInfo {
   name: string;
   /** Folder on this computer, for display. */
