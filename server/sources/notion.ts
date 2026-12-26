@@ -29,7 +29,8 @@ export function notionConnector(): Connector {
   const add = (address: string, title: string): Item | null => {
     const id = pageId(address);
     if (!id) return null;
-    const item = found.get(id) ?? { id, title: title.trim(), url: address, changed: null };
+    // The plain address of its id, so that nothing from outside gets into a call or a note.
+    const item = found.get(id) ?? { id, title: title.trim(), url: `https://www.notion.so/${id}`, changed: null };
     found.set(id, item);
     return item;
   };
