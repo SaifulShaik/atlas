@@ -1,0 +1,117 @@
+/* The height stays the same while the results change, so nothing moves under the pointer. */
+.palette {
+  display: flex;
+  flex-direction: column;
+  height: min(30rem, calc(100dvh - 12rem));
+  min-height: 14rem;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0 var(--s4);
+  border-bottom: 1px solid var(--line);
+  color: var(--text-3);
+}
+
+.field input {
+  flex: 1;
+  min-width: 0;
+  height: 3rem;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: var(--fs-md);
+  outline: none;
+}
+
+.results {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  padding: var(--s2);
+  overflow-y: auto;
+  scroll-padding: var(--s2);
+}
+
+.last {
+  padding: var(--s2);
+  border-top: 1px solid var(--line);
+}
+
+.heading {
+  padding: var(--s2) var(--s2) 0.25rem;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.125rem;
+  padding: 0 var(--s2);
+  border-radius: var(--r-md);
+  cursor: pointer;
+}
+
+.row[aria-selected='true'] {
+  background: var(--pressed);
+}
+
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1rem;
+  color: var(--text-3);
+}
+
+.name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.also,
+.where {
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.also {
+  flex: 0 2 auto;
+}
+
+.where {
+  flex: none;
+  max-width: 40%;
+  margin-left: auto;
+}
+
+.none {
+  padding: var(--s2);
+  color: var(--text-2);
+}
+
+@media (max-width: 47.5rem) {
+  .palette {
+    height: calc(100dvh - 8rem);
+  }
+
+  .row {
+    min-height: 2.75rem;
+  }
+}
