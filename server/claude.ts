@@ -74,18 +74,29 @@ export async function claudeStatus(): Promise<ClaudeStatus> {
   return status;
 }
 
+export interface ConnectorAccess {
+  /** The one tool that may be used. */
+  allow: string[];
+  /** All other tools that were on offer. They are taken away by name. */
+  deny: string[];
+  /** File with the settings that send every call through the gate. */
+  settings: string;
+}
+
 export interface ClaudeTask {
   prompt: string;
   /** Rules that always hold. They reach Claude apart from the prompt. */
   rules: string;
   /** JSON schema of the answer. */
-  answer: object;
+  answer: object | null;
   /** The vault. Claude cannot read outside of it. */
   cwd: string;
   /** One more folder it may read: the skill's own. */
   extra: string | null;
   /** Tools it may use, out of `TOOLS`. None at all when everything it needs is in the prompt. */
   tools?: string[];
+  /** Reaches connectors of the founder's Claude account instead of the vault. See server/sources. */
+  connector?: ConnectorAccess;
   model: string;
   /** In US dollars. Claude Code stops by itself when it is reached. */
   budget: number;
@@ -93,25 +104,30 @@ export interface ClaudeTask {
 
 export const TOOLS = ['Glob', 'Grep', 'Read'];
 
-export function claudeArgs({ rules, answer, extra, tools = TOOLS, model, budget }: Omit<ClaudeTask, 'prompt' | 'cwd'>): string[] {
+export function claudeArgs({ rules, answer, extra, tools = TOOLS, connector, model, budget }: Omit<ClaudeTask, 'prompt' | 'cwd'>): string[] {
   return [
     '-p',
     '--restricted',
-    '--strict-mcp-config',
+    // This leaves out every connector. Only a run that reads a source goes without it, and that one sees no notes.
+    ...(connector ? ['--settings', connector.settings] : ['--strict-mcp-config']),
     '--no-session-persistence',
-    ...['--tools', tools.join(',')],
+    ...['--tools', connector ? '' : tools.join(',')],
+    ...(connector?.allow.length ? ['--allowedTools', ...connector.allow] : []),
     // Earlier drafts and the trash are no material, and the other two can hold secrets.
-    ...['--disallowedTools', `Read(./${APP_DIR}/**)`, 'Read(./.git/**)', 'Read(**/.env*)'],
+    ...['--disallowedTools', `Read(./${APP_DIR}/**)`, 'Read(./.git/**)', 'Read(**/.env*)', ...(connector?.deny ?? [])],
     ...['--permission-prompts', 'none'],
     ...(extra === null ? [] : ['--add-dir', extra]),
     ...['--max-budget-usd', String(budget)],
     ...['--output-format', 'stream-json', '--verbose', '--include-partial-messages'],
-    ...['--json-schema', JSON.stringify(answer)],
+    ...(answer ? ['--json-schema', JSON.stringify(answer)] : []),
     ...['--append-system-prompt', rules],
     // As one argument, so that a name that starts with a dash cannot become an option of its own.
     ...(model ? [`--model=${model}`] : []),
   ];
 }
+
+/** All connectors are there before the first word, and every tool is listed by name. Atlas checks that list. */
+const FOR_CONNECTORS = { MCP_CONNECTION_NONBLOCKING: '0', ENABLE_TOOL_SEARCH: 'false' };
 
 export interface ClaudeProcess {
   /** Resolves when the process and everything it started has ended. */
@@ -125,7 +141,7 @@ const MAX_LINE = 20 * 1024 * 1024;
 /** Starts Claude Code with nothing but permission to read. Calls `onLine` with every line it prints. */
 export function startClaude(file: string, task: ClaudeTask, onLine: (line: string) => void): ClaudeProcess {
   // A group of its own lets us end the children too. Never through a shell.
-  const child = spawn(...launch(file, claudeArgs(task)), { cwd: task.cwd, env: cleanEnv(process.env), stdio: 'pipe', detached: !WINDOWS, windowsHide: true });
+  const child = spawn(...launch(file, claudeArgs(task)), { cwd: task.cwd, env: task.connector ? { ...cleanEnv(process.env), ...FOR_CONNECTORS } : cleanEnv(process.env), stdio: 'pipe', detached: !WINDOWS, windowsHide: true });
   const kill = (signal: NodeJS.Signals): void => {
     if (!child.pid) return;
     if (WINDOWS) execFile('taskkill', ['/pid', String(child.pid), '/t', '/f'], () => {});
