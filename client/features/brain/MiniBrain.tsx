@@ -77,13 +77,21 @@ export default function MiniBrain({ path, className }: { path: NotePath; classNa
   const theme = useResolvedTheme((state) => state.theme);
   const shown = !!node;
 
+  // Making the brain takes a moment of work, so it waits until someone can see this place.
   useEffect(() => {
+    if (!shown) return;
     let gone = false;
-    void loadBrain().then((ready) => !gone && setBrain(ready));
+    const sight = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      sight.disconnect();
+      void loadBrain().then((ready) => !gone && setBrain(ready));
+    });
+    sight.observe(canvas.current!);
     return () => {
       gone = true;
+      sight.disconnect();
     };
-  }, []);
+  }, [shown]);
 
   useEffect(() => {
     if (!brain || !shown) return;
