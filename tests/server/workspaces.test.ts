@@ -113,6 +113,25 @@ const both = async (): Promise<void> => {
   await desk.restart();
 };
 
+describe('the list for a page', () => {
+  it('names every workspace, and says when a folder is not there', async () => {
+    await both();
+    await fs.rm(desk.at('Private'), { recursive: true });
+    const { body } = await desk.api('GET', '/api/workspaces');
+    expect(body).toEqual([
+      { id: idOf(desk.at('Business')), name: 'Kitewright', kind: 'business', path: expect.stringContaining('Business'), missing: false },
+      { id: idOf(desk.at('Private')), name: 'Private', kind: 'personal', path: expect.stringContaining('Private'), missing: true },
+    ]);
+  });
+
+  it('is empty for a folder that stands alone, and that one cannot switch', async () => {
+    desk = await testDesk(FILES);
+    await desk.restart({ list: undefined, demo: true, vaultDir: desk.at('Demo') });
+    expect((await desk.api('GET', '/api/workspaces')).body).toEqual([]);
+    expect((await desk.api('POST', `/api/workspaces/${idOf(desk.at('Business'))}/open`, {})).body.error.code).toBe('alone');
+  });
+});
+
 describe('switching', () => {
   const paths = async (workspace?: string): Promise<string[]> => (await desk.api('GET', '/api/vault', undefined, workspace)).body.notes.map(({ path }: { path: string }) => path);
 

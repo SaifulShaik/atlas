@@ -1,8 +1,9 @@
 import * as fs from 'node:fs/promises';
+import type { WorkspaceInfo } from '../shared/types.ts';
 import type { Ctx } from './context.ts';
 import { otherWorkspace } from './guard.ts';
 import { conflict, notFound } from './http.ts';
-import { openVault, type OpenVault } from './open.ts';
+import { openVault, shownPath, type OpenVault } from './open.ts';
 import { relationOf } from './workspaces/folders.ts';
 import type { Workspace, WorkspaceList } from './workspaces/list.ts';
 
@@ -163,6 +164,15 @@ export class Workspaces {
       this.#cleared = this.#clear(before);
       await list.change(() => ({ last: id })).catch((error: unknown) => this.#options.log(`The list of workspaces could not be saved. ${plain(error)}`));
     });
+  }
+
+  /** The list as pages show it. Alone there is none. */
+  async all(): Promise<WorkspaceInfo[]> {
+    const { list } = this.#options;
+    if (!list) return [];
+    // Reading must work also when the list cannot be read right now: then the last one known counts.
+    await list.refresh().catch(() => {});
+    return Promise.all(list.all.map(async ({ id, name, kind, folder }) => ({ id, name, kind, path: shownPath(folder), missing: !(await isFolder(folder)) })));
   }
 
   /** Resolves when nothing of a workspace that was open before is left. */
