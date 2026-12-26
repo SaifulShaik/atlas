@@ -15,6 +15,8 @@ import type {
   SkillFile,
   SkillMeta,
   StarterNote,
+  WorkspaceInfo,
+  WorkspaceKind,
 } from '../../shared/types.ts';
 import { ofWorkspace, WORKSPACE } from './workspace.ts';
 
@@ -34,6 +36,9 @@ export class ApiFailure extends Error {
 
 export const messageOf = (error: unknown): string =>
   error instanceof ApiFailure ? error.message : 'Something went wrong. Try again.';
+
+/** Told when the server has another workspace open than the one this page was made for. */
+export const onOtherWorkspace = new Set<() => void>();
 
 export interface RequestOptions {
   /** Sent as JSON, unless it is a Blob. */
@@ -63,6 +68,7 @@ export async function request<T>(method: string, path: string, { body, signal, k
   const value: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const failure = (value as ApiError | null)?.error;
+    if (failure?.code === 'other_workspace') for (const tell of onOtherWorkspace) tell();
     throw new ApiFailure(response.status, failure?.code ?? 'unknown', failure?.message ?? 'Something went wrong. Try again.', failure?.details);
   }
   return value as T;
@@ -84,6 +90,14 @@ export interface TaskChange {
 
 export const api = {
   vault: () => request<Bootstrap>('GET', '/api/vault'),
+  workspaces: () => request<WorkspaceInfo[]>('GET', '/api/workspaces'),
+  addWorkspace: (workspace: { name: string; kind: WorkspaceKind; folder: string }) => request<WorkspaceInfo>('POST', '/api/workspaces', { body: workspace }),
+  editWorkspace: (id: string, change: { name?: string; kind?: WorkspaceKind }) => request<{ ok: true }>('PUT', `/api/workspaces/${id}`, { body: change }),
+  /** Takes it off the list. Its files stay. */
+  removeWorkspace: (id: string) => request<{ ok: true }>('DELETE', `/api/workspaces/${id}`),
+  /** Fails with code "running" while a skill works, unless `stop` says to end it. */
+  openWorkspace: (id: string, stop = false) => request<{ ok: true }>('POST', `/api/workspaces/${id}/open`, { body: { stop } }),
+
   /** Tells the server whether someone can see this page. It looks at the disk less often while nobody does. */
   looking: (looking: boolean) => request<{ ok: true }>('PUT', '/api/looking', { body: { looking } }),
   saveSettings: (patch: SettingsPatch) => request<Settings>('PUT', '/api/settings', { body: patch }),
