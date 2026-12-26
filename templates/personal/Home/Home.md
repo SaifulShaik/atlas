@@ -15,7 +15,7 @@ The place you live in, and what it needs from you.
 
 ## Every month
 
-- Choose one repair and give it a day.
+- Choose one repair and give it a day. What keeps going wrong gets a note with [[Something to fix]].
 
 ## Every season
 
