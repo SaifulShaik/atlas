@@ -1,4 +1,4 @@
-import type { AreaId, NoteMeta, NotePath, Settings } from './types.ts';
+import type { Area, AreaId, NoteMeta, NotePath, Settings } from './types.ts';
 import { dayOf, isOfType, textOf } from './records.ts';
 
 /** 1 is small, 3 is serious. */
@@ -82,4 +82,25 @@ export const weightOf = (defects: Defect[]): number => defects.reduce((sum, { se
 export function rednessOf(defects: Defect[]): Map<AreaId | null, number> {
   const areas = Map.groupBy(defects.filter(isOpen), ({ area }) => area);
   return new Map(Array.from(areas, ([area, own]) => [area, 1 - Math.exp(-weightOf(own) / 5)]));
+}
+
+export interface DefectLine {
+  title: string;
+  /** Null when the line names none. */
+  area: Area | null;
+  component: string | null;
+  severity: Severity | null;
+}
+
+/** "Sales, Onboarding: the first mail comes too late !!!" names area, component and severity, in any part that is there. */
+export function readDefectLine(text: string, areas: Area[]): DefectLine {
+  const marks = /\s*(!{1,3})\s*$/.exec(text);
+  const line = (marks ? text.slice(0, marks.index) : text).trim();
+  const result: DefectLine = { title: line, area: null, component: null, severity: marks ? (marks[1]!.length as Severity) : null };
+  const [, before = '', after = ''] = /^([^:]{1,80}):\s+(\S.*)$/.exec(line) ?? [];
+  const [name = '', ...parts] = before.split(/\s*[,/>]\s*/);
+  const area = areas.find((one) => [one.name, one.folder].some((word) => word.toLowerCase() === name.trim().toLowerCase()));
+  // Words before a colon that are no area belong to the title.
+  if (!area) return result;
+  return { ...result, area, component: parts.join(', ').trim() || null, title: after };
 }
