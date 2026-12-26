@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Ask, Draft, Learning, NoteMeta, NotePath, Run, RunMode, RunRequest, TaskLine } from '../shared/types.ts';
+import type { Ask, Draft, Learning, NoteMeta, NotePath, Run, RunMode, RunRequest, TaskLine, SourceId } from '../shared/types.ts';
 import { toDay } from '../shared/dates.ts';
 import { dirname, titleOf } from '../shared/paths.ts';
 import { movedLine } from '../shared/plans.ts';
@@ -181,6 +181,13 @@ export class RunQueue {
   }
 
   /** Starts to read a source, as far as it is switched on for this workspace. */
+  /** A source stays as it is while it is being read, so nothing is remembered for the wrong folder. */
+  async changeSource(id: unknown, change: (id: SourceId) => Promise<void>): Promise<void> {
+    const source = sourceId(id);
+    if (this.active().some(({ learn }) => learn?.source === source)) throw conflict('running', `Atlas is reading ${SOURCE[source].name} right now. Stop that first.`);
+    await change(source);
+  }
+
   async learn(id: unknown, { most }: { most?: unknown }): Promise<Run> {
     const source = sourceId(id);
     const { name } = SOURCE[source];

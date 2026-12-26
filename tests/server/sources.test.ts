@@ -228,6 +228,9 @@ describe('Notion', () => {
     await claude.play({ kind: 'draft', world: WORLD, pace: 100 });
     const { body } = await learn('notion');
     expect((await learn('notion')).status).toBe(409);
+    expect((await set('notion', { on: false })).status).toBe(409);
+    expect((await server.api('POST', '/api/sources/notion/forget')).status).toBe(409);
     await act(body.id, 'stop');
+    expect((await set('notion', { on: false })).body.notion.on).toBe(false);
   });
 });
