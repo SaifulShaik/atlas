@@ -65,21 +65,21 @@ export function areaNameProblem(name: string, others: string[], folders: Setting
 
 /**
  * Picks areas for a folder of notes that was not made by Atlas, such as an Obsidian vault.
- * The fullest top-level folders become areas; known names keep their usual lobe.
+ * The fullest top-level folders become areas; names of `usual` areas keep their lobe.
  */
-export function guessAreas(counts: Map<string, number>, folders: Settings['folders']): Area[] {
+export function guessAreas(counts: Map<string, number>, folders: Settings['folders'], usual = DEFAULT_AREAS): Area[] {
   const names = [...counts.entries()]
     .filter(([name, count]) => name && count > 0 && !isSystemFolder(name, folders))
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .slice(0, MAX_AREAS)
     .map(([name]) => name);
-  if (!names.length) return DEFAULT_AREAS.map((area) => ({ ...area }));
+  if (!names.length) return usual.map((area) => ({ ...area }));
 
-  const known = new Map(DEFAULT_AREAS.map((area) => [area.name.toLowerCase(), area]));
+  const known = new Map(usual.map((area) => [area.name.toLowerCase(), area]));
   const areas: Area[] = [];
   const freeRegions = new Set(REGIONS);
   const freeHues = new Set(REGIONS.map((_, i) => i));
-  for (const match of DEFAULT_AREAS) {
+  for (const match of usual) {
     const name = names.find((folder) => folder.toLowerCase() === match.name.toLowerCase());
     if (!name) continue;
     areas.push({ ...match, folder: name, name });

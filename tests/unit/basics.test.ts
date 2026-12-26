@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { areaOfPath, DEFAULT_AREAS, guessAreas, REGIONS } from '../../shared/areas.ts';
+import { areaNameProblem, areaOfPath, DEFAULT_AREAS, guessAreas, PERSONAL_AREAS, REGIONS } from '../../shared/areas.ts';
 import { addDays, daysBetween, isDay, parseDay } from '../../shared/dates.ts';
 import { freePath, safeTitle, titleProblem } from '../../shared/paths.ts';
 import { parseTaskLine, setTaskDone, setTaskDue } from '../../shared/tasks.ts';
@@ -79,9 +79,10 @@ describe('tasks', () => {
 describe('areas', () => {
   const folders = { inbox: 'Inbox', daily: 'Daily', templates: 'Templates', files: 'Files' };
 
-  it('has one lobe and one colour for each default area', () => {
-    expect(new Set(DEFAULT_AREAS.map((a) => a.region)).size).toBe(REGIONS.length);
-    expect(new Set(DEFAULT_AREAS.map((a) => a.hue)).size).toBe(8);
+  it.each([['business', DEFAULT_AREAS], ['personal', PERSONAL_AREAS]])('has one lobe and one colour for each area of a %s workspace', (_, areas) => {
+    expect(areas.map((a) => a.region)).toEqual(REGIONS);
+    expect(areas.map((a) => a.hue)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    for (const area of areas) expect(areaNameProblem(area.name, areas.filter((other) => other !== area).map((other) => other.name), folders)).toBeNull();
   });
 
   it('finds the area from the top folder', () => {
@@ -103,5 +104,12 @@ describe('areas', () => {
 
   it('falls back to the default areas for an empty vault', () => {
     expect(guessAreas(new Map(), folders)).toHaveLength(8);
+    expect(guessAreas(new Map(), folders, PERSONAL_AREAS)).toEqual(PERSONAL_AREAS);
+  });
+
+  it('knows the usual names of a private life', () => {
+    const areas = guessAreas(new Map([['Money', 9], ['Garden', 5], ['Health', 1]]), folders, PERSONAL_AREAS);
+    expect(areas.map((a) => a.id)).toEqual(['health', 'money', 'garden']);
+    expect(areas[1]!.region).toBe('parietal-left');
   });
 });
