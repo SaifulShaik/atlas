@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_AREAS } from '../../shared/areas.ts';
+import { DEFAULT_AREAS, PERSONAL_AREAS } from '../../shared/areas.ts';
 import { buildGraph } from '../../shared/links.ts';
 import { parseNote } from '../../shared/parse.ts';
 import { countLoose, looseEnds, makeAgenda, makeNames, makeTidyIndex } from '../../shared/tidy.ts';
@@ -24,6 +24,18 @@ describe('suggesting an area', () => {
     ['raise prices next quarter?', 'strategy'],
   ])('knows the usual words in an empty workspace: %s', (text, area) => {
     expect(indexOf({}).places(thought(text))[0]).toMatchObject({ area, folder: DEFAULT_AREAS.find(({ id }) => id === area)!.folder });
+  });
+
+  it.each([
+    ['ring the dentist about the appointment', 'health'],
+    ['the kitchen tap drips, find a plumber', 'home'],
+    ['birthday present for my sister', 'family'],
+    ['cancel the insurance, the bill went up', 'money'],
+    ['book a flight and a hotel', 'travel'],
+    ['practise spanish grammar', 'learning'],
+  ])('knows the usual words of a private life: %s', (text, area) => {
+    const index = makeTidyIndex([], buildGraph([]), { ...settings, areas: PERSONAL_AREAS });
+    expect(index.places(thought(text))[0]?.area).toBe(area);
   });
 
   it('also works with a few areas', () => {

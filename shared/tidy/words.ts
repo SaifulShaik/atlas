@@ -35,7 +35,7 @@ export function wordsOf(text: string): Map<string, string> {
 }
 
 /**
- * A head start for the eight usual areas, so suggestions work before there are notes to learn from.
+ * A head start for the usual areas of a company and of a private life, so suggestions work before there are notes to learn from.
  * Real notes soon weigh more than these lists.
  */
 export const USUAL_WORDS: Record<string, string> = {
@@ -55,4 +55,20 @@ export const USUAL_WORDS: Record<string, string> = {
     'hire hiring candidate interview team salary advisor investor cofounder job role recruiter freelancer contractor intro culture vacation holiday cv mentor birthday colleague apprentice onboard contact referee',
   knowledge:
     'book article reading research learn learned lesson course framework paper study summary glossary guide market trend statistic essay reference definition method insight history explain',
+  projects:
+    'project renovate renovation build organise deadline finish party',
+  ideas:
+    'idea wish dream someday invent imagine gift try hobby maybe',
+  health:
+    'doctor dentist medicine pill prescription appointment sleep sport run running gym yoga diet food allergy vaccine symptom pain weight therapy blood physio glasses',
+  learning:
+    'book course lesson learn learned language grammar practise practice exam study article podcast read reading skill piano guitar class teacher vocabulary',
+  family:
+    'birthday mum mom dad mother father parent sister brother grandma grandpa child kid daughter son friend wedding present gift visit dinner school anniversary aunt uncle cousin',
+  money:
+    'bill rent mortgage saving savings bank insurance tax salary budget loan debt pension subscription card payment invoice expense refund fund',
+  home:
+    'kitchen bathroom garden plant repair plumber electrician landlord neighbour furniture boiler heating cleaning laundry cat dog car garage key lamp paint roof window tap',
+  travel:
+    'trip flight train hotel passport visa luggage pack packing booking ticket itinerary holiday vacation airport beach museum hostel',
 };
