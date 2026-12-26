@@ -3,6 +3,7 @@ import { ON_PHONE, ONLY_ON_COMPUTER } from '../lib/phone.ts';
 import { Empty } from '../ui/index.ts';
 import type { Route } from './router.ts';
 
+const Ask = lazy(() => import('../features/ask/index.tsx'));
 const Brain = lazy(() => import('../features/brain/index.tsx'));
 const Company = lazy(() => import('../features/company/index.tsx'));
 const Defects = lazy(() => import('../features/defects/index.tsx'));
@@ -34,6 +35,8 @@ export function renderView(route: Route): ReactNode {
       return <Defects />;
     case 'subscriptions':
       return <Subscriptions />;
+    case 'ask':
+      return <Ask />;
     case 'skills':
       return <Skills />;
     case 'review':

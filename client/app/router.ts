@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { AreaId, NotePath } from '../../shared/types.ts';
+import type { AreaId, AskKind, NotePath } from '../../shared/types.ts';
 import { encodePath } from '../lib/api.ts';
 import { WORKSPACE } from '../lib/workspace.ts';
 
@@ -11,6 +11,8 @@ export type Route =
   | { view: 'tidy'; part?: 'loose-ends' }
   | { view: 'subscriptions' }
   | { view: 'defects' }
+  /** `job` and `area` fill in the form. */
+  | { view: 'ask'; job?: AskKind; area?: AreaId }
   | { view: 'skills'; id?: string }
   | { view: 'review'; id?: string }
   | { view: 'search'; query?: string }
@@ -19,6 +21,8 @@ export type Route =
   | { view: 'note'; path: NotePath; line?: number };
 
 export type ViewId = Route['view'];
+
+const JOBS: AskKind[] = ['question', 'week', 'month', 'fill'];
 
 /** Every place in the app has its own address, so back, forward and reload all work. */
 export function toHref(route: Route): string {
@@ -38,6 +42,8 @@ export function toHref(route: Route): string {
       return `/plugin/${encodeURIComponent(route.id)}`;
     case 'note':
       return `/note/${encodePath(route.path)}${route.line ? `#L${route.line}` : ''}`;
+    case 'ask':
+      return `/ask${route.job ? `/${route.job}${route.area ? `/${encodeURIComponent(route.area)}` : ''}` : ''}`;
     case 'subscriptions':
     case 'defects':
       return `/${route.view}`;
@@ -61,6 +67,11 @@ export function fromHref(href: string): Route {
     case 'skills':
     case 'review':
       return { view, id: tail || undefined };
+    case 'ask': {
+      const [name, ...area] = tail.split('/');
+      const job = JOBS.find((one) => one === name);
+      return { view, job, area: (job && area.join('/')) || undefined };
+    }
     case 'today':
       return { view, part: tail === 'review' ? tail : undefined };
     case 'tidy':
