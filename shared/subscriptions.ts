@@ -1,7 +1,7 @@
 import type { AreaId, NoteMeta, NotePath, Settings } from './types.ts';
 import { afterCycles, cyclesUntil, readEvery, type Every } from './cycles.ts';
 import { addDays } from './dates.ts';
-import { readAmount, readCurrency } from './money.ts';
+import { money, readAmount, readCurrency } from './money.ts';
 import { countOf, dayOf, flagOf, isOfType, textOf } from './records.ts';
 
 export type SubscriptionStatus = 'active' | 'trial' | 'cancelled';
@@ -108,3 +108,35 @@ export const soonestFirst =
   (today: string) =>
   (a: Subscription, b: Subscription): number =>
     (nextPayment(a, today) ?? '~').localeCompare(nextPayment(b, today) ?? '~') || a.title.localeCompare(b.title);
+
+const A_YEAR: Record<Every, number> = { week: 52, month: 12, quarter: 4, year: 1 };
+
+export const yearly = ({ price, every }: Subscription): number | null => (price === null || every === null ? null : price * A_YEAR[every]);
+
+export interface Total {
+  currency: string | null;
+  month: number;
+  year: number;
+}
+
+/**
+ * What the active ones cost. Different currencies are never added together. `left` are those without a price
+ * or without how often, so nobody takes the sum for the whole truth.
+ */
+export function totalsOf(subs: Subscription[]): { totals: Total[]; left: Subscription[] } {
+  const years = new Map<string | null, number>();
+  const left: Subscription[] = [];
+  for (const sub of subs.filter(({ status }) => status === 'active')) {
+    const year = yearly(sub);
+    if (year === null) left.push(sub);
+    else years.set(sub.currency, (years.get(sub.currency) ?? 0) + year);
+  }
+  const cents = (value: number): number => Math.round(value * 100) / 100;
+  const totals = Array.from(years, ([currency, year]) => ({ currency, month: cents(year / 12), year: cents(year) }));
+  return { totals: totals.sort((a, b) => b.year - a.year), left };
+}
+
+/** "£116 a month", or what is known of it. */
+export function priceText({ price, currency, every }: Subscription): string | null {
+  return price === null ? null : `${money(price, currency)}${every ? ` a ${every}` : ''}`;
+}
