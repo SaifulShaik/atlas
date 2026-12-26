@@ -2,6 +2,7 @@ import type { ServerEvent } from '../../shared/types.ts';
 import { api, messageOf } from '../lib/api.ts';
 import { ON_PHONE } from '../lib/phone.ts';
 import { ofWorkspace } from '../lib/workspace.ts';
+import { loadPhone, setPhone } from '../store/phone.ts';
 import { loadRuns, putRun } from '../store/runs.ts';
 import { applyNotes, useVault } from '../store/vault.ts';
 import { followTabs, useTabs } from '../store/tabs.ts';
@@ -49,6 +50,7 @@ function apply(event: ServerEvent): void {
   if (event.type === 'settings') useVault.setState(({ info }) => ({ settings: event.settings, info: { ...info, name: event.settings.name } }));
   if (event.type === 'run') putRun(event.run);
   if (event.type === 'workspaces') useWorkspaces.setState({ list: event.workspaces });
+  if (event.type === 'phone') setPhone(event.phone);
   if (event.type === 'closed') pageIsOver();
 }
 
@@ -73,6 +75,7 @@ export function connect(): () => void {
       if (!ON_PHONE) {
         void thenCatchUp(loadRuns);
         void loadWorkspaces();
+        void thenCatchUp(loadPhone);
       }
       first = false;
       // The server takes a new page for one that is looked at.

@@ -6,6 +6,7 @@ import type {
   NoteMeta,
   NotePath,
   PluginExample,
+  PhoneStatus,
   PluginInfo,
   Run,
   RunRequest,
@@ -137,6 +138,14 @@ export const api = {
   /** `limit` is the number of notes to answer with. */
   search: (query: string, signal?: AbortSignal, limit?: number) =>
     request<SearchResult>('GET', `/api/search?q=${encodeURIComponent(query)}${limit ? `&limit=${limit}` : ''}`, { signal }),
+
+  phone: () => request<PhoneStatus>('GET', '/api/phone'),
+  setPhoneReminders: (change: { on?: boolean; tasks?: boolean; time?: string }) => request<PhoneStatus>('PUT', '/api/phone/reminders', { body: change }),
+  setPhoneAccess: (on: boolean) => request<PhoneStatus>('PUT', '/api/phone/access', { body: { on } }),
+  /** The address for one phone, with a code in it that works once. */
+  newPhoneCode: () => request<{ url: string; until: number }>('POST', '/api/phone/code'),
+  closePhoneCode: () => request<{ ok: true }>('DELETE', '/api/phone/code'),
+  removePhone: (id: string) => request<PhoneStatus>('DELETE', `/api/phone/devices/${encodeURIComponent(id)}`),
 
   claude: () => request<ClaudeStatus>('GET', '/api/claude'),
   skills: () => request<SkillMeta[]>('GET', '/api/skills'),
