@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { NotePath } from '../../../shared/types.ts';
 import { dirname, join, titleOf, titleProblem } from '../../../shared/paths.ts';
+import { ON_PHONE } from '../../lib/phone.ts';
 import { moveNote, renameNote } from '../../store/actions.ts';
 import { useVault } from '../../store/vault.ts';
 import css from './title.module.css';
@@ -76,6 +77,7 @@ export function Title({ path, field, onLeave }: TitleProps) {
           aria-describedby={problem ? 'title-problem' : undefined}
           spellCheck={false}
           enterKeyHint="done"
+          readOnly={ON_PHONE}
           onChange={(event) => {
             setText(event.target.value.replace(/\s*\n\s*/g, ' '));
             setTouched(true);

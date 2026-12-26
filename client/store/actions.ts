@@ -1,10 +1,11 @@
 import type { NoteMeta, NotePath, Task } from '../../shared/types.ts';
-import { dirname, join, safeTitle, titleOf } from '../../shared/paths.ts';
+import { dirname, join, safeTitle, titleOf, titleProblem } from '../../shared/paths.ts';
 import { currentRoute, go } from '../app/router.ts';
 import { api, messageOf, type SettingsPatch, type TaskChange } from '../lib/api.ts';
+import { ON_PHONE } from '../lib/phone.ts';
 import { today } from '../lib/time.ts';
 import { closeTab, followTabs, openNote } from './tabs.ts';
-import { toast } from './ui.ts';
+import { askText, toast } from './ui.ts';
 import { applyNotes, useVault } from './vault.ts';
 
 /** Editors with unsaved text put a save function here, so nothing is lost when a note moves. */
@@ -26,6 +27,12 @@ export async function attempt<T>(action: () => Promise<T>): Promise<T | null> {
 }
 
 export async function createNote(folder: string, title = 'Untitled', content = '', { open = true, newTab = false } = {}): Promise<NoteMeta | null> {
+  if (ON_PHONE && title === 'Untitled') {
+    // A phone cannot rename a note later, so it is asked for the name first.
+    const name = await askText({ title: 'New note', label: 'Name', confirm: 'Create the note', check: titleProblem });
+    if (!name) return null;
+    title = name;
+  }
   return attempt(async () => {
     const note = await api.createNote(join(folder, `${safeTitle(title)}.md`), content, true);
     applyNotes([note], []);
