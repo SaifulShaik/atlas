@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import Capture from '../features/capture/index.tsx';
 import Palette from '../features/palette/index.tsx';
 import { startPlugins, usePlugins } from '../features/plugins/host.ts';
+import { useWorkspaceCommands } from '../features/workspaces/commands.ts';
 import { cx } from '../lib/cx.ts';
 import { openCapture, openPalette, toggleSidebar, useUi } from '../store/ui.ts';
 import { useVault } from '../store/vault.ts';
@@ -26,6 +27,7 @@ const Welcome = lazy(() => import('../features/welcome/index.tsx'));
 const TITLES: Record<string, string> = { brain: 'Brain', today: 'Today', tidy: 'Tidy up', skills: 'Skills', review: 'Waiting for you', search: 'Search', settings: 'Settings', plugin: 'Plugin' };
 
 function Shell() {
+  useWorkspaceCommands();
   const route = useRoute((state) => state.route);
   const { name, kind } = useVault((state) => state.info);
   const { sidebarOpen, drawerOpen, palette, capture, run } = useUi();
