@@ -36,6 +36,8 @@ export type Handler = (req: Req, res: ServerResponse, ctx: Ctx) => unknown;
 
 interface Route {
   method: string;
+  /** As it was written: "/api/notes/*". */
+  path: string;
   pattern: RegExp;
   names: string[];
   handler: Handler;
@@ -50,7 +52,7 @@ export class Router {
       names.push(name ?? '*');
       return part === '*' ? '(.+)' : '([^/]+)';
     });
-    this.#routes.push({ method, pattern: new RegExp(`^${source}$`), names, handler });
+    this.#routes.push({ method, path, pattern: new RegExp(`^${source}$`), names, handler });
     return this;
   }
 
@@ -58,6 +60,17 @@ export class Router {
   post = (path: string, handler: Handler): this => this.#add('POST', path, handler);
   put = (path: string, handler: Handler): this => this.#add('PUT', path, handler);
   delete = (path: string, handler: Handler): this => this.#add('DELETE', path, handler);
+
+  /** A router that knows these routes, such as "GET /api/notes/*", and nothing else. */
+  only(names: string[]): Router {
+    const few = new Router();
+    for (const name of names) {
+      const route = this.#routes.find(({ method, path }) => `${method} ${path}` === name);
+      if (!route) throw new Error(`There is no route "${name}".`);
+      few.#routes.push(route);
+    }
+    return few;
+  }
 
   match(method: string, pathname: string): { handler: Handler; params: Record<string, string> } | 'wrong-method' | null {
     let known = false;
