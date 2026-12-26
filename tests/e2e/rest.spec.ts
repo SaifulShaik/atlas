@@ -80,6 +80,18 @@ test('the brain of the company rests at once', async ({ page }) => {
   expect(await during(page, 60)).toEqual(NOTHING);
 });
 
+test.describe('with something wrong', () => {
+  test.use({ vault: { 'Sales/Defects/Slow.md': '---\ntype: defect\nseverity: 3\n---\n', 'Sales/Server.md': '---\ntype: subscription\nnext: 2026-01-31\nevery: month\n---\n' } });
+
+  test('a red brain rests as well', async ({ page, app }) => {
+    await app.ctx.settings.update({ brain: { spin: false } });
+    await open(page, '/');
+    await expect(page.getByRole('application')).toHaveAttribute('data-red', /./);
+    await during(page, 3);
+    expect(await during(page, 60)).toEqual(NOTHING);
+  });
+});
+
 test('a hidden page draws nothing, also when notes change, and goes on when it is shown', async ({ page, app }) => {
   await open(page, '/');
   await during(page, 2);
@@ -125,7 +137,7 @@ test('views without a brain load no part of it', async ({ page }) => {
   // The brain's own files, the 3D library, the skills, and what turns Markdown into pages.
   const heavy = /three|BrainCanvas|MiniBrain|brain\/(?!data|types)|dots|worker|markdown-it|\/Markdown|api\/(?:skills|claude)/;
   const loaded = (): string[] => asked.filter((path) => heavy.test(path));
-  for (const path of ['/today', '/tidy', '/settings']) {
+  for (const path of ['/today', '/tidy', '/subscriptions', '/defects', '/settings']) {
     await page.goto(path);
     await page.getByRole('heading', { level: 1 }).waitFor();
     await page.waitForLoadState('networkidle').catch(() => {});
