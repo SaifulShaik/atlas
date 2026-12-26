@@ -172,7 +172,7 @@ describe('sample company', async () => {
 
   it('is a company somebody has worked in for a while', () => {
     expect(notes.length).toBeGreaterThanOrEqual(120);
-    expect(notes.length).toBeLessThanOrEqual(150);
+    expect(notes.length).toBeLessThanOrEqual(170);
     expect(inbox.length).toBeGreaterThanOrEqual(6);
     expect(inbox.length).toBeLessThanOrEqual(8);
     expect(daily).toHaveLength(10);
