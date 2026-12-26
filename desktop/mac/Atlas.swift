@@ -115,11 +115,42 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     return true
   }
 
+  /// WebKit pauses the page by itself while the window is closed, minimised or covered. After ten minutes the page goes too.
+  func windowDidChangeOcclusionState(_ note: Notification) {
+    unseen?.invalidate()
+    unseen = nil
+    if window.occlusionState.contains(.visible) { return comeBack() }
+    // For a quick check: open Atlas.app --args -DropAfter 20
+    let chosen = UserDefaults.standard.double(forKey: "DropAfter")
+    let time = chosen > 0 ? chosen : 600
+    unseen = Timer.scheduledTimer(withTimeInterval: time, repeats: true) { [weak self] _ in self?.dropPage() }
+    unseen?.tolerance = time / 10
+  }
+
+  /// Frees the memory of the page, unless the page says that something would be lost. Then it asks again later.
+  private func dropPage() {
+    guard left == nil, let url = web.url, isHome(url), window.attachedSheet == nil else { return }
+    web.evaluateJavaScript("dispatchEvent(new Event('atlas:let-go', { cancelable: true }))") { answer, _ in
+      guard answer as? Bool == true, self.unseen != nil, !self.quitting else { return }
+      self.unseen?.invalidate()
+      self.unseen = nil
+      self.left = url
+      self.putEmptyPage()
+    }
+  }
+
+  private func comeBack() {
+    guard let url = left else { return }
+    left = nil
+    web.load(URLRequest(url: url))
+    window.makeFirstResponder(web)
+  }
+
   func applicationShouldTerminate(_ app: NSApplication) -> NSApplication.TerminateReply {
     guard !quitting, home != nil else { quitting = true; return .terminateNow }
     quitting = true
     // The page saves what was typed a moment ago when it hears this.
-    web.evaluateJavaScript("dispatchEvent(new Event('pagehide')); 0") { _, _ in }
+    if left == nil { web.evaluateJavaScript("dispatchEvent(new Event('pagehide')); 0") { _, _ in } }
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
       try? self.hold.fileHandleForWriting.close()
       app.reply(toApplicationShouldTerminate: true)
