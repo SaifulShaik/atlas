@@ -1,0 +1,76 @@
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s5);
+  max-width: 44rem;
+}
+
+.part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--s2);
+}
+
+.part > * {
+  max-width: 100%;
+}
+
+.part > ul,
+.open {
+  width: 100%;
+}
+
+/* A long list stays a part of the page, and the button below it stays in reach. */
+.open {
+  max-height: 22rem;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s3);
+  width: 100%;
+}
+
+.line > div {
+  flex: 0 1 14rem;
+}
+
+.lead {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.quiet {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.words {
+  max-height: 18rem;
+  min-height: 6.5rem;
+  field-sizing: content;
+}
+
+.carry {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.end p {
+  flex: 1 1 18rem;
+}
