@@ -21,3 +21,6 @@ export const STAGES = [
 export type StageId = (typeof STAGES)[number]['id'];
 
 export const MAX_HOURS = 60;
+
+/** The last day of a plan that begins on `start`. */
+export const planEnd = (start: string, span: PlanSpan): string => addDays(start, PLAN_DAYS[span] - 1);
