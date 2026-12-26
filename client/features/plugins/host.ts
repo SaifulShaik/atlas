@@ -6,6 +6,7 @@ import { addCommands } from '../../app/commands.ts';
 import { onServerEvent } from '../../app/live.ts';
 import { go } from '../../app/router.ts';
 import { api, messageOf } from '../../lib/api.ts';
+import { keepPageWhile } from '../../lib/letGo.ts';
 import { toast } from '../../store/ui.ts';
 import { useVault } from '../../store/vault.ts';
 import { readBlocks, type Shown } from './blocks.ts';
@@ -225,5 +226,7 @@ export function startPlugins(): void {
     // After a break the server may be another one, so ask it again.
     if (event.type === 'hello') void loadPlugins();
   });
+  // A plugin can be in the middle of something, such as a timer.
+  keepPageWhile(() => running.size > 0);
   void loadPlugins();
 }
