@@ -1,0 +1,110 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
+
+/** Atlas must cost nothing while nobody uses it. These tests run with motion on and a clock they move themselves. */
+test.use({
+  vault: {
+    'Strategy/Pricing.md': 'Three plans. See [[Pipeline]] and [[Roadmap]].\n',
+    'Sales/Pipeline.md': 'Who may buy soon.',
+    'Product/Roadmap.md': 'What comes next.',
+  },
+});
+
+/** Opens a page with a brain and counts what it asks for and draws. */
+async function open(page: Page, path: string): Promise<void> {
+  await page.clock.install();
+  await page.goto(path);
+  await page.locator('canvas').waitFor();
+  await page.evaluate(() => {
+    const counts = Object.assign(window, { asked: 0, drawn: 0 });
+    const ask = window.requestAnimationFrame;
+    window.requestAnimationFrame = (run) => (counts.asked++, ask.call(window, run));
+    const draw = WebGL2RenderingContext.prototype.drawArrays;
+    WebGL2RenderingContext.prototype.drawArrays = function (...all) {
+      counts.drawn++;
+      draw.apply(this, all);
+    };
+  });
+}
+
+/** Frames asked for and calls that draw, while so many seconds pass. */
+async function during(page: Page, seconds: number): Promise<{ asked: number; drawn: number }> {
+  await page.evaluate(() => Object.assign(window, { asked: 0, drawn: 0 }));
+  await page.clock.runFor(seconds * 1000);
+  return page.evaluate(() => {
+    const { asked, drawn } = window as unknown as { asked: number; drawn: number };
+    return { asked, drawn };
+  });
+}
+
+const NOTHING = { asked: 0, drawn: 0 };
+
+/** A browser under test never hides a page by itself. */
+const setHidden = (page: Page, hidden: boolean): Promise<void> =>
+  page.evaluate((away) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: away });
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: away ? 'hidden' : 'visible' });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, hidden);
+
+test('the brain turns for a while, at most 30 times a second, and then rests until someone touches it', async ({ page }) => {
+  await open(page, '/');
+  await during(page, 3);
+  const turning = await during(page, 5);
+  expect(turning.asked).toBeGreaterThan(50);
+  expect(turning.asked).toBeLessThan(170);
+  await during(page, 25);
+  expect(await during(page, 60)).toEqual(NOTHING);
+
+  const brain = page.getByRole('application');
+  await brain.focus();
+  await page.keyboard.press('ArrowLeft');
+  expect((await during(page, 1)).drawn).toBeGreaterThan(0);
+  await during(page, 40);
+  expect(await during(page, 60)).toEqual(NOTHING);
+});
+
+test('the brain of the company rests at once', async ({ page }) => {
+  await open(page, '/company');
+  await during(page, 3);
+  expect(await during(page, 60)).toEqual(NOTHING);
+});
+
+test('a hidden page draws nothing, also when notes change, and goes on when it is shown', async ({ page, app }) => {
+  await open(page, '/');
+  await during(page, 2);
+  await setHidden(page, true);
+  await expect.poll(() => app.ctx.events.watched).toBe(false);
+  await app.ctx.notebook.create('Sales/Acme Foods.md', 'A customer. [[Pipeline]]');
+  await expect(page.getByRole('application', { name: /^Brain with 4 notes/ })).toBeAttached();
+  expect(await during(page, 10)).toEqual(NOTHING);
+  await setHidden(page, false);
+  await expect.poll(() => app.ctx.events.watched).toBe(true);
+  expect((await during(page, 1)).drawn).toBeGreaterThan(0);
+});
+
+test('the brain rests while someone works in another window', async ({ page }) => {
+  await open(page, '/');
+  await during(page, 2);
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  // It comes to a soft stop.
+  await during(page, 6);
+  expect(await during(page, 10)).toEqual(NOTHING);
+});
+
+test('leaving the brain gives everything back', async ({ page }) => {
+  await open(page, '/');
+  await page.evaluate(() => {
+    const canvas = document.querySelector('canvas')!;
+    Object.assign(window, { left: { canvas, context: canvas.getContext('webgl2') } });
+  });
+  await page.getByRole('navigation', { name: 'Views' }).getByRole('link', { name: 'Tidy up' }).click();
+  await expect(page.getByRole('heading', { name: 'Tidy up', level: 1 })).toBeVisible();
+  await expect(page.locator('canvas')).toHaveCount(0);
+  const left = await page.evaluate(() => {
+    const { canvas, context } = (window as unknown as { left: { canvas: HTMLCanvasElement; context: WebGL2RenderingContext } }).left;
+    return { width: canvas.width, lost: context.isContextLost() };
+  });
+  expect(left).toEqual({ width: 0, lost: true });
+  expect(await during(page, 30)).toEqual(NOTHING);
+});
