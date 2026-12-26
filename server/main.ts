@@ -153,7 +153,7 @@ export async function start(options: StartOptions): Promise<Running> {
     close: async () => {
       stopWatching();
       events.close();
-      runs.close();
+      await runs.close();
       skills.close();
       plugins.close();
       await closeDev?.();

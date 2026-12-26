@@ -1,14 +1,358 @@
-import type { Run } from '../shared/types.ts';
+import { randomUUID } from 'node:crypto';
+import type { NoteMeta, NotePath, Run, RunRequest } from '../shared/types.ts';
+import { toDay } from '../shared/dates.ts';
+import { dirname, titleOf } from '../shared/paths.ts';
+import { plainName } from '../shared/skills.ts';
+import { claudeStatus, findClaude, NOT_FOUND, startClaude, type ClaudeProcess } from './claude.ts';
 import type { Core } from './context.ts';
+import { badRequest, conflict, HttpError, notFound } from './http.ts';
+import { baseOf, editDraft, isReserved, newDraft, rebase, type Base } from './runs/draft.ts';
+import { ANSWER, buildPrompt, RULES } from './runs/prompt.ts';
+import { RunStore } from './runs/store.ts';
+import { ClaudeStream } from './runs/stream.ts';
 import type { SkillLibrary } from './skills.ts';
+import { cleanNewPath, cleanNotePath, revOf } from './vault.ts';
 
-/** Runs skills one after the other and keeps their drafts until someone approves them. */
+export interface RunLimits {
+  atOnce: number;
+  /** Runs that may wait for their turn. */
+  waiting: number;
+  /** Milliseconds one run may take. */
+  time: number;
+  /** US dollars one run may use. */
+  budget: number;
+  /** Decided runs to keep. */
+  history: number;
+}
+
+const budget = Number(process.env.ATLAS_RUN_BUDGET);
+const LIMITS: RunLimits = { atOnce: 2, waiting: 20, time: 10 * 60_000, budget: budget > 0 ? budget : 2, history: 200 };
+
+const MAX_REQUEST = 20_000;
+/** Claude has to write an edited note in full, and it can only write so much at once. */
+const MAX_EDIT = 60_000;
+const MAX_STEPS = 200;
+
+const isActive = ({ status }: Run): boolean => status === 'queued' || status === 'running';
+
+/** Runs skills, at most two at the same time, and keeps their drafts until someone says yes or no. */
 export class RunQueue {
-  static async open(_core: Core, _skills: SkillLibrary): Promise<RunQueue> {
-    return new RunQueue();
+  readonly #core: Core;
+  readonly #skills: SkillLibrary;
+  readonly #store: RunStore;
+  readonly #limits: RunLimits;
+  readonly #runs = new Map<string, Run>();
+  readonly #processes = new Map<string, ClaudeProcess>();
+  readonly #working = new Set<Promise<void>>();
+  /** Runs with a decision on its way, so a double click cannot save twice. */
+  readonly #deciding = new Set<string>();
+  #closed = false;
+  readonly #stopAll = (): void => {
+    for (const process of this.#processes.values()) process.stop();
+  };
+
+  private constructor(core: Core, skills: SkillLibrary, limits: Partial<RunLimits>) {
+    this.#core = core;
+    this.#skills = skills;
+    this.#limits = { ...LIMITS, ...limits };
+    this.#store = new RunStore(core.vault.appPath('runs'));
   }
+
+  static async open(core: Core, skills: SkillLibrary, limits: Partial<RunLimits> = {}): Promise<RunQueue> {
+    const queue = new RunQueue(core, skills, limits);
+    const runs = await queue.#store.load();
+    for (const run of runs) queue.#runs.set(run.id, run);
+    for (const run of runs.filter(isActive)) {
+      await queue.#fail(run, 'Atlas was closed while this was running. Nothing was changed. Start it again if you still need it.');
+    }
+    // Also when Atlas ends without closing properly: nothing may go on using the founder's plan.
+    process.once('exit', queue.#stopAll);
+    return queue;
+  }
+
   list(): Run[] {
-    return [];
+    return [...this.#runs.values()].sort((a, b) => b.createdAt - a.createdAt);
   }
-  close(): void {}
+
+  async close(): Promise<void> {
+    this.#closed = true;
+    process.off('exit', this.#stopAll);
+    this.#stopAll();
+    await Promise.all(this.#working);
+    await this.#store.settled();
+  }
+
+  /** Checks a request and puts it in line. */
+  async start(request: Partial<RunRequest> & { revises?: string | null }): Promise<Run> {
+    const instruction = typeof request.instruction === 'string' ? request.instruction.trim() : '';
+    if (!instruction) throw badRequest('Say what the skill should do.');
+    if (instruction.length > MAX_REQUEST) throw badRequest('Use 20,000 characters or fewer. Put longer texts in a note and choose that note.');
+    const revised = request.revises ? this.#get(request.revises) : null;
+    const checkQueue = (): void => {
+      if (this.list().filter(isActive).length >= this.#limits.waiting) throw conflict('too_many', 'Enough runs are waiting already. Let some of them finish first.');
+      if (revised && (revised.status !== 'waiting' || !revised.draft || this.#deciding.has(revised.id))) throw conflict('decided', 'That draft is no longer waiting for you.');
+    };
+    checkQueue();
+    const { skillId, notePath, mode } = revised ?? {
+      skillId: request.skillId,
+      notePath: request.notePath ? cleanNotePath(request.notePath) : null,
+      mode: request.mode === 'edit' ? ('edit' as const) : ('new' as const),
+    };
+    if (notePath && !this.#core.notebook.has(notePath)) throw notFound(`"${titleOf(notePath)}" is no longer there. Choose another note.`);
+    if (mode === 'edit' && !notePath) throw badRequest('Choose the note to change.');
+    if (mode === 'edit' && this.#core.notebook.peek(notePath!)!.content.length > MAX_EDIT) {
+      throw badRequest('This note is too long to be changed in one go. Ask for a new note instead.');
+    }
+    const skill = typeof skillId === 'string' ? await this.#skills.read(skillId) : null;
+    if (!skill) throw notFound('That skill is not on this computer any more.');
+    const { problem } = await claudeStatus();
+    if (problem) throw conflict('claude', problem);
+    // Another window may have decided or started something in the meantime.
+    checkQueue();
+
+    const run: Run = {
+      id: randomUUID(),
+      skillId: skill.meta.id,
+      skillName: plainName(skill.meta.name),
+      notePath,
+      instruction,
+      mode,
+      status: 'queued',
+      createdAt: Date.now(),
+      startedAt: null,
+      finishedAt: null,
+      decidedAt: null,
+      costUsd: null,
+      error: null,
+      steps: [],
+      draft: null,
+      savedPath: null,
+      revises: revised?.id ?? null,
+    };
+    // Both at once, so nothing can come between the check and the new state.
+    await Promise.all([revised && this.#change(revised, { status: 'rejected', decidedAt: run.createdAt }), this.#change(run, {})]);
+    this.#fill();
+    return run;
+  }
+
+  async stop(id: string): Promise<Run> {
+    const run = this.#get(id);
+    if (!isActive(run)) throw conflict('finished', 'This run is over already.');
+    await this.#change(run, { status: 'stopped', finishedAt: Date.now() });
+    this.#processes.get(id)?.stop();
+    await this.#reopen(run);
+    return run;
+  }
+
+  /** Saves the draft, with the changes the founder made to it. The only way anything from a skill reaches a note. */
+  approve(id: string, { path, content }: { path?: unknown; content?: unknown }): Promise<Run> {
+    return this.#decide(id, 'waiting', async (run) => {
+      const { notebook } = this.#core;
+      if (typeof content !== 'string') throw badRequest('Send the text to save.');
+      const draft = { ...run.draft!, content };
+      let saved: NoteMeta;
+      if (run.mode === 'edit') {
+        const target = this.#findNote(run);
+        if (!target) {
+          await this.#change(run, { mode: 'new', draft: { ...draft, before: null, baseRev: null } });
+          throw conflict('gone', 'The note is no longer there. Your draft is now a new note: check its name and folder, then save it.');
+        }
+        try {
+          saved = await notebook.save(target, content, baseOf(draft));
+        } catch (error) {
+          if (!(error instanceof HttpError) || error.code !== 'changed') throw error;
+          const newer = rebase(draft, error.details as { content: string; rev: string });
+          await this.#change(run, { draft: newer.draft });
+          throw conflict(
+            'changed',
+            newer.fits
+              ? 'The note changed after this draft was written, so nothing was saved yet. The draft now fits the newer text. Check it and apply it.'
+              : 'The note changed in the same places after this draft was written, so nothing was saved yet. Lines with a minus are what would be lost now.',
+          );
+        }
+      } else {
+        const wanted = cleanNewPath(path);
+        if (isReserved(wanted)) throw badRequest('AI tools read notes with this name as instructions. Choose another name.');
+        saved = await notebook.create(wanted, content);
+      }
+      await this.#change(run, { status: 'approved', decidedAt: Date.now(), savedPath: saved.path, draft: { ...draft, title: saved.title, path: saved.path } });
+    });
+  }
+
+  reject(id: string): Promise<Run> {
+    return this.#decide(id, 'waiting', (run) => this.#change(run, { status: 'rejected', decidedAt: Date.now() }));
+  }
+
+  /** Takes a decision back. A saved note goes to the trash, a changed one gets its earlier text, and the draft waits again. */
+  undo(id: string): Promise<Run> {
+    return this.#decide(id, ['approved', 'rejected'], async (run) => {
+      const { notebook } = this.#core;
+      const { draft, savedPath } = run;
+      if (!draft) throw conflict('no_draft', 'There is no draft left to go back to.');
+      if (run.status === 'approved' && savedPath) {
+        const note = notebook.has(savedPath) ? await notebook.read(savedPath).catch(() => null) : null;
+        if (note && note.meta.rev !== revOf(draft.content)) throw conflict('changed', `"${titleOf(savedPath)}" was changed since, so it stays as it is.`);
+        if (run.mode === 'edit') {
+          if (!note || draft.before === null) throw conflict('gone', `"${titleOf(savedPath)}" is no longer there.`);
+          const { rev } = await notebook.save(savedPath, draft.before, note.meta.rev);
+          draft.baseRev = rev;
+        } else if (note) await notebook.trash(savedPath);
+      }
+      await this.#change(run, { status: 'waiting', decidedAt: null, savedPath: null });
+    });
+  }
+
+  #get(id: string): Run {
+    const run = this.#runs.get(id);
+    if (!run) throw notFound('That run is no longer there.');
+    return run;
+  }
+
+  async #decide(id: string, from: Run['status'] | Run['status'][], act: (run: Run) => Promise<void>): Promise<Run> {
+    const run = this.#get(id);
+    if (this.#deciding.has(id) || ![from].flat().includes(run.status)) throw conflict('decided', 'This draft was decided already.');
+    this.#deciding.add(id);
+    try {
+      await act(run);
+      return run;
+    } finally {
+      this.#deciding.delete(id);
+    }
+  }
+
+  /** The note an edit belongs to, also after it was moved. */
+  #findNote({ notePath, draft }: Run): NotePath | null {
+    const { notebook } = this.#core;
+    if (notePath && notebook.has(notePath)) return notePath;
+    const same = notebook.list().filter(({ rev }) => rev === baseOf(draft!));
+    return same.length === 1 ? same[0]!.path : null;
+  }
+
+  /** Every change of a run goes through here: it is kept on disk and told to the open windows. */
+  async #change(run: Run, change: Partial<Run>): Promise<void> {
+    Object.assign(run, change);
+    this.#runs.set(run.id, run);
+    this.#core.events.send({ type: 'run', run });
+    await this.#store.save(run);
+    await this.#trim();
+  }
+
+  async #trim(): Promise<void> {
+    const old = this.list()
+      .filter((run) => !isActive(run) && run.status !== 'waiting')
+      .slice(this.#limits.history);
+    for (const { id } of old) {
+      this.#runs.delete(id);
+      await this.#store.remove(id);
+    }
+  }
+
+  async #fail(run: Run, error: string): Promise<void> {
+    await this.#change(run, { status: 'failed', error, finishedAt: Date.now() });
+    await this.#reopen(run);
+  }
+
+  /** The new version did not work out, so the draft it should have replaced waits again. */
+  async #reopen({ revises }: Run): Promise<void> {
+    const earlier = revises ? this.#runs.get(revises) : undefined;
+    if (earlier?.status === 'rejected') await this.#change(earlier, { status: 'waiting', decidedAt: null });
+  }
+
+  /** Starts what is waiting, as long as there is room. */
+  #fill(): void {
+    const next = this.list().reverse().filter(({ status }) => status === 'queued');
+    while (!this.#closed && next.length && this.#working.size < this.#limits.atOnce) {
+      const work = this.#work(next.shift()!).finally(() => {
+        this.#working.delete(work);
+        this.#fill();
+      });
+      this.#working.add(work);
+    }
+  }
+
+  async #work(run: Run): Promise<void> {
+    // The status changes right away, so the next look at the queue does not find this run again.
+    const started = this.#change(run, { status: 'running', startedAt: Date.now(), steps: [{ at: Date.now(), text: 'Reading the skill' }] });
+    try {
+      await started;
+      const draft = await this.#ask(run);
+      if (run.status === 'running') await this.#change(run, { status: 'waiting', finishedAt: Date.now(), draft });
+    } catch (error) {
+      // Somebody stopped it, and that is already written down.
+      if (run.status !== 'running') return;
+      const known = error instanceof HttpError;
+      if (!known) console.error('A run failed:', error instanceof Error ? error.message : 'unknown reason');
+      await this.#fail(run, known ? error.message : 'Something went wrong on the Atlas side. Nothing was changed.').catch(() => {});
+    }
+  }
+
+  async #ask(run: Run): Promise<Run['draft']> {
+    const { vault, notebook, settings } = this.#core;
+    const failed = (message: string): HttpError => new HttpError(502, 'failed', message);
+    const [file, skill] = await Promise.all([findClaude(), this.#skills.read(run.skillId)]);
+    if (!file) throw failed(NOT_FOUND);
+    if (!skill) throw failed('That skill is not on this computer any more.');
+    let note: Base | null = null;
+    if (run.notePath) {
+      const { meta, content } = await notebook.read(run.notePath);
+      note = { path: run.notePath, content, rev: meta.rev };
+    }
+    const chain = this.#chain(run);
+    const prompt = buildPrompt({
+      skill: { name: run.skillName, content: skill.content, folder: skill.folder, files: skill.files },
+      requests: chain.map(({ instruction }) => instruction),
+      mode: run.mode,
+      note,
+      earlier: chain.at(-2)?.draft?.content ?? null,
+      notes: notebook.list(),
+      areas: settings.value.areas,
+      today: toDay(new Date()),
+    });
+
+    const tell = (text: string): void => {
+      if (run.status !== 'running' || run.steps.at(-1)?.text === text || run.steps.length >= MAX_STEPS) return;
+      run.steps.push({ at: Date.now(), text });
+      this.#core.events.send({ type: 'run', run });
+    };
+    const stream = new ClaudeStream({ vault: vault.root, skill: skill.folder, onStep: tell });
+    if (run.status !== 'running' || this.#closed) throw failed('Stopped.');
+    const { model } = settings.value.skills;
+    const child = startClaude(file, { prompt, rules: RULES, answer: ANSWER, cwd: vault.root, extra: skill.folder, model, budget: this.#limits.budget }, (line) => {
+      if (!stream.read(line)) child.stop();
+    });
+    this.#processes.set(run.id, child);
+    let late = false;
+    const timer = setTimeout(() => {
+      late = true;
+      child.stop();
+    }, this.#limits.time);
+    const { code, errors } = await child.ended;
+    clearTimeout(timer);
+    this.#processes.delete(run.id);
+
+    run.costUsd = stream.costUsd;
+    if (this.#closed) throw failed('Atlas was closed while this was running. Nothing was changed. Start it again if you still need it.');
+    if (late) throw failed(`This took longer than ${Math.round(this.#limits.time / 60_000)} minutes, so Atlas stopped it. Try again with a smaller task.`);
+    if (!stream.answer) throw failed(stream.explain(code, errors));
+    return note && run.mode === 'edit' ? editDraft(stream.answer, note) : newDraft(stream.answer, this.#folderFor(note?.path ?? null, skill.meta.area), (path) => notebook.has(path));
+  }
+
+  /** The run and the ones it improves on, oldest first. */
+  #chain(run: Run): Run[] {
+    const chain = [run];
+    for (let earlier = run.revises; earlier && chain.length < 20; earlier = chain[0]!.revises) {
+      const before = this.#runs.get(earlier);
+      if (!before) break;
+      chain.unshift(before);
+    }
+    return chain;
+  }
+
+  /** Next to the note it is about, otherwise in the area of the skill. */
+  #folderFor(notePath: NotePath | null, skillArea: string | null): string {
+    const { areas, folders } = this.#core.settings.value;
+    const area = notePath && this.#core.notebook.peek(notePath)?.meta.area;
+    if (notePath && area) return dirname(notePath).replace(/\/Playbooks$/, '');
+    return areas.find(({ id }) => id === skillArea)?.folder ?? folders.inbox;
+  }
 }
