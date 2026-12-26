@@ -36,6 +36,8 @@ interface UiState {
   /** The drawer on small screens. */
   drawerOpen: boolean;
   sidePanelOpen: boolean;
+  /** The side panel over the text, on screens too narrow for both. */
+  sidePanelOver: boolean;
   /** What the command palette shows first, or null while it is closed. */
   palette: 'all' | 'commands' | null;
   /** The capture window, with text to start from. */
@@ -50,6 +52,7 @@ export const useUi = create<UiState>()(() => ({
   sidebarOpen: load('sidebar', true),
   drawerOpen: false,
   sidePanelOpen: load('side-panel', true),
+  sidePanelOver: false,
   palette: null,
   capture: null,
   run: null,
@@ -63,8 +66,12 @@ export const toggleSidebar = (): void =>
     return { sidebarOpen: !sidebarOpen };
   });
 
+/** Below this width the side panel slides over the text. */
+export const NARROW = '(max-width: 68.75rem)';
+
 export const toggleSidePanel = (): void =>
-  useUi.setState(({ sidePanelOpen }) => {
+  useUi.setState(({ sidePanelOpen, sidePanelOver }) => {
+    if (matchMedia(NARROW).matches) return { sidePanelOver: !sidePanelOver };
     store('side-panel', !sidePanelOpen);
     return { sidePanelOpen: !sidePanelOpen };
   });
