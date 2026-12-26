@@ -71,6 +71,14 @@
   background: var(--hover);
 }
 
+.company small {
+  flex: none;
+  margin-left: 0.15rem;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-weight: 400;
+}
+
 .company svg {
   flex: none;
   color: var(--text-3);

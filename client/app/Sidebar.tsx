@@ -1,14 +1,15 @@
-import { Brain, ChevronDown, Hammer, Inbox, ListTodo, MoonStar, Network, PanelLeft, Puzzle, Search, Settings2, SquarePen, Stamp, SunMedium, Unplug, type LucideIcon } from 'lucide-react';
+import { Brain, ChevronDown, Hammer, Inbox, ListTodo, MoonStar, Network, PanelLeft, Plus, Puzzle, Search, Settings2, SquarePen, Stamp, SunMedium, Unplug, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, type FocusEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { inboxNotes, isTemplate, useVault, type VaultState } from '../store/vault.ts';
 import { useRuns, waitingRuns } from '../store/runs.ts';
 import { openCapture, openPalette, toggleSidebar, useUi } from '../store/ui.ts';
 import { updateSettings } from '../store/actions.ts';
+import { KIND, loadWorkspaces, openAddWorkspace, OVER, switchTo, useWorkspaces } from '../store/workspaces.ts';
 import Explorer from '../features/explorer/index.tsx';
 import { usePlugins } from '../features/plugins/host.ts';
 import { today } from '../lib/time.ts';
-import { A, Button, IconButton, Kbd, Menu, Tip } from '../ui/index.ts';
+import { A, Button, IconButton, Kbd, Menu, Tip, type MenuEntry } from '../ui/index.ts';
 import { commandKeys } from './commands.ts';
 import { go, useRoute, type Route, type ViewId } from './router.ts';
 import css from './shell.module.css';
@@ -81,34 +82,45 @@ function PluginItems() {
   return names.map((id, i) => i % 2 === 0 && <Item key={id} to={{ view: 'plugin', id }} icon={Puzzle} label={names[i + 1]!} />);
 }
 
+/** The name of the open workspace with its kind in words, and the way to the other ones. */
+function WorkspaceMenu() {
+  const { name, kind, demo, workspace } = useVault((state) => state.info);
+  const list = useWorkspaces((state) => state.list);
+  const light = document.documentElement.dataset.theme === 'light';
+  const entries: MenuEntry[] = [
+    ...list.map(({ id, name: label, kind: what, missing }) => ({ label, detail: missing ? 'Folder is missing' : KIND[what], checked: id === workspace, run: () => switchTo(id) })),
+    !!list.length && { label: 'Add a workspace', icon: Plus, run: openAddWorkspace },
+    !!list.length && '-',
+    { label: 'Settings', icon: Settings2, keys: commandKeys('go-settings'), run: () => go({ view: 'settings' }) },
+    light
+      ? { label: 'Use the dark theme', icon: MoonStar, run: () => updateSettings({ theme: 'dark' }) }
+      : { label: 'Use the light theme', icon: SunMedium, run: () => updateSettings({ theme: 'light' }) },
+  ];
+  return (
+    <Menu label="Workspace" entries={entries}>
+      <button type="button" className={css.company} onFocus={() => void loadWorkspaces()}>
+        <span className="truncate">{name}</span>
+        <small>{demo ? 'Sample' : KIND[kind]}</small>
+        <ChevronDown size={14} strokeWidth={2} aria-hidden />
+      </button>
+    </Menu>
+  );
+}
+
 export function Sidebar() {
-  const name = useVault((state) => state.info.name);
   const demo = useVault((state) => state.info.demo);
   const online = useVault((state) => state.online);
+  const over = useVault((state) => state.over);
   const due = useVault(dueCount);
   const inbox = useVault((state) => inboxNotes(state).length);
   const waiting = useRuns((state) => waitingRuns(state).length);
-  const light = document.documentElement.dataset.theme === 'light';
   const drawer = useDrawerFocus();
 
   return (
     <div className={css.sidebar} id="sidebar" {...drawer}>
       <div className={css.top}>
         <div className={css.brand}>
-          <Menu
-            label="Workspace"
-            entries={[
-              { label: 'Settings', icon: Settings2, keys: commandKeys('go-settings'), run: () => go({ view: 'settings' }) },
-              light
-                ? { label: 'Use the dark theme', icon: MoonStar, run: () => updateSettings({ theme: 'dark' }) }
-                : { label: 'Use the light theme', icon: SunMedium, run: () => updateSettings({ theme: 'light' }) },
-            ]}
-          >
-            <button type="button" className={css.company}>
-              <span className="truncate">{name}</span>
-              <ChevronDown size={14} strokeWidth={2} aria-hidden />
-            </button>
-          </Menu>
+          <WorkspaceMenu />
           <IconButton label="Hide the sidebar" icon={PanelLeft} keys={commandKeys('sidebar')} onClick={toggleSidebar} />
         </div>
         <button type="button" className={css.find} onClick={() => openPalette()}>
@@ -139,7 +151,12 @@ export function Sidebar() {
 
       {(!online || demo) && (
         <div className={css.foot}>
-          {!online ? (
+          {over ? (
+            <p className={css.offline} role="status">
+              <Unplug size={15} strokeWidth={1.75} aria-hidden />
+              {OVER}
+            </p>
+          ) : !online ? (
             <p className={css.offline} role="status">
               <Unplug size={15} strokeWidth={1.75} aria-hidden />
               Atlas stopped. Start it again in the terminal. This page reconnects by itself.
