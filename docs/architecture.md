@@ -42,6 +42,15 @@ A feature owns its folder and does not import from another feature, with two exc
 
 Every note has a `rev`, a hash of its content. A save sends the `rev` it started from. If the file changed in the meantime the server answers `409` with code `changed` and the newer text, and nothing is overwritten.
 
+## Notes with a type
+
+A subscription or a defect is a note with `type:` in its front matter. There is no other storage.
+
+- `shared/records.ts` reads single values from any front matter and never throws. `changeProps()` changes some and leaves the rest as written, with comments and order.
+- `shared/subscriptions.ts` works out the next payment, totals and folders. `upcomingReminders()` lists what to be reminded of in the next days, with ids that stay the same. Nothing is written until someone says it was paid.
+- `shared/defects.ts` reads defects and works out how red each area is. `shared/noticed.ts` holds the rules behind "Atlas noticed". What was left is kept in `.atlas/tidy.json` with keys that start with `noticed:`.
+- `client/store/records.ts` reads both once after each change, for all views.
+
 ## Workspaces
 
 A workspace is one folder with its own `.atlas`. The list of them is `workspaces.json` in the config folder of this computer (`server/config.ts`), next to the consent for plugins. It holds an id, a name, a kind (`business` or `personal`) and a folder, and nothing else depends on it. When it is broken, Atlas puts it aside as `workspaces.broken-….json` and starts with the usual folder.
