@@ -229,6 +229,27 @@ describe('asking for changes', () => {
     await until((await begin({ revises: first.id, instruction: 'Shorter' })).id, 'failed');
     expect((await run(first.id)).status).toBe('waiting');
   });
+
+  it.each(['broken', 'hang'] as const)('never leaves a moment without the earlier draft (%s)', async (kind) => {
+    const first = await until((await begin()).id, 'waiting');
+    await claude.play({ kind });
+    const { events } = server.ctx;
+    const send = events.send.bind(events);
+    const missing: string[] = [];
+    events.send = (event) => {
+      send(event);
+      // Looks at everything as soon as the current step is over, before anything reaches the disk.
+      if (event.type === 'run') queueMicrotask(() => {
+        const [earlier, later] = [first.id, event.run.id].map((id) => server.ctx.runs.list().find((one) => one.id === id)!);
+        if (['failed', 'stopped'].includes(later!.status) && earlier!.status !== 'waiting') missing.push(later!.status);
+      });
+    };
+    const second = await begin({ revises: first.id, instruction: 'Shorter' });
+    if (kind === 'hang') await act(second.id, 'stop');
+    await until(second.id, kind === 'hang' ? 'stopped' : 'failed');
+    expect((await run(first.id)).status).toBe('waiting');
+    expect(missing).toEqual([]);
+  });
 });
 
 describe('the queue', () => {

@@ -138,9 +138,9 @@ export class RunQueue {
   async stop(id: string): Promise<Run> {
     const run = this.#get(id);
     if (!isActive(run)) throw conflict('finished', 'This run is over already.');
-    await this.#change(run, { status: 'stopped', finishedAt: Date.now() });
+    const changed = [this.#change(run, { status: 'stopped', finishedAt: Date.now() }), this.#reopen(run)];
     this.#processes.get(id)?.stop();
-    await this.#reopen(run);
+    await Promise.all(changed);
     return run;
   }
 
@@ -248,8 +248,8 @@ export class RunQueue {
   }
 
   async #fail(run: Run, error: string): Promise<void> {
-    await this.#change(run, { status: 'failed', error, finishedAt: Date.now() });
-    await this.#reopen(run);
+    // Both at once, so there is no moment without a draft that waits.
+    await Promise.all([this.#change(run, { status: 'failed', error, finishedAt: Date.now() }), this.#reopen(run)]);
   }
 
   /** The new version did not work out, so the draft it should have replaced waits again. */
