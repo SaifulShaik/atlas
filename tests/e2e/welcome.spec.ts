@@ -17,7 +17,7 @@ test('sets up a workspace with the chosen areas and opens the first note', async
   await expect(preview.getByRole('heading', { name: 'Kitewright' })).toBeVisible();
   await expect(preview.getByText('Team')).toBeVisible();
   await expect(preview.getByText('Engineering')).toBeHidden();
-  await expect(page.getByText(/^42 notes in 11 folders/)).toBeVisible();
+  await expect(page.getByText(/^44 notes in 11 folders/)).toBeVisible();
 
   await page.getByRole('button', { name: 'Set up my workspace' }).click();
   await expect(page).toHaveURL(/\/note\/Start%20here\.md$/);
