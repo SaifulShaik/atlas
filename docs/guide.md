@@ -56,7 +56,9 @@ It also shows loose ends: notes that nothing links to, links that lead nowhere, 
 
 ## Skills and playbooks
 
-If you use Claude Code, Atlas finds the skills you have installed and sorts them into your areas. A **playbook** is a note that says which skill to use and what to do. The starter has some, such as planning a week or testing a price. Change them, or write your own in the folder `Playbooks` of an area:
+If you use Claude Code, Atlas finds the skills you have installed and sorts them into your areas. Sorted wrongly? Open the skill and choose another area. **Use this skill** asks what it should do and with which note, and the draft lands under **Waiting for you**.
+
+A **playbook** is a note that says which skill to use and what to do. The starter has some, such as planning a week or testing a price. Change them, or press **Save as a playbook** on a skill to start your own:
 
 ```
 ---
@@ -67,13 +69,14 @@ Read the daily notes of the last seven days and ...
 
 What a skill can do in Atlas:
 
-- read your notes
+- read your notes and its own files
 - draft a new note, or a change to an old one
 
 What it cannot do:
 
 - change, move or delete a note. Every draft sits under **Waiting for you** until you say yes.
-- use the internet, run programs or send anything
+- use the internet, run programs or send anything. Scripts that come with a skill are never run.
+- go on for ever. Two skills work at a time, each for ten minutes at most, and Claude Code ends each one at about $2. Start Atlas with `ATLAS_RUN_BUDGET=0.50` for a lower limit.
 
 Read a draft the way you would read one from a clever stranger. It can be wrong and sound sure, above all with numbers. The notes Claude reads for it are sent to Anthropic, under the terms of your own account. As long as no skill runs, your notes stay on your computer.
 
@@ -97,7 +100,7 @@ Links, tags, properties and tasks work as you know them. Anything that needs an 
 | --- | --- |
 | Your notes | `~/Atlas`, or the folder you chose |
 | Settings, drafts and deleted notes | `.atlas` inside that folder |
-| Skills | `~/.claude/skills` and your Claude Code plugins |
+| Skills | `~/.claude/skills`, your Claude Code plugins, and `.claude/skills` inside your notes folder |
 
 Deleted by mistake? Press Undo. Later on, the file is still in `.atlas/trash`.
 
