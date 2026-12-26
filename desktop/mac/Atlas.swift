@@ -95,6 +95,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     guard let found = output.range(of: #"http://127\.0\.0\.1:\d+(?=\s)"#, options: .regularExpression), let url = URL(string: String(output[found])) else { return }
     home = url
     web.load(URLRequest(url: url))
+    // The window can open behind another one, or while the screen is locked.
+    followSight()
   }
 
   private func fail(_ text: String) {
@@ -116,7 +118,9 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
   }
 
   /// WebKit pauses the page by itself while the window is closed, minimised or covered. After ten minutes the page goes too.
-  func windowDidChangeOcclusionState(_ note: Notification) {
+  func windowDidChangeOcclusionState(_ note: Notification) { followSight() }
+
+  private func followSight() {
     unseen?.invalidate()
     unseen = nil
     if window.occlusionState.contains(.visible) { return comeBack() }
