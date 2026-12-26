@@ -20,6 +20,7 @@ The files are always the truth. You can edit them in any other app while Atlas i
 bin/        The start command
 server/     The local server: files, API, live updates
   routes/   One file per part of the API
+  ask/      What Ask Atlas asks Claude, and what it accepts as an answer
 shared/     Code both sides use: types, Markdown parser, links, tasks, dates
 client/     The page
   app/      Shell, router, commands, themes
@@ -27,7 +28,7 @@ client/     The page
   ui/       Buttons, fields, menus, dialogs, rows
   lib/      API client, keys, time
   features/ One folder per view
-templates/  The starter notes for both kinds of workspace, and the sample company
+templates/  The starter notes for both kinds of workspace, the sample company, and in ask/ the instructions of Ask Atlas
 tests/      unit, server, e2e
 ```
 
@@ -64,6 +65,19 @@ A workspace is one folder with its own `.atlas`. The list of them is `workspaces
 - `--demo` and most tests run without a list. Then there is nothing to switch to.
 
 What a personal workspace starts with is in `PERSONAL_AREAS` (`shared/areas.ts`) and `templates/personal`.
+
+## Asking Claude
+
+Skills and Ask Atlas share one queue (`server/runs.ts`): two at a time, a limit of time and money for each, and a draft at the end. `server/claude.ts` starts `claude -p` with the fewest rights that will do, and `server/runs/stream.ts` stops it when it reports a tool it should not have.
+
+For Ask Atlas, one run goes like this:
+
+1. `request.ts` checks what the page sent and adds the open tasks of the last plan.
+2. `given.ts` chooses the notes. Up to 160,000 characters go into the prompt as text, and then Claude gets no tools. Only "all notes" of a big workspace is searched with `Glob`, `Grep` and `Read`.
+3. `prompt.ts` puts it together: our instructions from `templates/ask`, the words of the person, and everything else between marks with a random number.
+4. Claude Code returns data in a fixed shape. `plan.ts`, `fill.ts` or `question.ts` check it and write the note. They check days, add up hours, and accept as a source only a note that was given (`sources.ts`).
+
+Open questions are found by `shared/gaps.ts`, which also fills them in. It can only add lines.
 
 ## Rules that keep notes safe
 
