@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures.ts';
 
-const VIEWS = ['/', '/company', '/today', '/tidy', '/skills', '/review', '/search?q=clock', '/settings', '/note/Strategy/Price%20per%20town.md'];
+const VIEWS = ['/', '/company', '/today', '/tidy', '/skills', '/review', '/search?q=clock', '/settings', '/settings/plugins', '/note/Strategy/Price%20per%20town.md'];
 
 test.use({ vault: 'demo', viewport: { width: 390, height: 800 } });
 
