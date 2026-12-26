@@ -1,5 +1,5 @@
 import type { Bootstrap } from '../../shared/types.ts';
-import type { Router } from '../http.ts';
+import { badRequest, type Router } from '../http.ts';
 
 export default (router: Router): Router =>
   router
@@ -10,6 +10,11 @@ export default (router: Router): Router =>
       folders: notebook.folders,
     }))
     .get('/api/events', (_req, res, { events }) => events.connect(res))
+    .put('/api/looking', async (req, _res, { events }) => {
+      const { looking } = await req.json<{ looking?: unknown }>();
+      if (typeof looking !== 'boolean') throw badRequest('Say true or false.');
+      events.look(looking);
+    })
     .get('/api/settings', (_req, _res, { settings }) => settings.value)
     .put('/api/settings', async (req, _res, { settings, notebook, events, info }) => {
       const value = await settings.update(await req.json());

@@ -40,7 +40,8 @@ export class Events implements Audience {
   }
 
   /** A page says when it is hidden or shown again. With several windows the last word counts, which at worst delays a look at the disk. */
-  look(watched: boolean): void {
+  look(wanted: boolean): void {
+    const watched = wanted && this.#open.size > 0;
     if (watched === this.#watched) return;
     this.#watched = watched;
     for (const listener of this.#watching) listener(watched);
