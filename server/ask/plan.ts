@@ -1,3 +1,4 @@
+import { fromDay } from '../../shared/dates.ts';
 import { STAGES } from '../../shared/plans.ts';
 
 const from = { type: 'array', items: { type: 'string' }, description: 'Paths of the notes this comes from, exactly as given. Empty when it is in none of them.' };
@@ -53,3 +54,9 @@ export function duration(minutes: number): string {
   const [hours, rest] = [Math.floor(minutes / 60), minutes % 60];
   return [hours && `${hours} h`, rest && `${rest} min`].filter(Boolean).join(' ') || '0 min';
 }
+
+const dayName = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' });
+const withYear = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
+/** "Marketing 10 March to 16 March 2031" */
+export const planTitle = (first: string, last: string): string => `Marketing ${dayName.format(fromDay(first))} to ${withYear.format(fromDay(last))}`;
