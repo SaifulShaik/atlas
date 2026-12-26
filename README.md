@@ -35,6 +35,8 @@ For your own notes, run `npm start`. They live in `~/Atlas`. After that, `npm st
 
 **Knows what you pay for and what is wrong.** Subscriptions remind you before a payment or the end of a trial. Defects turn their area of the brain red until they are solved.
 
+**Ask Atlas.** Plan a week or a month of marketing from your ideas, let the open questions in your notes and playbooks be answered from the other notes, or just ask. Every answer names the notes it comes from, and every plan has days that show up in your tasks. It runs through your own Claude Code.
+
 **Works with your Claude skills.** Atlas finds the skills you have in [Claude Code](https://claude.com/claude-code) and sorts them into your areas. A skill reads your notes and writes a draft. Nothing is saved until you approve it. Atlas comes without skills. The guide [says where to find some](docs/guide.md#skills-and-playbooks).
 
 **Keeps business and private life apart.** Each has a workspace with its own folder, and only one is open at a time. [How that works](docs/guide.md#business-and-private-life).
@@ -49,7 +51,7 @@ For your own notes, run `npm start`. They live in `~/Atlas`. After that, `npm st
 
 - Everything is a text file in a normal folder. You can open the same folder in Obsidian or any editor at the same time.
 - There is no account, no cloud and no tracking. Atlas only answers to your own computer.
-- When you run a skill, the notes it reads are sent to Anthropic through your own Claude Code account, and count towards its limits.
+- When you ask Atlas or run a skill, the notes Claude reads are sent to Anthropic through your own Claude Code account, and count towards its limits.
 
 [What Atlas protects you from, and what it cannot](SECURITY.md)
 
