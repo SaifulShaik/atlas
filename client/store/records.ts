@@ -1,5 +1,5 @@
-import type { BrainRegion, NotePath } from '../../shared/types.ts';
-import { isOpen, readDefects, rednessOf, type Defect } from '../../shared/defects.ts';
+import type { AreaId, BrainRegion, NotePath } from '../../shared/types.ts';
+import { isOpen, readDefects, rednessOf, worstFirst, type Defect } from '../../shared/defects.ts';
 import { dueSoon, readSubscriptions, type Subscription } from '../../shared/subscriptions.ts';
 import { lastOf, useVault } from './vault.ts';
 
@@ -19,6 +19,9 @@ export const marksOf = lastOf((state, day): ReadonlyMap<NotePath, 'subscription'
 });
 
 export const useOpenDefects = (): number => useVault((state) => defectsOf(state).filter(isOpen).length);
+
+/** Open defects of each area, the worst first. Empty while the brain should not show them. */
+export const shownDefects = lastOf((state): Map<AreaId | null, Defect[]> => (state.settings.brain.showDefects ? Map.groupBy(defectsOf(state).filter(isOpen).sort(worstFirst), ({ area }) => area) : new Map()));
 
 export type Redness = Partial<Record<BrainRegion, number>>;
 

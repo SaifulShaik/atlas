@@ -14,6 +14,9 @@ export const KIND: Record<WorkspaceKind, string> = { business: 'Business', perso
 /** What the view of defects is called. At home nothing is a defect. */
 export const DEFECTS_VIEW: Record<WorkspaceKind, string> = { business: 'Defects', personal: 'Things to fix' };
 
+/** "2 defects", or "2 things to fix" at home. */
+export const defectCount = (count: number, kind: WorkspaceKind): string => (kind === 'personal' ? `${count} ${count === 1 ? 'thing' : 'things'} to fix` : `${count} ${count === 1 ? 'defect' : 'defects'}`);
+
 /** The view with all areas around the brain. Nobody calls a private life a company. */
 export const AREAS_VIEW: Record<WorkspaceKind, string> = { business: 'Company', personal: 'Areas' };
 

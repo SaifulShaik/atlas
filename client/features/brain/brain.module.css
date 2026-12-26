@@ -113,6 +113,26 @@
   color: var(--text-3);
 }
 
+/* A diamond like the marks in the brain, and the number in words for screen readers. */
+.areas .wrong {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-left: auto;
+  padding-left: var(--s2);
+}
+
+.areas .wrong i {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  rotate: 45deg;
+  background: var(--defect);
+}
+
+.areas .wrong + :last-child {
+  margin-left: 0;
+}
+
 .areas button:hover,
 .areas .kept {
   background: var(--hover);
