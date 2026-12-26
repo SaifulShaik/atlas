@@ -34,7 +34,7 @@ export async function addDefect({ title, area, component = null, severity, nextS
   const content = changeProps(`\n${text}`, { type: 'defect', severity, status: 'open', component, found: today(), 'next step': nextStep });
   const note = await api.createNote(join(home ? join(home.folder, 'Defects') : settings.folders.inbox, `${safeTitle(title)}.md`), content, true);
   applyNotes([note], []);
-  return { message: `Added "${note.title}"${home ? ` to ${home.name}` : ''}.`, path: note.path, undo: () => trashQuietly(note.path) };
+  return { message: `Added "${note.title}"${home ? ` to ${home.name}` : ''}.`, path: note.path, undo: () => trashQuietly(note.path), made: true };
 }
 
 export async function setSeverity({ path, title }: Defect, severity: Severity): Promise<Done> {

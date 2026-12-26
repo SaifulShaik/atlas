@@ -34,7 +34,7 @@ const textOfNew = (props: Change): string => changeProps(FIRST_WORDS, { type: 's
 export async function addSubscription(name: string, props: Change): Promise<Done> {
   const note = await api.createNote(join(folderForNew(), `${safeTitle(name)}.md`), textOfNew(props), true);
   applyNotes([note], []);
-  return { message: `Added "${note.title}".`, path: note.path, undo: () => trashQuietly(note.path) };
+  return { message: `Added "${note.title}".`, path: note.path, undo: () => trashQuietly(note.path), made: true };
 }
 
 /** Saves what the form says. A new name renames the note, and links to it follow. */
@@ -75,5 +75,6 @@ export async function addSubscriptions(rows: ListRow[]): Promise<Done> {
       await api.trashAll(paths);
       applyNotes([], paths);
     },
+    made: true,
   };
 }

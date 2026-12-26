@@ -6,6 +6,7 @@ import { dirname, freePath, join, safeTitle, stripMd, titleOf } from '../../shar
 import { addRelated, countLoose, insertTasks, linkName, looseEnds, makeTidyIndex, mergeInto, readThought, retarget, taskFromNote, taskLine, type LooseEnd, type NewTask, type TidyIndex } from '../../shared/tidy.ts';
 import type { NoteMeta, NotePath } from '../../shared/types.ts';
 import { api, ApiFailure, messageOf } from '../lib/api.ts';
+import { ON_PHONE } from '../lib/phone.ts';
 import { shortDate, today } from '../lib/time.ts';
 import { plural } from '../lib/words.ts';
 import { unsaved } from './actions.ts';
@@ -19,6 +20,8 @@ export interface Done {
   /** The note to look at now, if there is one. */
   path?: NotePath;
   undo: Undo;
+  /** It made new notes, so taking it back moves them to the trash. A phone may not do that. */
+  made?: true;
 }
 export type Undo = () => Promise<unknown>;
 
@@ -65,10 +68,11 @@ export async function leaveEnds(change: { add?: string[]; remove?: string[] }): 
 }
 
 /** Runs an action and tells what it did, with a way back. */
-export async function tell(action: Promise<Done>): Promise<Done | null> {
+export async function tell(work: Promise<Done>): Promise<Done | null> {
   try {
-    const done = await action;
-    toast(done.message, { action: { label: 'Undo', run: () => done.undo().catch((error: unknown) => toast(messageOf(error), { kind: 'error' })) } });
+    const done = await work;
+    const action = { label: 'Undo', run: () => done.undo().catch((error: unknown) => toast(messageOf(error), { kind: 'error' })) };
+    toast(done.message, { action: ON_PHONE && done.made ? undefined : action });
     return done;
   } catch (error) {
     toast(messageOf(error), { kind: 'error' });
@@ -162,7 +166,7 @@ async function onDailyNote(step: (path: NotePath) => Promise<Undo>): Promise<{ p
   applyNotes([note], []);
   const undo = await step(note.path);
   // The step goes back first. It stops here when someone wrote in the note since then.
-  return { path: note.path, undo: made ? undoAll([() => trash(note.path), undo]) : undo };
+  return { path: note.path, undo: made && !ON_PHONE ? undoAll([() => trash(note.path), undo]) : undo };
 }
 
 const onNote = async (into: NotePath | null, step: (path: NotePath) => Promise<Undo>): Promise<{ path: NotePath; undo: Undo }> =>
@@ -191,7 +195,7 @@ export async function saveApart(texts: string[], tasks: NewTask[], folder: strin
   if (!tasks.length) return notes;
   try {
     const added = await addTasks(tasks);
-    return { message: `${notes.message} ${added.message}`, path: notes.path, undo: undoAll([notes.undo, added.undo]) };
+    return { message: `${notes.message} ${added.message}`, path: notes.path, undo: undoAll([notes.undo, added.undo]), made: true };
   } catch (error) {
     await notes.undo().catch(() => {});
     throw error;
@@ -260,5 +264,5 @@ export async function saveThoughts(texts: string[], folder: string): Promise<Don
   }
   applyNotes(notes, []);
   const what = notes.length === 1 ? `"${notes[0]!.title}"` : `${notes.length} notes`;
-  return { message: `Saved ${what} to ${folder === useVault.getState().settings.folders.inbox ? 'the inbox' : placeName(folder)}.`, path: notes[0]?.path, undo };
+  return { message: `Saved ${what} to ${folder === useVault.getState().settings.folders.inbox ? 'the inbox' : placeName(folder)}.`, path: notes[0]?.path, undo, made: true };
 }
