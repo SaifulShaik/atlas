@@ -7,6 +7,7 @@ import { Button, Segments } from '../../ui/index.ts';
 import { save } from './save.ts';
 import { SavedField } from './SavedField.tsx';
 import css from './settings.module.css';
+import { WorkspaceList } from './Workspaces.tsx';
 
 const THEMES: { value: Theme; label: string }[] = [
   { value: 'dark', label: 'Dark' },
@@ -39,6 +40,7 @@ export function WorkspaceSettings() {
         </p>
         <p className={css.hint}>Atlas makes no backups, so include this folder in the backup of your computer. Notes in the trash stay in its hidden folder .atlas.</p>
       </div>
+      <WorkspaceList />
     </>
   );
 }

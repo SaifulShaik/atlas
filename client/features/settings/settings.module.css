@@ -63,7 +63,7 @@
   justify-items: start;
 }
 
-.item > :is(.folders, .keys, [role='alert']) {
+.item > :is(.folders, .keys, .workspaces, [role='alert']) {
   width: 100%;
 }
 
@@ -113,6 +113,23 @@
   color: var(--text-2);
 }
 
+.workspaces {
+  width: 100%;
+}
+
+.workspace {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s3) 0;
+}
+
+.workspace code {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.workspaces > li + li,
 .areas > li + li {
   border-top: 1px solid var(--line);
 }
