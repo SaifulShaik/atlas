@@ -217,6 +217,26 @@
   color: var(--warn);
 }
 
+/* The shape of the marks in the brain, with the number in words. */
+.wrong {
+  display: inline-flex;
+  gap: 0.375rem;
+  align-items: center;
+  color: var(--text-2);
+}
+
+.wrong i,
+.line > i {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  rotate: 45deg;
+  background: var(--defect);
+}
+
+.small .wrong {
+  display: none;
+}
+
 /* While one area is open the others keep only their names. */
 .small .head h3 {
   gap: 0.375rem;

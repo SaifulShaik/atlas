@@ -1,6 +1,9 @@
 import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { nextUp, type AreaFacts } from '../../../shared/company.ts';
+import { isOpen } from '../../../shared/defects.ts';
+import { useDefects } from '../../store/records.ts';
+import { defectCount, useKind } from '../../store/workspaces.ts';
 import { go } from '../../app/router.ts';
 import { cx } from '../../lib/cx.ts';
 import { A, areaColor, Dot, IconButton, NoteLink } from '../../ui/index.ts';
@@ -22,6 +25,8 @@ interface BlockProps {
 /** One area: its name, how it is doing and what is next. */
 export function Block({ facts, today, look, room, children }: BlockProps) {
   const { area, late, changed } = facts;
+  const kind = useKind();
+  const wrong = useDefects().filter((defect) => defect.area === area.id && isOpen(defect)).length;
   const open = look === 'open';
   return (
     <div role="listitem" className={cx(css.block, css[look])} data-open={open ? '' : undefined}>
@@ -32,6 +37,12 @@ export function Block({ facts, today, look, room, children }: BlockProps) {
             <Dot hue={area.hue} style={changed ? undefined : { background: 'none', boxShadow: `inset 0 0 0 1.5px ${areaColor(area.hue)}` }} />
             <span className="truncate">{area.name}</span>
           </A>
+          {wrong > 0 && (
+            <span className={cx(css.count, css.wrong)}>
+              <i aria-hidden />
+              {defectCount(wrong, kind)}
+            </span>
+          )}
           {late.length > 0 && <span className={cx(css.count, css.late)}>{late.length} late</span>}
         </h3>
         {open && <IconButton label="Back to all areas" icon={X} keys="escape" size="small" onClick={() => go({ view: 'company' })} />}
