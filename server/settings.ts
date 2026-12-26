@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs/promises';
-import type { Area, Settings } from '../shared/types.ts';
-import { DEFAULT_AREAS, MAX_AREAS, REGIONS, guessAreas, slug } from '../shared/areas.ts';
+import type { Area, Settings, WorkspaceKind } from '../shared/types.ts';
+import { DEFAULT_AREAS, MAX_AREAS, REGIONS, guessAreas, slug, startAreas } from '../shared/areas.ts';
 import { topFolder } from '../shared/paths.ts';
 import { badRequest } from './http.ts';
 import type { Vault } from './vault.ts';
@@ -108,7 +108,8 @@ export class SettingsStore {
     this.fresh = fresh;
   }
 
-  static async open(vault: Vault): Promise<SettingsStore> {
+  /** A new vault starts with the areas of its kind. */
+  static async open(vault: Vault, kind: WorkspaceKind = 'business'): Promise<SettingsStore> {
     const file = vault.appPath('settings.json');
     const saved = await fs.readFile(file, 'utf8').catch(() => null);
     if (saved !== null) {
@@ -126,7 +127,7 @@ export class SettingsStore {
       const top = topFolder(path);
       counts.set(top, (counts.get(top) ?? 0) + 1);
     }
-    const value = { ...DEFAULT_SETTINGS, areas: guessAreas(counts, DEFAULT_SETTINGS.folders) };
+    const value = { ...DEFAULT_SETTINGS, areas: guessAreas(counts, DEFAULT_SETTINGS.folders, startAreas(kind)) };
     const store = new SettingsStore(file, value, true);
     await store.#write();
     return store;
