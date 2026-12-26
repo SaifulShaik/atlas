@@ -81,7 +81,7 @@ export function Over({ run, runs, heading }: RunProps) {
         <NoteName path={run.savedPath} />.
       </>
     ) : run.status === 'approved' && run.learn ? (
-      saved ? `You saved ${saved} of ${plural(run.learn.notes.length, 'summary', 'summaries')}.` : 'Nothing is new since the last time, so there is nothing to save.'
+      saved ? `You saved ${saved} of ${plural(run.learn.notes.length, 'summary', 'summaries')}.` : run.learn.found ? 'Nothing is new since the last time, so there is nothing to save.' : 'There are no pages that Claude can read there.'
     ) : run.status === 'stopped' ? (
       'You stopped this. Nothing was changed.'
     ) : run.status === 'rejected' ? (

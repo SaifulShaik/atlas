@@ -49,10 +49,10 @@ export function Learned({ learn, chosen, onChoose }: { learn: Learning; chosen?:
   return (
     <>
       {problem && <Problem>{problem}</Problem>}
-      <p className={css.count}>
+      {found > 0 && <p className={css.count}>
         {todo ? `Read ${read.toLocaleString('en-GB')} of ${plural(todo, 'page')} that ${todo === 1 ? 'was' : 'were'} new or not looked at for long.` : `Looked at the list of ${plural(found, 'page')}.`}
         {todo > read && ' The next time goes on from here.'}
-      </p>
+      </p>}
       {failed.length > 0 && (
         <details className={css.failed}>
           <summary>
