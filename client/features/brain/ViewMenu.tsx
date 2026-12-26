@@ -24,7 +24,7 @@ export function ViewMenu({ onReset }: { onReset: () => void }) {
           ...NAMES.map(([value, label]) => ({ label, checked: labels === value, run: () => updateSettings({ brain: { labels: value } }) })),
           '-',
           { label: 'Turn by itself', checked: spin, run: () => updateSettings({ brain: { spin: !spin } }) },
-          { label: 'Show defects in red', checked: showDefects, run: () => updateSettings({ brain: { showDefects: !showDefects } }) },
+          { label: 'Show what is wrong in red', checked: showDefects, run: () => updateSettings({ brain: { showDefects: !showDefects } }) },
           { label: 'Show skills', checked: showSkills, run: () => updateSettings({ brain: { showSkills: !showSkills } }) },
           '-',
           { label: 'Reset the view', run: onReset },
