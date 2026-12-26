@@ -1,4 +1,5 @@
 import { watch, type FSWatcher } from 'node:fs';
+import type { Audience } from './events.ts';
 import type { Vault } from './vault.ts';
 
 /**
@@ -7,11 +8,13 @@ import type { Vault } from './vault.ts';
  *
  * Systems can drop a change, for example while another watcher starts or stops.
  * So it also looks by itself: twice right after the start, and then now and again.
+ * While nobody looks at Atlas that is rare, and it looks at once when someone comes back.
  */
-export function watchVault(vault: Pick<Vault, 'root'>, rescan: () => Promise<unknown>): () => void {
+export function watchVault(vault: Pick<Vault, 'root'>, rescan: () => Promise<unknown>, audience: Audience): () => void {
   const QUIET = 150;
   const LONGEST = 1500;
-  const EVERY = 15_000;
+  /** Milliseconds between two looks: when someone watches, and when nobody does. */
+  let every = { watched: 30_000, alone: 5 * 60_000 };
   let timer: NodeJS.Timeout | undefined;
   let first = 0;
   let closed = false;
@@ -30,14 +33,23 @@ export function watchVault(vault: Pick<Vault, 'root'>, rescan: () => Promise<unk
 
   const hidden = (name: string | null): boolean => name !== null && name.split(/[/\\]/).some((part) => part.startsWith('.'));
 
-  let poll = setInterval(soon, EVERY).unref();
+  let poll: NodeJS.Timeout | undefined;
+  const pace = (): void => {
+    clearInterval(poll);
+    if (!closed) poll = setInterval(soon, audience.watched ? every.watched : every.alone).unref();
+  };
+  pace();
+  const forget = audience.onWatched((watched) => {
+    pace();
+    if (watched) soon();
+  });
   const early = [500, 2000].map((time) => setTimeout(soon, time).unref());
 
   const fallBack = (): void => {
     // Some network drives cannot report changes, so look more often instead.
     watcher?.close();
-    clearInterval(poll);
-    if (!closed) poll = setInterval(soon, 4000).unref();
+    every = { watched: 4000, alone: 60_000 };
+    pace();
   };
 
   try {
@@ -51,6 +63,7 @@ export function watchVault(vault: Pick<Vault, 'root'>, rescan: () => Promise<unk
 
   return () => {
     closed = true;
+    forget();
     clearTimeout(timer);
     clearInterval(poll);
     early.forEach(clearTimeout);

@@ -58,7 +58,7 @@ export class PluginHost {
     const host = new PluginHost(core, await Consent.open(core.vault.root));
     await fs.mkdir(await host.#own('plugins'), { recursive: true });
     await host.rescan();
-    host.#stop = watchVault({ root: host.#folder }, () => host.rescan());
+    host.#stop = watchVault({ root: host.#folder }, () => host.rescan(), core.events);
     return host;
   }
 

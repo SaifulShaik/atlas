@@ -144,7 +144,7 @@ export async function start(options: StartOptions): Promise<Running> {
       resolve();
     });
   });
-  const stopWatching = watchVault(vault, () => notebook.rescan());
+  const stopWatching = watchVault(vault, () => notebook.rescan(), events);
 
   return {
     url: `http://127.0.0.1:${port}`,
