@@ -33,7 +33,7 @@ export function makeSources(given: NoteMeta[], all: NoteMeta[], from: NotePath):
       let last = 0;
       for (const link of findLinks(maskCode(text))) {
         if (link.kind !== 'wiki' || everywhere(link.target, from)) continue;
-        const begin = text.lastIndexOf('[[', link.start);
+        const begin = text.lastIndexOf('[[', link.start) - Number(link.embed);
         const end = text.indexOf(']]', link.end) + 2;
         result += text.slice(last, begin) + (link.alias ?? link.target);
         last = end;
