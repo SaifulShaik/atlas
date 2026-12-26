@@ -1,9 +1,11 @@
 import { useEffect, useState, type Ref } from 'react';
 import type { Run } from '../../../shared/types.ts';
+import { plural } from '../../lib/words.ts';
 import { Button, Problem } from '../../ui/index.ts';
 import { About, NoteName } from './About.tsx';
 import { stop, tryAgain, undo } from './actions.ts';
 import { duration, newerVersion, runTitle } from './draft.ts';
+import { Learned } from './Learned.tsx';
 import { Reading } from './Reading.tsx';
 import css from './review.module.css';
 
@@ -70,6 +72,7 @@ export function Over({ run, runs, heading }: RunProps) {
     await action(run);
     setBusy(false);
   };
+  const saved = run.learn?.notes.filter(({ savedPath }) => savedPath).length ?? 0;
   const failed = run.status === 'failed' || run.status === 'stopped';
   const status =
     run.status === 'approved' && run.savedPath ? (
@@ -77,6 +80,8 @@ export function Over({ run, runs, heading }: RunProps) {
         {run.mode === 'edit' ? 'You applied this to ' : 'You saved this as '}
         <NoteName path={run.savedPath} />.
       </>
+    ) : run.status === 'approved' && run.learn ? (
+      saved ? `You saved ${saved} of ${plural(run.learn.notes.length, 'summary', 'summaries')}.` : 'Nothing is new since the last time, so there is nothing to save.'
     ) : run.status === 'stopped' ? (
       'You stopped this. Nothing was changed.'
     ) : run.status === 'rejected' ? (
@@ -91,14 +96,15 @@ export function Over({ run, runs, heading }: RunProps) {
           </About>
           {run.status === 'failed' && <Problem>{run.error ?? 'It stopped before it was done.'}</Problem>}
           {run.draft && <Reading content={run.draft.content} />}
+          {run.learn && <Learned learn={run.learn} />}
         </div>
       </div>
-      {(failed || (!newer && run.draft)) && (
+      {(failed || (!newer && (run.draft || run.learn?.notes.length))) && (
         <footer className={css.bar}>
           <Button busy={busy} onClick={go(failed ? tryAgain : undo)}>
             {failed ? 'Try again' : run.status === 'rejected' ? 'Bring it back' : 'Undo'}
           </Button>
-          <span className={css.note}>{failed ? (run.ask ? 'Starts again with the same choices and words.' : 'Starts again with the same skill, note and words.') : run.status === 'rejected' ? 'The draft waits for you again.' : run.mode === 'edit' ? 'The note gets its earlier text back.' : 'The note goes to the trash, and the draft waits again.'}</span>
+          <span className={css.note}>{failed ? (run.learn ? 'Goes on with what was not read yet.' : run.ask ? 'Starts again with the same choices and words.' : 'Starts again with the same skill, note and words.') : run.learn ? (run.status === 'rejected' ? 'The summaries wait for you again.' : 'New notes go to the trash, changed ones get their earlier text back.') : run.status === 'rejected' ? 'The draft waits for you again.' : run.mode === 'edit' ? 'The note gets its earlier text back.' : 'The note goes to the trash, and the draft waits again.'}</span>
         </footer>
       )}
     </>
