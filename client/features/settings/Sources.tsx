@@ -26,6 +26,8 @@ function Source({ id, info: { on, read, folder }, running, onChange }: SourcePro
   const [most, setMost] = useState(20);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  /** Where the switch goes while that is being saved. */
+  const [turning, setTurning] = useState<boolean | null>(null);
   const missing = id === 'drive' && !folder;
 
   const change = async (action: () => Promise<Sources>): Promise<string | null> => {
@@ -36,6 +38,11 @@ function Source({ id, info: { on, read, folder }, running, onChange }: SourcePro
     } catch (error) {
       return messageOf(error);
     }
+  };
+  const turn = async (yes: boolean): Promise<void> => {
+    setTurning(yes);
+    setProblem(await change(() => api.setSource(id, { on: yes })));
+    setTurning(null);
   };
   const learn = async (): Promise<void> => {
     setBusy(true);
@@ -64,9 +71,9 @@ function Source({ id, info: { on, read, folder }, running, onChange }: SourcePro
       <Switch
         label={`Let Atlas read ${name}`}
         hint={missing ? 'Give the address of the folder first.' : id === 'notion' ? 'Every page that Claude can open there. Tables are left out, only pages are read.' : 'Texts, documents, tables, slides and PDFs. Pictures and films are left out.'}
-        checked={on}
+        checked={turning ?? on}
         disabled={missing}
-        onChange={(yes) => void change(() => api.setSource(id, { on: yes })).then(setProblem)}
+        onChange={(yes) => void turn(yes)}
       />
       {problem && <Problem>{problem}</Problem>}
       {on && (
