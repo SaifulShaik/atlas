@@ -33,6 +33,8 @@ For your own notes, run `npm start`. They live in `~/Atlas`. After that, `npm st
 
 **Collects your tasks.** A task is a line in any note, such as `- [ ] Ring the printer due:2027-03-05`. It turns up in Today when it is due. In the capture window you can type `friday` instead of the date.
 
+**Knows what you pay for and what is wrong.** Subscriptions remind you before a payment or the end of a trial. Defects turn their area of the brain red until they are solved.
+
 **Works with your Claude skills.** Atlas finds the skills you have in [Claude Code](https://claude.com/claude-code) and sorts them into your areas. A skill reads your notes and writes a draft. Nothing is saved until you approve it. Atlas comes without skills. The guide [says where to find some](docs/guide.md#skills-and-playbooks).
 
 **Keeps business and private life apart.** Each has a workspace with its own folder, and only one is open at a time. [How that works](docs/guide.md#business-and-private-life).
