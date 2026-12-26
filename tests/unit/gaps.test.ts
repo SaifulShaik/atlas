@@ -1,3 +1,5 @@
+import * as fs from 'node:fs/promises';
+import nodePath from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fillGaps, findGaps, waits } from '../../shared/gaps.ts';
 
@@ -53,4 +55,39 @@ describe('in a playbook', () => {
 
 it('ignores code, comments and lines that only look empty', () => {
   expect(asks('## Example\n\n```\n- Who?\n```\n\n<!-- Why? -->\n\n## End\n\n---\n')).toEqual([]);
+});
+
+describe('filling them', () => {
+  const all = (source: string, text: string, playbook = false): string => fillGaps(source, new Map(findGaps(source, { playbook }).map(({ id }) => [id, text])), { playbook });
+
+  it('puts each answer where it belongs', () => {
+    expect(fillGaps(HOME, new Map([[1, 'A clock that sends mail.'], [3, 'The letter\nand the paper'], [4, 'It was wrong for years.']]))).toBe(
+      HOME.replace('One sentence.\n', 'One sentence.\n  - A clock that sends mail.\n').replace('- \n\n## In', '- The letter\n  and the paper\n\n## In').replace('> \n', '> It was wrong for years.\n'),
+    );
+    expect(all('What is new?\n\n## Notes\n## Done\n\nYes.\n', 'This')).toBe('What is new?\n\nThis\n\n## Notes\n\nThis\n\n## Done\n\nYes.\n');
+  });
+
+  it('keeps every line with words in it, in all notes that come with Atlas', async () => {
+    const root = nodePath.join(import.meta.dirname, '../../templates');
+    let filled = 0;
+    for (const file of await fs.readdir(root, { recursive: true })) {
+      if (!file.endsWith('.md')) continue;
+      const source = await fs.readFile(nodePath.join(root, file), 'utf8');
+      const playbook = file.includes('Playbooks');
+      const after = all(source, 'NEW\nNEW', playbook).split('\n');
+      for (const line of source.split('\n')) {
+        if (!/\p{L}/u.test(line)) continue;
+        const at = after.indexOf(line);
+        expect(at, `${file}: ${line}`).toBeGreaterThanOrEqual(0);
+        after.splice(0, at + 1);
+      }
+      if (source !== all(source, 'NEW', playbook)) filled++;
+    }
+    expect(filled).toBeGreaterThan(40);
+  });
+
+  it('leaves out what has no answer, and keeps the line ends of Windows', () => {
+    expect(fillGaps(HOME, new Map([[1, '  '], [99, 'x']]))).toBe(HOME);
+    expect(all('- Who?\r\n- What?\r\n', 'Ana')).toBe('- Who?\r\n  - Ana\r\n- What?\r\n  - Ana\r\n');
+  });
 });
