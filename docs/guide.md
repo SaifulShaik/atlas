@@ -122,7 +122,7 @@ What it cannot do:
 - use the internet, run programs or send anything. Scripts that come with a skill are never run.
 - go on for ever. Two skills work at a time, each for ten minutes at most, and Claude Code ends each one at about $2. Start Atlas with `ATLAS_RUN_BUDGET=0.50` for a lower limit.
 
-Read a draft the way you would read one from a clever stranger. It can be wrong and sound sure, above all with numbers. The notes Claude reads for it are sent to Anthropic, under the terms of your own account. As long as no skill runs, your notes stay on your computer.
+Read a draft the way you would read one from a clever stranger. It can be wrong and sound sure, above all with numbers. The notes Claude reads for it are sent to Anthropic, under the terms of your own account. As long as no skill runs and nothing is switched on under Settings, Phone, your notes stay on your computer.
 
 No skills yet? There is a large free collection under the MIT licence at [github.com/alirezarezvani/claude-skills](https://github.com/alirezarezvani/claude-skills). In Claude Code, add it with `/plugin marketplace add alirezarezvani/claude-skills` and install what you want, or copy single skill folders into `~/.claude/skills`. Claude follows what a skill says, so read one before you install it.
 
@@ -137,6 +137,29 @@ Atlas saves what you typed before it switches, and asks when a skill is still wo
 Rename workspaces under Settings, Workspace. **Take off the list** only removes the entry: the folder and every note in it stay where they are. Atlas refuses a folder that lies inside another workspace or around it, because then the two would share notes.
 
 Next time, Atlas opens the workspace you used last.
+
+## Your phone
+
+Both parts are off until you switch them on under **Settings, Phone**. The switch for reminders counts only for the open workspace.
+
+**Reminders that ring on the phone.** The Mac app can put coming payments, ends of trials and last days to cancel into Apple Reminders, and tasks with a date if you want. They go into a list called "Atlas", or "Atlas Personal" for a personal workspace. iCloud brings them to your iPhone, where they ring also while the Mac sleeps.
+
+- macOS asks once if Atlas may use Reminders. Atlas changes and removes only what it put there itself.
+- Names and prices go through iCloud then.
+- The Mac app updates the list while it runs, for the next 60 days. Ticking a reminder off on the phone does not change your notes.
+- After you build the app again, macOS may ask once more.
+
+For another phone or calendar there is **Save calendar file**. It is a copy and does not update itself. Save and import it again when something has changed.
+
+**Atlas on the phone.** Switch on **Let connected phones in**, choose **Connect a phone** and scan the code.
+
+- The phone warns once that it does not know the certificate, because Atlas made it on your computer. Open its details and compare the SHA-256 fingerprint with the one in the settings. Go on only if they are the same.
+- It works only while Atlas runs on your computer and both are in the same Wi-Fi. Some guest networks keep devices apart, and then it cannot work.
+- A phone sees the workspace it was connected to, and only while that one is open. It can read, write, capture, tick off, and add subscriptions and defects. For everything else use the computer.
+- **Remove** in the settings locks a phone out at once. One that stays away for 60 days has to be connected again.
+- To get an icon on an iPhone, choose Share, then Add to Home Screen. If Atlas asks for a code there, copy a new link from the settings.
+
+In another network Atlas closes the way in and says so. Do not open it in a café or a hotel.
 
 ## Bringing your Obsidian vault
 
@@ -164,6 +187,7 @@ With a little JavaScript you can [write your own](plugins.md) in about ten minut
 | --- | --- |
 | Your notes | `~/Atlas`, or the folder you chose |
 | The list of your workspaces, and which plugins are on | `~/.config/atlas`, or `%APPDATA%\atlas` on Windows |
+| Switches for the phone, its certificate and the list of connected phones | In the same place, never in your notes folder |
 | Settings, drafts and deleted notes | `.atlas` inside that folder |
 | Skills | `~/.claude/skills`, your Claude Code plugins, and `.claude/skills` inside your notes folder |
 
