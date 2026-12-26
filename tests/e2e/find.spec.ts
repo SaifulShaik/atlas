@@ -47,7 +47,7 @@ test.describe('palette', () => {
     await expect(chosen(page)).toHaveText('Search all notes for "a"');
     await page.keyboard.press('ArrowDown');
     await expect(chosen(page)).toHaveAttribute('id', (await field(page).getAttribute('aria-activedescendant'))!);
-    await expect(page.getByRole('option').first()).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('dialog').getByRole('option').first()).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Escape');
     await expect(button).toBeFocused();
   });
