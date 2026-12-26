@@ -38,6 +38,20 @@ export interface Scenario {
   /** Milliseconds between two lines. */
   pace?: number;
   signedOut?: boolean;
+  /** What the connectors hold. Without it there are none. */
+  world?: World;
+  /** Calls Claude tries before it does what it was told, as if a page had talked it into them. */
+  attack?: { name: string; input: Record<string, unknown> }[];
+}
+
+export interface World {
+  /** `parent` names a folder. A folder has no text. */
+  drive?: { id: string; title: string; parent: string; text?: string; type?: string; changed?: string }[];
+  notion?: { id: string; title: string; text: string; /** Not in any list, only linked from another page. */ below?: boolean }[];
+  /** Google returns files from outside the folder too. */
+  leaky?: boolean;
+  /** Connectors that need a new sign-in. */
+  signIn?: string[];
 }
 
 export interface FakeClaude {
@@ -48,6 +62,8 @@ export interface FakeClaude {
   play: (scenario: Scenario) => Promise<void>;
   /** What the command was called with, in order. */
   calls: () => Promise<{ args: string[]; env: Record<string, string>; prompt: string; pid: number; cwd: string }[]>;
+  /** Calls that really reached a connector. */
+  reached: () => Promise<{ name: string; input: Record<string, unknown> }[]>;
   addSkill: (name: string, description: string, body?: string, files?: Record<string, string>) => Promise<void>;
   remove: () => Promise<void>;
 }
@@ -57,6 +73,67 @@ export const DRAFT = {
   summary: 'Compares the two prices and names the one customer who pays more. Check the number of places.',
   content: 'Small places pay less with the new price.\n\n- [ ] Ask one customer due:2031-03-04\n',
 };
+
+/** The connectors: what they offer, also for writing, and what they do. */
+const CONNECTORS = String.raw`
+const valuesOf = (name) => { const at = args.indexOf(name); if (at < 0) return []; const rest = args.slice(at + 1); const end = rest.findIndex((one) => one.startsWith('--')); return end < 0 ? rest : rest.slice(0, end); };
+const DRIVE = 'mcp__claude_ai_Google_Drive__';
+const NOTION = 'mcp__claude_ai_Notion__';
+const OFFERED = [...['search_files', 'read_file_content', 'create_file', 'share_file', 'trash_file', 'list_recent_files'].map((name) => DRIVE + name), ...['notion-list-pages', 'notion-fetch', 'notion-search', 'notion-update-page', 'notion-delete-pages'].map((name) => NOTION + name), 'mcp__claude_ai_Gmail__send_message'];
+const FOLDER = 'application/vnd.google-apps.folder';
+const world = scenario.world ?? {};
+const inFolder = (file, id) => { for (let at = file; at; at = world.drive.find((one) => one.id === at.parent)) if (at.parent === id) return true; return false; };
+function connector(name, input) {
+  if (name === DRIVE + 'search_files') {
+    const folder = /^'([^']+)' in ancestors and trashed = false$/.exec(input.query)?.[1];
+    const all = world.drive.filter((file) => world.leaky || inFolder(file, folder));
+    const from = Number(input.pageToken ?? 0);
+    const files = all.slice(from, from + 2).map(({ id, title, parent, type, text, changed }) => ({ id, title, parentId: parent, mimeType: type ?? (text === undefined ? FOLDER : 'text/plain'), modifiedTime: changed ?? '2031-01-01T08:00:00.000Z' }));
+    return JSON.stringify({ files, ...(from + 2 < all.length ? { nextPageToken: String(from + 2) } : {}) });
+  }
+  if (name === DRIVE + 'read_file_content') return JSON.stringify({ fileContent: world.drive.find(({ id }) => id === input.fileId).text });
+  if (name === NOTION + 'notion-list-pages') return JSON.stringify({ results: input.source === 'recent' ? [{ type: 'database', url: 'https://www.notion.so/ffffffffffffffffffffffffffffffff', title: 'A table' }, ...world.notion.filter(({ below }) => !below).map(({ id, title }) => ({ type: 'page', url: 'https://www.notion.so/' + title.replace(/ /g, '-') + '-' + id, title }))] : [] });
+  if (name === NOTION + 'notion-fetch') return JSON.stringify({ text: '<page url="' + input.id + '">\n<content>\n' + world.notion.find(({ id }) => input.id.endsWith(id)).text + '\n</content>\n</page>' });
+  throw new Error('unknown tool');
+}
+/** Does what Claude Code does around a call: asks first, runs it, and shows the answer before Claude sees it. */
+async function useTool(name, input, tools) {
+  const hooks = JSON.parse(fs.readFileSync(valuesOf('--settings')[0], 'utf8')).hooks;
+  const ask = async (event, more) => {
+    const { url, onFailure } = hooks[event][0].hooks[0];
+    try {
+      const answer = await fetch(url, { method: 'POST', body: JSON.stringify({ hook_event_name: event, tool_name: name, tool_input: input, tool_use_id: id, ...more }) });
+      if (!answer.ok) throw new Error('hook');
+      return (await answer.json()).hookSpecificOutput ?? {};
+    } catch { return onFailure === 'block' ? { permissionDecision: 'deny' } : {}; }
+  };
+  const id = 'toolu_' + process.hrtime.bigint();
+  if (!tools.includes(name)) return null;
+  const { permissionDecision } = await ask('PreToolUse', {});
+  if (permissionDecision !== 'allow' && !valuesOf('--allowedTools').includes(name)) return null;
+  if (permissionDecision === 'deny') return null;
+  fs.appendFileSync(path.join(here, 'reached'), JSON.stringify({ name, input }) + '\n');
+  const { updatedToolOutput } = await ask('PostToolUse', { tool_response: connector(name, input) });
+  return updatedToolOutput;
+}
+const CALL = /^\d+\. (mcp__\S+) with (\{.*\})$/gm;
+const callsIn = (text) => [...text.matchAll(CALL)].map(([, name, input]) => ({ name, input: JSON.parse(input) }));
+/** Makes the calls it was told to, and sums up the pages it saw. */
+async function readSource(prompt, tools) {
+  for (const { name, input } of scenario.attack ?? []) await useTool(name, input, tools);
+  const todo = callsIn(prompt);
+  const pages = [];
+  while (todo.length) {
+    const { name, input } = todo.shift();
+    const shown = (await useTool(name, input, tools)) ?? '';
+    todo.push(...callsIn(shown));
+    const [, page, text] = /^Page (\d+)\.[\s\S]*?<material mark="\w+">\n([\s\S]*)\n<\/material/.exec(shown) ?? [];
+    if (page) pages.push({ page: Number(page), gist: 'About: ' + text.replace(/<[^>]*>/g, '').trim(), facts: ['One fact'], decisions: [], open: [], area: 'none' });
+    await wait(scenario.pace ?? 0);
+  }
+  return { pages };
+}
+`;
 
 const SCRIPT = String.raw`#!/usr/bin/env node
 const fs = require('node:fs');
@@ -68,13 +145,20 @@ if (args[0] === '--version') { console.log('9.9.9 (Claude Code)'); process.exit(
 if (args[0] === 'auth') { console.log(JSON.stringify({ loggedIn: !scenario.signedOut, email: 'someone@example.com' })); process.exit(scenario.signedOut ? 1 : 0); }
 const wait = (time) => new Promise((resolve) => setTimeout(resolve, time));
 const say = async (line) => { console.log(JSON.stringify(line)); await wait(scenario.pace ?? 0); };
+${CONNECTORS}
 const end = (fields) => say({ type: 'result', subtype: 'success', is_error: false, total_cost_usd: scenario.cost ?? 0.02, result: '', ...fields });
 (async () => {
   const prompt = fs.readFileSync(0, 'utf8');
   fs.writeFileSync(path.join(here, 'calls', process.hrtime.bigint() + '.json'), JSON.stringify({ args, env: process.env, prompt, pid: process.pid, cwd: process.cwd() }));
   if (scenario.kind === 'old') { console.error("error: unknown option '--restricted'"); process.exit(1); }
-  const tools = [...args[args.indexOf('--tools') + 1].split(',').filter(Boolean), 'StructuredOutput', ...(scenario.kind === 'extra-tool' ? ['Bash'] : [])];
-  await say({ type: 'system', subtype: 'init', tools, mcp_servers: [] });
+  const tools = [...args[args.indexOf('--tools') + 1].split(',').filter(Boolean), 'StructuredOutput', ...(scenario.kind === 'extra-tool' ? ['Bash'] : []), ...(args.includes('--strict-mcp-config') || !scenario.world ? [] : OFFERED.filter((name) => !valuesOf('--disallowedTools').includes(name) && !(scenario.world.signIn ?? []).some((one) => name.includes(one.replace(' ', '_')))))];
+  await say({ type: 'system', subtype: 'init', tools, mcp_servers: scenario.world ? ['Notion', 'Google Drive'].map((name) => ({ name: 'claude.ai ' + name, status: scenario.world.signIn?.includes(name) ? 'needs-auth' : 'connected' })) : [] });
+  if (args.includes('--settings')) {
+    if (!valuesOf('--allowedTools').length) await wait(60000);
+    const output = await readSource(prompt, tools);
+    await end({ structured_output: scenario.answer.pages ? scenario.answer : args.includes('--json-schema') ? output : undefined });
+    return;
+  }
   for (const { name, input } of scenario.reads ?? []) await say({ type: 'assistant', message: { content: [{ type: 'tool_use', name, input }] } });
   if (scenario.kind === 'stubborn') process.on('SIGTERM', () => {});
   if (['hang', 'stubborn', 'extra-tool'].includes(scenario.kind)) await wait(60000);
@@ -119,6 +203,7 @@ export async function fakeClaude(skills = SKILLS): Promise<FakeClaude> {
     command,
     play,
     addSkill,
+    reached: async () => (await fs.readFile(nodePath.join(root, 'reached'), 'utf8').catch(() => '')).split('\n').filter(Boolean).map((line) => JSON.parse(line)),
     calls: async () => {
       const names = (await fs.readdir(nodePath.join(root, 'calls'))).sort((a, b) => a.length - b.length || a.localeCompare(b));
       return Promise.all(names.map(async (name) => JSON.parse(await fs.readFile(nodePath.join(root, 'calls', name), 'utf8'))));
