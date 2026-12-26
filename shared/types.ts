@@ -255,6 +255,50 @@ export interface RunRequest {
   ask?: AskRequest | null;
 }
 
+/** Where notes can come from. Each is off until somebody switches it on, for one workspace. */
+export type SourceId = 'notion' | 'drive';
+
+/** What the settings show about the sources of the open workspace. */
+export interface SourceInfo {
+  on: boolean;
+  /** Pages or files that were read so far. */
+  read: number;
+  /** For Google Drive: the address of the one folder that may be read. */
+  folder: string | null;
+}
+
+/** One page or file, summed up. */
+export interface LearnedNote extends Draft {
+  /** What the source calls it. */
+  id: string;
+  /** Address of the original. */
+  url: string;
+  /** Only its beginning was read, because it is very long. */
+  cut: boolean;
+  /** Where it was saved, after a yes. */
+  savedPath: NotePath | null;
+}
+
+/** Reading a source, and what came of it so far. */
+export interface Learning {
+  source: SourceId;
+  /** At most this many pages in one go. */
+  most: number;
+  /** What the source holds, as far as it could be listed. */
+  found: number;
+  /** How many of them are new, changed, or were not looked at for long. */
+  todo: number;
+  /** How many were looked at, also those without a change. */
+  read: number;
+  /** How many had not changed. */
+  same: number;
+  /** Titles of what could not be read or summed up. */
+  failed: string[];
+  notes: LearnedNote[];
+  /** Why it ended early. */
+  problem: string | null;
+}
+
 /** Plan the marketing of a week or a month, fill in what is open in a note, or answer a question. */
 export type AskKind = 'week' | 'month' | 'fill' | 'question';
 
@@ -321,6 +365,8 @@ export interface RunStep {
 export interface Run extends Omit<RunRequest, 'ask'> {
   id: string;
   ask: Ask | null;
+  /** Set when the run reads a source. Then it has many notes instead of one draft. */
+  learn?: Learning | null;
   skillName: string;
   status: RunStatus;
   createdAt: number;
