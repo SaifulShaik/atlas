@@ -6,6 +6,7 @@ import { startPlugins, usePlugins } from '../features/plugins/host.ts';
 import { cx } from '../lib/cx.ts';
 import { openCapture, openPalette, toggleSidebar, useUi } from '../store/ui.ts';
 import { useVault } from '../store/vault.ts';
+import { greet, useWorkspaces } from '../store/workspaces.ts';
 import { DialogHost, Toasts } from '../ui/Dialog.tsx';
 import { Button, Empty, IconButton, Skeleton } from '../ui/index.ts';
 import { commandKeys, listenForKeys } from './commands.ts';
@@ -19,6 +20,7 @@ import { renderView } from './views.tsx';
 
 const RunDialog = lazy(() => import('../features/skills/RunDialog.tsx'));
 const LinkPreview = lazy(() => import('../features/notes/LinkPreview.tsx'));
+const AddWorkspace = lazy(() => import('../features/workspaces/AddWorkspace.tsx'));
 const Welcome = lazy(() => import('../features/welcome/index.tsx'));
 
 const TITLES: Record<string, string> = { brain: 'Brain', company: 'Company', today: 'Today', tidy: 'Tidy up', skills: 'Skills', review: 'Waiting for you', search: 'Search', settings: 'Settings', plugin: 'Plugin' };
@@ -89,13 +91,16 @@ function Shell() {
 
 export function App() {
   const { status, error, info } = useVault();
+  const adding = useWorkspaces((state) => state.adding);
   const [welcomed, setWelcomed] = useState(false);
   const welcome = info.firstRun && !welcomed;
   useTheme();
   useEffect(connect, []);
   useEffect(() => (welcome ? undefined : listenForKeys()), [welcome]);
   useEffect(() => {
-    if (status === 'ready') startPlugins();
+    if (status !== 'ready') return;
+    startPlugins();
+    greet();
   }, [status]);
 
   if (status === 'loading') {
@@ -122,6 +127,11 @@ export function App() {
         </Suspense>
       ) : (
         <Shell />
+      )}
+      {adding && (
+        <Suspense fallback={null}>
+          <AddWorkspace />
+        </Suspense>
       )}
       <DialogHost />
       <Toasts />

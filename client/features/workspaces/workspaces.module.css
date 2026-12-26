@@ -1,0 +1,28 @@
+.add {
+  display: grid;
+  gap: var(--s4);
+  padding: var(--s5);
+}
+
+.add h2 {
+  font-size: var(--fs-lg);
+}
+
+.intro,
+.kind {
+  display: grid;
+  gap: var(--s2);
+  justify-items: start;
+}
+
+.intro p,
+.kind p {
+  color: var(--text-2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--s2);
+}
