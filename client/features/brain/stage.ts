@@ -342,6 +342,7 @@ export class Stage {
       const { view, picture, props } = this;
       this.updateView();
       if (this.pointer && !this.press) this.hover();
+      this.names.resting = pace === 'rest';
       this.painter.draw(view, picture);
       const most = props.labels === 'all' ? 70 : props.labels === 'none' ? (picture.chosen >= 0 ? 1 : 0) : picture.chosen >= 0 ? 14 : 7;
       if (this.labels.place(view, this.order, most, this.names, this.still ? 1000 : passed)) this.dirty = true;

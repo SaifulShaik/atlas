@@ -40,6 +40,8 @@ export interface LabelSource {
   chosen: number;
   /** Pixels of the canvas under a panel. */
   covered: { right: number; bottom: number };
+  /** The brain stands still. Names then stand on whole pixels, because between two pixels letters look blurred. */
+  resting?: boolean;
 }
 
 /** Names of notes, as HTML so they stay sharp. They never cover each other. */
@@ -73,7 +75,7 @@ export class Labels {
    * Shows names for the first notes in `order` that have room, `most` at most. `passed` is the time since the last call.
    * Returns true while names still fade in or out, so another frame is needed.
    */
-  place(view: View, order: readonly number[], most: number, { text, at, chosen, covered }: LabelSource, passed: number): boolean {
+  place(view: View, order: readonly number[], most: number, { text, at, chosen, covered, resting }: LabelSource, passed: number): boolean {
     const { taken, shown } = this;
     const boxOf = (note: number, side: number): Box => {
       view.project(at[note * 3]!, at[note * 3 + 1]!, at[note * 3 + 2]!);
@@ -116,7 +118,8 @@ export class Labels {
       }
       fading ||= leaving || label.strength < 1;
       const box = boxOf(note, label.side);
-      element.style.transform = `translate(${box.x.toFixed(1)}px, ${box.y.toFixed(1)}px)`;
+      const digits = resting ? 0 : 1;
+      element.style.transform = `translate(${box.x.toFixed(digits)}px, ${box.y.toFixed(digits)}px)`;
       element.style.opacity = String(label.strength);
       element.toggleAttribute('data-chosen', note === chosen);
     }

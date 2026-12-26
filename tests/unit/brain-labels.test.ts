@@ -44,3 +44,20 @@ it('shows as many names as fit, the chosen one first, and none over another', ()
   while (labels.place(view, order, 100, { ...source, chosen: -1 }, 50));
   expect(layer.children).toHaveLength(0);
 });
+
+it('puts names on whole pixels once the brain stands still', () => {
+  const layer = document.createElement('div');
+  const labels = new Labels(layer);
+  const view = new View();
+  view.resize(901, 703);
+  view.yaw = -Math.PI / 2 + 0.013;
+  view.pitch = 0.017;
+  view.update();
+  const source = { text: (i: number) => `Note number ${i}`, at, chosen: -1, covered: { right: 0, bottom: 0 } };
+  const whole = (): boolean => shown(layer).every(({ x, y }) => Number.isInteger(x) && Number.isInteger(y));
+  labels.place(view, order, 100, source, 50);
+  expect(whole()).toBe(false);
+  labels.place(view, order, 100, { ...source, resting: true }, 50);
+  expect(shown(layer).length).toBeGreaterThan(5);
+  expect(whole()).toBe(true);
+});
