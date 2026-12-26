@@ -1,0 +1,166 @@
+.window {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+  padding: var(--s5);
+}
+
+.window h2 {
+  font-size: var(--fs-lg);
+  overflow-wrap: anywhere;
+}
+
+.part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--s2);
+  min-width: 0;
+}
+
+.part > * {
+  max-width: 100%;
+}
+
+.label {
+  font-weight: 500;
+}
+
+.chosen {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.chosen > span:not(:empty) {
+  flex: 1;
+  min-width: 0;
+}
+
+.chosen strong,
+.chosen strong + span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chosen strong {
+  font-weight: 500;
+}
+
+.chosen strong + span {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.words {
+  max-height: 18rem;
+  field-sizing: content;
+  min-height: 6.5rem;
+}
+
+.promise {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s2);
+}
+
+.picker {
+  width: 100%;
+  border: 1px solid var(--line-control);
+  border-radius: var(--r-md);
+}
+
+.picker:focus-within {
+  border-color: var(--accent);
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 0 var(--s3);
+  color: var(--text-3);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: var(--control-lg);
+  border: 0;
+  background: none;
+  color: var(--text);
+  outline: none;
+}
+
+.choices {
+  max-height: 15rem;
+  overflow-y: auto;
+  padding: var(--s1);
+  border-top: 1px solid var(--line);
+  scroll-padding: var(--s1);
+}
+
+.suggested {
+  padding: var(--s1) var(--s2);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 2.125rem;
+  padding: 0 var(--s2);
+  border-radius: var(--r-md);
+  cursor: pointer;
+}
+
+.choice[aria-selected='true'] {
+  background: var(--pressed);
+}
+
+.choiceName {
+  flex: 0 0 auto;
+  max-width: 55%;
+}
+
+.choiceDetail {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.choiceName,
+.choiceDetail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.none {
+  padding: var(--s2);
+  color: var(--text-2);
+}
+
+@media (max-width: 47.5rem) {
+  .window {
+    padding: var(--s4);
+  }
+
+  .choice {
+    min-height: 2.75rem;
+  }
+}
