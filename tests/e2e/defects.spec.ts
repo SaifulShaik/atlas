@@ -66,6 +66,16 @@ test('the brain says in words what is wrong, leads to it, and can leave it out',
   await expect(brain(page)).not.toHaveAttribute('data-red');
 });
 
+test('the brain can show only one kind, until somebody asks for all again', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Brain options' }).click();
+  await page.getByRole('menuitemradio', { name: 'Defects', exact: true }).click();
+  const all = page.getByRole('button', { name: 'Show all notes again' });
+  await expect(all).toHaveText('Only defects');
+  await page.keyboard.press('Escape');
+  await expect(all).toBeHidden();
+});
+
 test('the company counts defects in words and lists them in the area', async ({ page }) => {
   await page.goto('/company');
   await expect(page.getByRole('list', { name: 'Areas' }).getByText('2 defects')).toBeVisible();
