@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Area, NotePath } from '../../../shared/types.ts';
 import { plainName, shortDescription } from '../../../shared/skills.ts';
 import { nextPayment, soonestFirst } from '../../../shared/subscriptions.ts';
+import { go } from '../../app/router.ts';
+import { ON_PHONE } from '../../lib/phone.ts';
 import { useToday } from '../../lib/useToday.ts';
 import { SEVERITY } from '../../store/defects.ts';
 import { shownDefects, useSubscriptions } from '../../store/records.ts';
@@ -127,6 +129,11 @@ export function AreaPanel({ area, onPick, onClose }: PickProps & { area: Area })
   return (
     <Panel title={area.name} label="Chosen area" onClose={onClose}>
       <p className={css.excerpt}>{area.purpose}</p>
+      {kind === 'business' && !ON_PHONE && inside.length > 0 && (
+        <Button className={css.main} onClick={() => go({ view: 'ask', job: 'week', area: area.id })}>
+          Plan marketing from these ideas
+        </Button>
+      )}
       {defects.length > 0 && (
         <Section title={DEFECTS_VIEW[kind]} count={defects.length} className={css.section}>
           <Rows label={`${DEFECTS_VIEW[kind]} in ${area.name}`}>
