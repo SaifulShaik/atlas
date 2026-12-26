@@ -1,3 +1,36 @@
+.totals {
+  margin-bottom: var(--s6);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.totals strong {
+  color: var(--text);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+}
+
+.left {
+  margin-top: var(--s1);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s2);
+}
+
+.fold svg {
+  transition: rotate var(--fast) var(--ease);
+}
+
+.fold[aria-expanded='true'] svg {
+  rotate: 90deg;
+}
+
 .form {
   display: grid;
   gap: var(--s4);
