@@ -119,6 +119,10 @@ describe('loose ends', () => {
     ).toEqual(['late:Sales/Acme Foods.md:Old', 'link:acme food', 'place:Loose.md', 'place:Archive', 'alone:Product/Alone.md', 'blank:Product/Blank.md', 'props:Product/Broken.md']);
   });
 
+  it('does not ask for links in subscriptions and defects', () => {
+    expect(keys({ 'Sales/A.md': '---\ntype: defect\n---\nWords', 'Sales/B.md': '---\ntype: Subscription\n---\nWords', 'Sales/C.md': '---\ntype: letter\n---\nWords' })).toEqual(['alone:Sales/C.md']);
+  });
+
   it('gives a new note a week to find its links', () => {
     const note = parseNote({ path: 'Product/Alone.md', content: 'x', created: new Date(2026, 2, 14).getTime(), modified: 0, rev: '', areas: DEFAULT_AREAS });
     expect(looseEnds([note], buildGraph([note]), settings, '2026-03-20')).toEqual([]);

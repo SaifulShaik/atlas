@@ -2,6 +2,7 @@ import type { NoteMeta, NotePath, Settings, Task } from '../types.ts';
 import { daysBetween, toDay } from '../dates.ts';
 import type { Backlink, Graph } from '../links.ts';
 import { inFolder, stripMd, titleOf, topFolder } from '../paths.ts';
+import { textOf } from '../records.ts';
 import { makeNames } from './names.ts';
 
 /** Something that could be tidier. `key` stays the same, so "leave it" can be remembered. */
@@ -28,6 +29,9 @@ export const countLoose = (ends: LooseEnd[]): number => ends.filter(({ kind }) =
 const LONG_LATE = 7;
 /** A new note gets a week to find its links. */
 const SETTLED = 7;
+
+/** Subscriptions and defects are found in their own views, so they need no links. */
+const hasPlace = ({ props }: NoteMeta): boolean => ['subscription', 'defect'].includes(textOf(props, 'type')?.toLowerCase() ?? '');
 
 export function looseEnds(notes: Iterable<NoteMeta>, graph: Graph, { folders }: Settings, today: string): LooseEnd[] {
   const ends: LooseEnd[] = [];
@@ -57,7 +61,7 @@ export function looseEnds(notes: Iterable<NoteMeta>, graph: Graph, { folders }: 
 
   for (const note of kept) {
     if (note.blank) ends.push({ kind: 'blank', key: `blank:${note.path}`, path: note.path });
-    else if (note.area !== null && !linked(note) && daysBetween(toDay(new Date(note.created)), today) >= SETTLED) ends.push({ kind: 'alone', key: `alone:${note.path}`, path: note.path });
+    else if (note.area !== null && !linked(note) && !hasPlace(note) && daysBetween(toDay(new Date(note.created)), today) >= SETTLED) ends.push({ kind: 'alone', key: `alone:${note.path}`, path: note.path });
     if (note.propsError) ends.push({ kind: 'props', key: `props:${note.path}`, path: note.path, problem: note.propsError });
   }
   return ends;
