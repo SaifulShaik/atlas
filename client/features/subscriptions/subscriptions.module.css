@@ -28,3 +28,31 @@
   color: var(--text-2);
   font-size: var(--fs-sm);
 }
+
+.due {
+  min-width: 5rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.soon {
+  color: var(--warn);
+  font-weight: 500;
+}
+
+@media (max-width: 40rem) {
+  .row {
+    flex-wrap: wrap;
+    padding-block: var(--s2);
+  }
+
+  .row > :last-child {
+    flex-basis: 100%;
+    padding-left: 1.25rem;
+  }
+
+  .due {
+    flex: 1;
+    text-align: left;
+  }
+}
