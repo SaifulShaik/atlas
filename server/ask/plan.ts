@@ -47,3 +47,9 @@ export const PLAN_ANSWER = {
   required: ['goal', 'audience', 'stages', 'schedule', 'numbers', 'missing'],
   additionalProperties: false,
 };
+
+/** "45 min", "2 h", "1 h 30 min". */
+export function duration(minutes: number): string {
+  const [hours, rest] = [Math.floor(minutes / 60), minutes % 60];
+  return [hours && `${hours} h`, rest && `${rest} min`].filter(Boolean).join(' ') || '0 min';
+}
