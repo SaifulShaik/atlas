@@ -1,8 +1,8 @@
 import type { AreaId, NoteMeta, NotePath, Settings } from './types.ts';
-import { afterCycles, cyclesUntil, readEvery, type Every } from './cycles.ts';
+import { afterCycles, cyclesUntil, readEvery, wishFor, type Every } from './cycles.ts';
 import { addDays } from './dates.ts';
 import { money, readAmount, readCurrency } from './money.ts';
-import { countOf, dayOf, flagOf, isOfType, textOf } from './records.ts';
+import { countOf, dayOf, flagOf, isOfType, textOf, type Change } from './records.ts';
 
 export type SubscriptionStatus = 'active' | 'trial' | 'cancelled';
 
@@ -190,3 +190,22 @@ export function upcomingReminders(subs: Subscription[], { today, days, remindDay
 
 /** What to show today: everything whose first day of warning has come. */
 export const dueSoon = (subs: Subscription[], today: string, remindDays: number): Reminder[] => upcomingReminders(subs, { today, days: 0, remindDays });
+
+/**
+ * What to write when somebody says it was paid: the day moves on by one payment. A day that has passed long ago
+ * moves to the next one from today on. Null when the note does not say when or how often.
+ */
+export function paidChange({ next, every, payDay, cancelBy }: Subscription, today: string): Change | null {
+  if (next === null || every === null) return null;
+  const steps = Math.max(1, cyclesUntil(next, every, today, payDay));
+  const wish = wishFor(next, payDay);
+  const day = afterCycles(next, every, steps, payDay);
+  const shortened = every !== 'week' && Number(day.slice(-2)) < wish;
+  return {
+    status: 'active',
+    next: day,
+    'pay day': shortened ? wish : null,
+    'cancel by': cancelBy === null ? undefined : afterCycles(cancelBy, every, steps),
+    'last paid': today,
+  };
+}
