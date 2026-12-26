@@ -1,0 +1,91 @@
+.part {
+  display: grid;
+  gap: var(--s4);
+  justify-items: start;
+  max-width: 38rem;
+}
+
+.part > :is(label, [role='alert']) {
+  width: 100%;
+}
+
+.part + .part {
+  padding-top: var(--s5);
+  border-top: 1px solid var(--line);
+}
+
+.hint {
+  color: var(--text-2);
+}
+
+.time {
+  width: 9rem;
+}
+
+.steps {
+  display: grid;
+  gap: var(--s2);
+  padding-left: 1.25rem;
+  color: var(--text-2);
+  list-style: decimal;
+}
+
+.code {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s5);
+  align-items: start;
+  width: 100%;
+}
+
+.code > div {
+  display: grid;
+  flex: 1 1 16rem;
+  gap: var(--s3);
+  justify-items: start;
+}
+
+.qr {
+  flex: none;
+  width: 13rem;
+  height: 13rem;
+  border-radius: var(--r-md);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.fingerprint {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.phones {
+  width: 100%;
+}
+
+.phones li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s3);
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.phones li + li {
+  border-top: 1px solid var(--line);
+}
+
+.phones li > span:first-child {
+  flex: 1;
+  font-weight: 500;
+}
+
+.phones small {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
