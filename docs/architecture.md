@@ -75,7 +75,23 @@ What a personal workspace starts with is in `PERSONAL_AREAS` (`shared/areas.ts`)
 
 ## Security
 
-A page on any website can send requests to `localhost`, so the server treats every request with suspicion. It listens on `127.0.0.1` only, and refuses requests with a foreign `Host`, `Origin` or `Sec-Fetch-Site`. Changes also need the header `x-atlas: 1` and the id of the open workspace. Paths are checked, and symbolic links that lead out of the vault are refused. The page has a strict content policy: no inline scripts, no remote scripts, and no remote images unless you allow them. Markdown is sanitised before it is shown. See `server/guard.ts` and `tests/server/guard.test.ts`.
+A page on any website can send requests to `localhost`, so the server treats every request with suspicion. The main server listens on `127.0.0.1` only, and refuses requests with a foreign `Host`, `Origin` or `Sec-Fetch-Site`. Changes also need the header `x-atlas: 1` and the id of the open workspace. Paths are checked, and symbolic links that lead out of the vault are refused. The page has a strict content policy: no inline scripts, no remote scripts, and no remote images unless you allow them. Markdown is sanitised before it is shown. See `server/guard.ts` and `tests/server/guard.test.ts`.
+
+## The phone
+
+Everything is in `server/phone/`, and all of it is off until somebody switches it on. The switches live in the config folder of this computer, so no vault can bring its own yes.
+
+**Reminders.** `wanted.ts` lists what to be reminded of, with keys that stay the same. `plan.ts` compares that with what is in the list and says what to put in and take out: only what Atlas made, and nothing that was ticked. The Mac app does the writing (`desktop/mac/Reminders.swift`). It talks to its server over the pipes of the process, and each line carries a secret made at that start. No page or plugin takes part (`link.ts`, `desktop/mac/Line.swift`). A sync follows a change of the notes after five quiet seconds, and there is one a day. `calendar.ts` writes the same list as a calendar file.
+
+**The way in over the Wi-Fi.** `door.ts` is a second server with its own rules.
+
+- It binds to one address, the private one of the default route, never to all of them. A public address is refused (`address.ts`). When the address changes it closes and says so. The Mac app tells it about changes, so nothing polls.
+- HTTPS only, TLS 1.2 or newer. The key and the certificate are made here with the `openssl` of the system (`certificate.ts`). Without it the door stays closed.
+- A phone trades a code from the QR code for a token in a cookie that no script can read. The code stands behind the `#`, which no browser sends, and leaves the address bar at once. Only a hash of the token is kept (`pairing.ts`, `devices.ts`).
+- `ALLOWED` names every route a phone may use. `Router.only()` makes a router of those, so a route added later is closed until somebody adds it to the list. Both servers answer through `server/answer.ts`, with the same limits and headers.
+- The page is the normal one with `<meta name="atlas-phone" content="yes">`. `ON_PHONE` in `client/lib/phone.ts` hides what would not work. That is only for the eyes: the server decides.
+
+`shared/qr.ts` draws the code. It is written here because the code holds a secret, and it is small. `tests/server/phone-door.test.ts` attacks all of this.
 
 ## At rest
 
@@ -99,7 +115,7 @@ The first load of Today went from 866 to 707 KB. The memory of the browser hardl
 
 ## Adding to the API
 
-Add a route in `server/routes/`, throw `badRequest()`, `notFound()` or `conflict()` with a message people can read, and add a call to `client/lib/api.ts`. Shared shapes go in `shared/types.ts`.
+A new route is closed for phones, see `ALLOWED` in `server/phone/door.ts`. Add a route in `server/routes/`, throw `badRequest()`, `notFound()` or `conflict()` with a message people can read, and add a call to `client/lib/api.ts`. Shared shapes go in `shared/types.ts`.
 
 TypeScript runs directly in Node, without a build step for the server. That means no enums, no parameter properties and `.ts` in every import path.
 
