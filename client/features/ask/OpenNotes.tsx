@@ -49,7 +49,7 @@ export function OpenNotes({ area, chosen, onArea, onChoose }: { area: string | n
   if (problem) return <Problem>{problem}</Problem>;
   if (!open) return <Skeleton lines={3} label="Looking for open notes" />;
   return (
-    <div className={css.part} role="group" aria-label="Notes to fill in">
+    <div className={css.part}>
       <div className={css.line}>
         <Select label="Notes to fill in" value={area ?? ''} onChange={(event) => onArea(event.target.value || null)}>
           <option value="">All areas ({open.length})</option>

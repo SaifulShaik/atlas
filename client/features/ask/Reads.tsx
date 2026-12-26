@@ -19,7 +19,7 @@ export function Reads({ form, onChange }: { form: AskForm; onChange: (part: Part
     else onChange(value ? { reads: 'area', area: value.slice(1) } : { reads: 'all' });
   };
   return (
-    <div className={css.part} role="group" aria-label="What Claude reads">
+    <div className={css.part}>
       <Select label="What Claude reads" value={reads === 'notes' ? 'notes' : reads === 'area' ? `:${area}` : ''} onChange={(event) => choose(event.target.value)}>
         <option value="">All notes of this workspace</option>
         {areas.map(({ id, name }) => (
