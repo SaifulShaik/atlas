@@ -1,7 +1,11 @@
 import { defineConfig } from '@playwright/test';
 
+// Two test runs at the same time would clean up each other's files. Workers inherit the name.
+process.env.ATLAS_RESULTS ??= process.env.CI ? 'test-results' : `test-results/${process.pid}`;
+
 export default defineConfig({
   testDir: 'tests/e2e',
+  outputDir: process.env.ATLAS_RESULTS,
   // Every worker starts its own server, vault and browser.
   workers: process.env.CI ? 2 : 1,
   fullyParallel: true,
