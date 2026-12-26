@@ -1,0 +1,450 @@
+.editor {
+  --step: 1.625rem;
+  --quote-step: 1.125rem;
+}
+
+.editor :global(.cm-editor) {
+  outline: none;
+}
+
+.editor :global(.cm-scroller) {
+  overflow: visible;
+  font: inherit;
+  line-height: inherit;
+}
+
+.editor :global(.cm-content) {
+  padding: 0 0 40vh;
+  caret-color: var(--accent);
+  /* Spaces at the end of a line hang there. The default moves them to the start of the next one. */
+  white-space: pre-wrap;
+}
+
+.editor :global(.cm-line) {
+  position: relative;
+  padding: 0;
+}
+
+.editor :global(.cm-cursor) {
+  border-left: 2px solid var(--accent);
+  margin-left: -1px;
+}
+
+.editor :global(.cm-selectionBackground),
+.editor :global(.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground) {
+  background: color-mix(in oklab, var(--accent) 28%, transparent);
+}
+
+.editor :global(.cm-placeholder) {
+  color: var(--text-3);
+}
+
+/* Headings */
+
+.editor :global(:is(.cm-h1, .cm-h2, .cm-h3, .cm-h4, .cm-h5, .cm-h6)) {
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.editor :global(.cm-h1) {
+  padding-top: 0.35em;
+  font-size: 1.5em;
+  letter-spacing: -0.014em;
+}
+
+.editor :global(.cm-h2) {
+  padding-top: 0.35em;
+  font-size: 1.25em;
+  letter-spacing: -0.01em;
+}
+
+.editor :global(.cm-h3) {
+  padding-top: 0.25em;
+  font-size: 1.0625em;
+}
+
+.editor :global(:is(.cm-h5, .cm-h6)) {
+  color: var(--text-2);
+}
+
+.editor :global(.cm-line:first-child) {
+  padding-top: 0;
+}
+
+.editor :global(.cm-quiet),
+.editor :global(.cm-headMark),
+.editor :global(.cm-quoteMark),
+.editor :global(.cm-html) {
+  color: var(--text-3);
+}
+
+.editor :global(.cm-headMark) {
+  font-weight: 400;
+}
+
+/* With room on the left the marks of a heading hang there, so its words stay where they are. */
+@container note (min-width: 46rem) {
+  .editor :global(.cm-headMark) {
+    position: absolute;
+    right: 100%;
+    white-space: pre;
+  }
+}
+
+/* Words */
+
+.editor :global(.cm-em) {
+  font-style: italic;
+}
+
+.editor :global(.cm-strong) {
+  font-weight: 600;
+}
+
+.editor :global(.cm-strike) {
+  text-decoration: line-through;
+}
+
+.editor :global(.cm-marked) {
+  padding: 0.05em 0.1em;
+  border-radius: 2px;
+  background: var(--marked);
+}
+
+.editor :global(.cm-code) {
+  padding: 0.125em 0.3em;
+  border-radius: var(--r-sm);
+  background: var(--raised);
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  box-decoration-break: clone;
+}
+
+.editor :global(.cm-html) {
+  font-family: var(--font-mono);
+  font-size: 0.8125em;
+}
+
+.editor :global(.cm-link) {
+  text-decoration: underline 1px var(--text-3);
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+  transition: text-decoration-color var(--fast);
+}
+
+.editor :global(.cm-link):hover {
+  text-decoration-color: currentcolor;
+}
+
+.editor :global(.cm-missing) {
+  color: var(--text-2);
+  text-decoration-style: dashed;
+}
+
+.editor :global(.cm-link .cm-quiet) {
+  text-decoration: none;
+}
+
+.editor :global(.cm-web)::after {
+  content: '';
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-left: 0.2em;
+  background: var(--text-3);
+  mask: var(--icon-out) center / contain no-repeat;
+}
+
+.editor :global(.cm-tag) {
+  color: var(--text-2);
+}
+
+/* Lists */
+
+.editor :global(.cm-line) {
+  --left: calc(var(--list, 0) * var(--step) + var(--quotes, 0) * var(--quote-step));
+}
+
+.editor :global(.cm-item),
+.editor :global(.cm-more),
+.editor :global(.cm-quote) {
+  padding-left: var(--left);
+}
+
+.editor :global(.cm-item) {
+  text-indent: calc(-1 * var(--list) * var(--step));
+}
+
+.editor :global(.cm-prefix) {
+  display: inline-block;
+  width: calc(var(--list) * var(--step));
+  padding-right: 0.125em;
+  text-align: right;
+  text-indent: 0;
+  white-space: pre;
+}
+
+.editor :global(.cm-number) {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.editor :global(.cm-bullet) {
+  position: relative;
+  color: transparent;
+}
+
+.editor :global(.cm-bullet)::after {
+  content: '';
+  position: absolute;
+  top: 0.55em;
+  left: 50%;
+  width: 0.3125em;
+  height: 0.3125em;
+  margin-left: -0.3125em;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+
+.editor :global(.cm-prefix) input {
+  display: inline-block;
+  margin-right: 0.0625em;
+  vertical-align: -0.1875em;
+}
+
+.editor :global(.cm-done) {
+  color: var(--text-3);
+}
+
+.editor :global(.due) {
+  color: var(--text-3);
+  font-size: 0.875em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.editor :global(.late) {
+  color: var(--warn);
+}
+
+/* Quotes and callouts */
+
+.editor :global(.cm-quote) {
+  background: repeating-linear-gradient(to right, var(--line) 0 2px, transparent 2px var(--quote-step)) no-repeat 0 / calc(var(--quotes) * var(--quote-step)) 100%;
+  color: var(--text-2);
+}
+
+.editor :global(.cm-quoteMark) {
+  position: absolute;
+  left: 0;
+  text-indent: 0;
+}
+
+.editor :global(.cm-quote .cm-quoteMark) {
+  left: 0.35em;
+}
+
+.editor :global(.cm-callout) {
+  padding-right: 1em;
+  padding-left: calc(1em + var(--list, 0) * var(--step));
+  background: var(--panel);
+}
+
+.editor :global(.cm-callout-top) {
+  padding-top: 0.625em;
+  border-radius: var(--r-md) var(--r-md) 0 0;
+  font-weight: 600;
+}
+
+.editor :global(.cm-callout-end) {
+  padding-bottom: 0.625em;
+  border-radius: 0 0 var(--r-md) var(--r-md);
+}
+
+.editor :global(.cm-callout-top.cm-callout-end) {
+  border-radius: var(--r-md);
+}
+
+.editor :global(.cm-callout-top)::before {
+  content: '';
+  display: inline-block;
+  width: 1.0625em;
+  height: 1.0625em;
+  margin-right: 0.5em;
+  background: var(--callout, var(--text-2));
+  mask: var(--callout-icon) center / contain no-repeat;
+  vertical-align: -0.1875em;
+}
+
+/* Code */
+
+.editor :global(.cm-codeLine) {
+  padding-right: 1rem;
+  padding-left: calc(1rem + var(--left));
+  background: var(--panel);
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  line-height: 1.55;
+  tab-size: 2;
+}
+
+.editor :global(.cm-fence) {
+  color: var(--text-3);
+  font-size: 0.75em;
+}
+
+.editor :global(.cm-codeTop) {
+  padding-top: 0.25em;
+  border-radius: var(--r-md) var(--r-md) 0 0;
+}
+
+.editor :global(.cm-codeEnd) {
+  padding-bottom: 0.25em;
+  border-radius: 0 0 var(--r-md) var(--r-md);
+}
+
+.editor :global(.cm-codeTop.cm-codeEnd) {
+  border-radius: var(--r-md);
+}
+
+/* The line someone jumped to. */
+.editor :global(.cm-flash) {
+  animation: flash 1.6s ease-out;
+}
+
+@keyframes flash {
+  0%,
+  30% {
+    background: var(--pressed);
+  }
+}
+
+/* Blocks */
+
+.editor :global(.cm-rule) {
+  display: inline-block;
+  width: 100%;
+  height: 1px;
+  background: var(--line);
+  vertical-align: middle;
+}
+
+.editor :global(.cm-tableRow) {
+  font-family: var(--font-mono);
+  font-size: 0.8125em;
+}
+
+.editor :global(:is(.cm-table, .cm-embed)) {
+  text-indent: 0;
+  white-space: normal;
+}
+
+.editor :global(.cm-table) {
+  cursor: text;
+}
+
+/* Inline, because the editor puts a tiny gap for the cursor on both sides. */
+.editor :global(.cm-embed) {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
+}
+
+.editor :global(.cm-embed:not(.cm-inline)) {
+  width: 100%;
+}
+
+.editor :global(.cm-upload) {
+  color: var(--text-3);
+  animation: breathe 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.45;
+  }
+}
+
+.editor :global(.cm-searchMatch) {
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--text) 20%, transparent);
+}
+
+.editor :global(.cm-searchMatch-selected) {
+  background: color-mix(in oklab, var(--accent) 45%, transparent);
+}
+
+/* Lists that open while writing. They look like the menus of the app. */
+.editor :global(.cm-tooltip.cm-choices) {
+  z-index: var(--z-popover);
+  padding: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+}
+
+.editor :global(.cm-tooltip.cm-choices > ul) {
+  min-width: 14rem;
+  max-width: min(26rem, calc(100vw - 2rem));
+  max-height: 18rem;
+  font: 400 var(--fs-ui) / 1.45 var(--font);
+}
+
+.editor :global(.cm-tooltip.cm-choices > ul > li) {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  min-height: var(--control);
+  padding: 0 0.625rem;
+  border-radius: var(--r-sm);
+  color: var(--text);
+}
+
+.editor :global(.cm-tooltip.cm-choices > ul > li[aria-selected]) {
+  background: var(--pressed);
+  color: var(--text);
+}
+
+/* Drawn by .cm-choice instead, with the matching letters marked. */
+.editor :global(.cm-choices .cm-completionLabel) {
+  display: none;
+}
+
+.editor :global(.cm-choice) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editor :global(.cm-choice > i) {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.625rem;
+  border-radius: 50%;
+}
+
+.editor :global(.cm-choice > b) {
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--text) 18%, transparent);
+  font-weight: 400;
+}
+
+.editor :global(.cm-choices .cm-completionDetail) {
+  flex: 0 1 auto;
+  margin: 0 0 0 auto;
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  font-style: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 47.5rem) {
+  .editor :global(.cm-tooltip.cm-choices > ul > li) {
+    min-height: 2.5rem;
+  }
+}
