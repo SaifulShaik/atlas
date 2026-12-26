@@ -108,3 +108,27 @@ test('leaving the brain gives everything back', async ({ page }) => {
   expect(left).toEqual({ width: 0, lost: true });
   expect(await during(page, 30)).toEqual(NOTHING);
 });
+
+test('views without a brain load no part of it', async ({ page }) => {
+  const asked: string[] = [];
+  page.on('request', (request) => asked.push(new URL(request.url()).pathname));
+  // The brain's own files, the 3D library, the skills, and what turns Markdown into pages.
+  const heavy = /three|BrainCanvas|MiniBrain|brain\/(?!data|types)|dots|worker|markdown-it|\/Markdown|api\/(?:skills|claude)/;
+  const loaded = (): string[] => asked.filter((path) => heavy.test(path));
+  for (const path of ['/today', '/tidy', '/settings']) {
+    await page.goto(path);
+    await page.getByRole('heading', { level: 1 }).waitFor();
+    await page.waitForLoadState('networkidle').catch(() => {});
+  }
+  expect(loaded()).toEqual([]);
+
+  await page.evaluate(() => localStorage.setItem('atlas:side-panel', 'false'));
+  await page.goto('/note/Sales/Pipeline.md');
+  await page.getByText('Who may buy soon.').waitFor();
+  expect(loaded().filter((path) => !/Markdown|markdown/.test(path))).toEqual([]);
+  await page.getByRole('button', { name: 'Show the side panel' }).click();
+  await expect(page.getByRole('button', { name: /^Show "Pipeline" in the brain/ }).locator('canvas')).toBeVisible();
+  // The small one is a still picture without the 3D library.
+  expect(loaded().some((path) => /MiniBrain/.test(path))).toBe(true);
+  expect(loaded().filter((path) => /three|BrainCanvas/.test(path))).toEqual([]);
+});
