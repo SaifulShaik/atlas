@@ -9,7 +9,7 @@ const MONTHS: Record<Exclude<Every, 'week'>, number> = { month: 1, quarter: 3, y
 
 /** Reads "monthly", "a year", "every 3 months" and the like. */
 export function readEvery(text: string): Every | null {
-  const word = text.trim().toLowerCase().replace(/^(?:every|each|per|a|an|\/|1)\s*/, '');
+  const word = text.trim().toLowerCase().replace(/^(?:(?:every|each|per|an?|1)\s+|\/\s*)/, '');
   if (/^(?:weeks?|weekly|wk)$/.test(word)) return 'week';
   if (/^(?:months?|monthly|mo)$/.test(word)) return 'month';
   if (/^(?:quarters?|quarterly|3 months|three months)$/.test(word)) return 'quarter';
