@@ -1,8 +1,8 @@
 import * as fs from 'node:fs/promises';
 import nodePath from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { NoteMeta, Run } from '../../shared/types.ts';
-import { DEFAULT_AREAS } from '../../shared/areas.ts';
+import type { Area, NoteMeta, Run } from '../../shared/types.ts';
+import { DEFAULT_AREAS, PERSONAL_AREAS } from '../../shared/areas.ts';
 import { addDays } from '../../shared/dates.ts';
 import { buildGraph, type Graph } from '../../shared/links.ts';
 import { parseNote } from '../../shared/parse.ts';
@@ -10,6 +10,7 @@ import { titleProblem } from '../../shared/paths.ts';
 import { DEMO_DAY } from '../../server/demo.ts';
 
 interface TestVault {
+  areas: Area[];
   texts: Map<string, string>;
   notes: NoteMeta[];
   graph: Graph;
@@ -17,7 +18,7 @@ interface TestVault {
 
 const folderOf = (name: string): string => nodePath.join(import.meta.dirname, '../../templates', name);
 
-async function open(name: string): Promise<TestVault> {
+async function open(name: string, areas = DEFAULT_AREAS): Promise<TestVault> {
   const root = folderOf(name);
   const texts = new Map<string, string>();
   for (const file of await fs.readdir(root, { recursive: true })) {
@@ -25,16 +26,16 @@ async function open(name: string): Promise<TestVault> {
   }
   const notes = [...texts]
     .filter(([path]) => path !== 'CLAUDE.md')
-    .map(([path, content]) => parseNote({ path, content, created: 0, modified: 0, rev: '', areas: DEFAULT_AREAS }));
-  return { texts, notes, graph: buildGraph(notes) };
+    .map(([path, content]) => parseNote({ path, content, created: 0, modified: 0, rev: '', areas }));
+  return { areas, texts, notes, graph: buildGraph(notes) };
 }
 
-const [starter, demo] = await Promise.all([open('starter'), open('demo')]);
-const homes = DEFAULT_AREAS.map((area) => `${area.folder}/${area.folder}.md`);
+const [starter, personal, demo] = await Promise.all([open('starter'), open('personal', PERSONAL_AREAS), open('demo')]);
+const homesOf = (areas: Area[]): string[] => areas.map((area) => `${area.folder}/${area.folder}.md`);
 const isPlaybook = (note: NoteMeta): boolean => note.path.includes('/Playbooks/');
 
-/** What both vaults owe to somebody who opens them for the first time. */
-function wellFormed({ texts, notes }: TestVault): void {
+/** What every vault owes to somebody who opens them for the first time. */
+function wellFormed({ areas, texts, notes }: TestVault): void {
   it('has file names that work on every system and are used only once', () => {
     const titles = notes.map((note) => note.title.toLowerCase());
     expect(titles.filter((title, i) => titles.indexOf(title) !== i)).toEqual([]);
@@ -49,7 +50,7 @@ function wellFormed({ texts, notes }: TestVault): void {
   });
 
   it('has a home note for every area and a skill in every playbook', () => {
-    expect(notes.map((note) => note.path)).toEqual(expect.arrayContaining(['Start here.md', ...homes]));
+    expect(notes.map((note) => note.path)).toEqual(expect.arrayContaining(['Start here.md', ...homesOf(areas)]));
     for (const note of notes.filter(isPlaybook)) {
       expect(note.props.skill, note.path).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
       expect(note.words, note.path).toBeGreaterThan(40);
@@ -74,30 +75,19 @@ function wellFormed({ texts, notes }: TestVault): void {
   });
 }
 
-describe('starter workspace', () => {
-  const { texts, notes, graph } = starter;
-  wellFormed(starter);
-
-  it('is small enough not to scare', () => {
-    expect(notes.length).toBeGreaterThanOrEqual(35);
-    expect(notes.length).toBeLessThanOrEqual(45);
-    expect(notes.filter(isPlaybook).length).toBeGreaterThanOrEqual(12);
-    expect(notes.filter(isPlaybook).length).toBeLessThanOrEqual(16);
-    for (const note of notes) expect(note.words, note.path).toBeLessThan(450);
-  });
-
+/** What a workspace starts with has to hold together, whatever kind it is. */
+function goodStart({ areas, texts, notes, graph }: TestVault): void {
   it('has no dead ends', () => {
     expect(graph.broken).toEqual([]);
     expect(notes.filter((note) => graph.degree(note.path) === 0).map((note) => note.path)).toEqual([]);
   });
 
-  it('starts with five steps', () => {
+  it('leads to every area from the first page', () => {
     const start = notes.find((note) => note.path === 'Start here.md')!;
-    expect(start.tasks).toHaveLength(5);
-    expect(start.links.map((link) => link.target)).toEqual(expect.arrayContaining(DEFAULT_AREAS.map((area) => area.name)));
+    expect(start.links.map((link) => link.target)).toEqual(expect.arrayContaining(areas.map((area) => area.name)));
   });
 
-  it.each(homes)('%s asks questions, sets up the area and keeps it alive', (path) => {
+  it.each(homesOf(areas))('%s asks questions, sets up the area and keeps it alive', (path) => {
     const home = notes.find((note) => note.path === path)!;
     const sections = home.headings.map((heading) => heading.text);
     expect(sections.slice(0, 2)).toEqual(['Questions to answer', 'Set up']);
@@ -111,15 +101,6 @@ describe('starter workspace', () => {
     for (const note of notes) if (note.area === home.area && note.path !== path) expect(reached, note.path).toContain(note.path);
   });
 
-  it('has playbooks a person can follow without Claude', () => {
-    for (const note of notes.filter(isPlaybook)) expect(note.headings.map((heading) => heading.text), note.path).toEqual(['Read first', 'Do this', 'Before you say yes']);
-  });
-
-  it('has a template for everything that comes back', () => {
-    const templates = notes.filter((note) => note.folder === 'Templates').map((note) => note.title);
-    expect(templates.sort()).toEqual(['Brain dump', 'Customer', 'Daily note', 'Decision', 'Experiment', 'Meeting', 'Person', 'Playbook', 'Project', 'Weekly review']);
-  });
-
   it('holds no fixed dates, only the placeholder', () => {
     for (const [path, text] of texts) {
       expect(text, path).not.toMatch(/\d{4}-\d{2}-\d{2}/);
@@ -129,8 +110,53 @@ describe('starter workspace', () => {
 
   it('tells Claude how the folder is organised', () => {
     const text = texts.get('CLAUDE.md')!;
-    for (const area of DEFAULT_AREAS) expect(text).toContain(`[[${area.name}]]`);
+    for (const area of areas) expect(text).toContain(`[[${area.name}]]`);
     for (const folder of ['Inbox/', 'Daily/', 'Templates/', 'Files/', 'Playbooks/', '.atlas/']) expect(text).toContain(`\`${folder}\``);
+  });
+}
+
+describe('starter workspace', () => {
+  const { notes } = starter;
+  wellFormed(starter);
+  goodStart(starter);
+
+  it('is small enough not to scare', () => {
+    expect(notes.length).toBeGreaterThanOrEqual(35);
+    expect(notes.length).toBeLessThanOrEqual(45);
+    expect(notes.filter(isPlaybook).length).toBeGreaterThanOrEqual(12);
+    expect(notes.filter(isPlaybook).length).toBeLessThanOrEqual(16);
+    for (const note of notes) expect(note.words, note.path).toBeLessThan(450);
+  });
+
+  it('starts with five steps', () => {
+    const start = notes.find((note) => note.path === 'Start here.md')!;
+    expect(start.tasks).toHaveLength(5);
+  });
+
+  it('has playbooks a person can follow without Claude', () => {
+    for (const note of notes.filter(isPlaybook)) expect(note.headings.map((heading) => heading.text), note.path).toEqual(['Read first', 'Do this', 'Before you say yes']);
+  });
+
+  it('has a template for everything that comes back', () => {
+    const templates = notes.filter((note) => note.folder === 'Templates').map((note) => note.title);
+    expect(templates.sort()).toEqual(['Brain dump', 'Customer', 'Daily note', 'Decision', 'Experiment', 'Meeting', 'Person', 'Playbook', 'Project', 'Weekly review']);
+  });
+});
+
+describe('personal workspace', () => {
+  const { texts, notes } = personal;
+  wellFormed(personal);
+  goodStart(personal);
+
+  it('is smaller than the one for a company', () => {
+    expect(notes.length).toBeGreaterThanOrEqual(24);
+    expect(notes.length).toBeLessThanOrEqual(32);
+    for (const note of notes) expect(note.words, note.path).toBeLessThan(400);
+  });
+
+  it('says nothing about running a company', () => {
+    expect(notes.filter(isPlaybook)).toEqual([]);
+    for (const [path, text] of texts) if (path !== 'Start here.md') expect(text, path).not.toMatch(/\b(?:compan(?:y|ies)|customers?|startup|sales|pipeline|runway|investors?|founders?|business)\b/i);
   });
 });
 
