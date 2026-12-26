@@ -1,4 +1,5 @@
 import { hasCardNumber, readAmount, readCurrency } from '../../../shared/money.ts';
+import type { Change } from '../../../shared/records.ts';
 import { webLink, type Subscription } from '../../../shared/subscriptions.ts';
 
 /** Everything in the form is text, as it was typed. */
@@ -48,4 +49,31 @@ export function checkForm(values: FormValues): FormProblems {
   if (values.link.trim() && !webLink(values.link.trim())) problems.link = 'Start with https://';
   for (const [name, value] of Object.entries(values)) if (typeof value === 'string' && hasCardNumber(value)) problems[name as keyof FormValues] = CARD;
   return problems;
+}
+
+const text = (value: string): string | null => value.trim() || null;
+const count = (value: string): number | null => (value.trim() ? Number(value) : null);
+
+const WRITE: { [K in Exclude<keyof FormValues, 'name'>]: (values: FormValues) => Change } = {
+  price: ({ price }) => ({ price: readAmount(price)?.value ?? null }),
+  currency: ({ currency, price }) => ({ currency: readAmount(price)?.currency ?? readCurrency(currency) }),
+  every: ({ every }) => ({ every: text(every) }),
+  // A day picked by hand is the real one.
+  next: ({ next }) => ({ next: text(next), 'pay day': null }),
+  trial: ({ trial }) => ({ status: trial ? 'trial' : 'active' }),
+  owner: ({ owner }) => ({ owner: text(owner) }),
+  category: ({ category }) => ({ category: text(category) }),
+  noticeDays: ({ noticeDays }) => ({ 'notice days': count(noticeDays) }),
+  remindDays: ({ remindDays }) => ({ 'remind days': count(remindDays) }),
+  link: ({ link }) => ({ link: text(link) }),
+};
+
+/** The properties to write. What nobody touched stays as it was written, even when Atlas cannot read it. */
+export function changeOf(values: FormValues, before: FormValues | null): Change {
+  const change: Change = {};
+  for (const key of Object.keys(WRITE) as (keyof typeof WRITE)[]) {
+    const touched = before ? values[key] !== before[key] || (key === 'currency' && values.price !== before.price && !!readAmount(values.price)?.currency) : true;
+    if (touched) Object.assign(change, WRITE[key](values));
+  }
+  return change;
 }
