@@ -161,6 +161,8 @@ export async function setUp(core: Core, request: Partial<SetupRequest>): Promise
   } catch (error) {
     // Take back the half that was written, so trying again starts clean.
     for (const path of made) await fs.rm(await vault.locate(path), { force: true });
+    // The watcher may have seen some of them already.
+    await notebook.rescan().catch(() => {});
     throw error;
   } finally {
     busy.delete(vault);

@@ -173,6 +173,21 @@ describe('setting up a vault', () => {
     expect(await app.read('Files/plan.pdf')).toBe('pdf');
   });
 
+  it('forgets the notes it took back, even when they were seen in the meantime', async () => {
+    app = await testServer();
+    await fs.mkdir(nodePath.join(app.dir, 'Strategy/Strategy.md'), { recursive: true });
+    // As if the folder watcher looked after every single file.
+    const { vault, notebook } = app.ctx;
+    const create = vault.create.bind(vault);
+    vault.create = async (path, content) => {
+      const note = await create(path, content);
+      await notebook.rescan();
+      return note;
+    };
+    expect((await send()).status).toBe(409);
+    expect(notebook.list()).toEqual([]);
+  });
+
   it('explains names it cannot use', async () => {
     app = await testServer();
     const message = async (areas: unknown): Promise<string> => {
