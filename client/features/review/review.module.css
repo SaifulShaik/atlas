@@ -1,0 +1,336 @@
+.desk {
+  display: grid;
+  grid-template-columns: minmax(16rem, 21rem) minmax(0, 1fr);
+  height: 100%;
+}
+
+.list {
+  overflow-y: auto;
+  padding: var(--s6) var(--s4) var(--s6);
+  border-right: 1px solid var(--line);
+}
+
+.list h1,
+.promise {
+  padding-inline: var(--s2);
+}
+
+.promise,
+.quiet {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.quiet {
+  padding: var(--s1) var(--s2);
+}
+
+.group {
+  margin-top: var(--s5);
+  padding: var(--s1) var(--s2);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.group span {
+  margin-left: var(--s1);
+  color: var(--text-3);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.group button {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  width: 100%;
+  margin-left: calc(var(--s1) * -1);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  font-weight: inherit;
+  text-align: left;
+}
+
+.turn {
+  transition: rotate var(--fast) var(--ease);
+}
+
+.turned {
+  rotate: 90deg;
+}
+
+.run {
+  min-height: 3rem;
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.back {
+  display: none;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.sheet {
+  display: grid;
+  gap: var(--s4);
+  max-width: 50rem;
+  margin: 0 auto;
+  padding: var(--s6) var(--s6) var(--s7);
+}
+
+.about {
+  display: grid;
+  gap: var(--s2);
+}
+
+.about h1 {
+  outline: none;
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s4);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.facts [tabindex] {
+  border-radius: var(--r-sm);
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+}
+
+.status {
+  color: var(--text-3);
+}
+
+.summary {
+  max-width: 42rem;
+  color: var(--text-2);
+}
+
+.more summary {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  width: fit-content;
+  border-radius: var(--r-sm);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.more summary::-webkit-details-marker {
+  display: none;
+}
+
+.more summary:hover {
+  color: var(--text);
+}
+
+.more[open] summary svg {
+  rotate: 90deg;
+}
+
+.asked {
+  max-width: 42rem;
+  margin-top: var(--s2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.steps {
+  display: grid;
+  gap: var(--s1);
+  margin-top: var(--s3);
+  color: var(--text-2);
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: var(--s2);
+  overflow-wrap: anywhere;
+}
+
+.steps time {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.steps .now {
+  color: var(--text);
+}
+
+.now::after {
+  content: '';
+  grid-column: 2;
+  width: 6rem;
+  height: 2px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, transparent, var(--text-3), transparent) 0 0 / 50% 100% no-repeat var(--line);
+  animation: pass 1.6s linear infinite;
+}
+
+@keyframes pass {
+  from {
+    background-position: -100% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
+.place {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: var(--s3);
+}
+
+.addresses {
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  font-size: var(--fs-sm);
+}
+
+.addresses ul {
+  margin-top: var(--s1);
+  color: var(--text-2);
+}
+
+.addresses li {
+  overflow-wrap: anywhere;
+}
+
+.look {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.editor {
+  min-height: 24rem;
+  field-sizing: content;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}
+
+.reading {
+  min-width: 0;
+}
+
+.bar,
+.ask {
+  border-top: 1px solid var(--line);
+  /* In line with the sheet above, which is 50rem wide. */
+  padding: var(--s3) max(var(--s6), calc((100% - 50rem) / 2 + var(--s6)));
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+
+/* As readable as the words next to it, also on the red button. */
+.key * {
+  color: inherit;
+}
+
+.note {
+  margin-left: var(--s2);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.ask {
+  display: grid;
+  gap: var(--s3);
+}
+
+.ask > div:last-child {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s2);
+}
+
+.nothing {
+  height: 100%;
+  overflow-y: auto;
+  padding: var(--s6);
+}
+
+@media (max-width: 62rem) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .list {
+    border-right: 0;
+  }
+
+  .desk:not(.one) .detail,
+  .one .list {
+    display: none;
+  }
+
+  /* The list alone shows nothing as chosen. */
+  .desk:not(.one) .run {
+    background: none;
+  }
+
+  .back {
+    display: flex;
+    align-items: center;
+    gap: var(--s1);
+    padding: var(--s3) var(--s4) 0;
+    color: var(--text-2);
+    text-decoration: none;
+  }
+
+  .sheet {
+    padding: var(--s4) var(--s4) var(--s6);
+  }
+
+  .bar,
+  .ask {
+    padding: var(--s3) var(--s4);
+  }
+}
+
+@media (max-width: 47.5rem) {
+  .place {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* No keyboard, no shortcuts. */
+  .bar kbd,
+  .look kbd {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .now::after {
+    animation: none;
+  }
+}

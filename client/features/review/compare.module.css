@@ -1,0 +1,61 @@
+.count,
+.none {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.compare {
+  margin-top: var(--s2);
+  padding: var(--s2) 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  line-height: 1.55;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  padding-right: var(--s3);
+}
+
+.sign {
+  text-align: center;
+  font-family: var(--font-mono);
+  user-select: none;
+}
+
+.text {
+  min-height: 1.55em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.same {
+  color: var(--text-2);
+}
+
+.added {
+  background: var(--added);
+}
+
+.removed {
+  background: var(--removed);
+}
+
+/* Word marks carry an underline or a line through, so they work without colour too. */
+.line mark {
+  background: none;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.removed mark {
+  text-decoration: line-through;
+}
+
+.fold {
+  padding: var(--s1) var(--s2);
+}

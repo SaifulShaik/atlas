@@ -118,6 +118,8 @@ export const api = {
   stopRun: (id: string) => request<Run>('POST', `/api/runs/${id}/stop`),
   approveRun: (id: string, draft: { path: NotePath; content: string }) => request<Run>('POST', `/api/runs/${id}/approve`, { body: draft }),
   rejectRun: (id: string) => request<Run>('POST', `/api/runs/${id}/reject`),
+  /** Takes a yes or a no back. The draft waits again. */
+  undoRun: (id: string) => request<Run>('POST', `/api/runs/${id}/undo`),
 
   plugins: () => request<PluginInfo[]>('GET', '/api/plugins'),
 };
