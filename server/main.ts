@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import type { Ctx } from './context.ts';
 import { makeDemoVault } from './demo.ts';
-import { checkRequest, securityHeaders } from './guard.ts';
+import { checkRequest, checkWorkspace, securityHeaders } from './guard.ts';
 import { HttpError, notFound, readBody, readJson, sendJson, type Req } from './http.ts';
 import { openVault } from './open.ts';
 import { PROJECT } from './project.ts';
@@ -55,6 +55,7 @@ export async function start(options: StartOptions): Promise<Running> {
         await page(req, res);
         return;
       }
+      checkWorkspace(req, url, ctx.info.workspace);
       const match = router.match(req.method ?? 'GET', url.pathname);
       if (match === 'wrong-method') throw new HttpError(405, 'wrong_method', `${req.method} does not work for ${url.pathname}.`);
       if (!match) throw notFound(`Nothing at ${url.pathname}.`);

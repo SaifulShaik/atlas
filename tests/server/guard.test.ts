@@ -46,6 +46,35 @@ describe('only the app itself may ask', () => {
   });
 });
 
+describe('a page of another workspace', () => {
+  const code = async (method: string, path: string, headers: Record<string, string>, body?: unknown): Promise<unknown> => {
+    const { status, body: answer } = await app.api(method, path, body, headers);
+    return status === 200 ? 200 : `${status} ${answer.error.code}`;
+  };
+
+  it('may not change anything, and neither may one that does not say where it belongs', async () => {
+    for (const id of ['', 'demo', '0123456789abcdef', `${app.ctx.info.workspace}, x`]) {
+      const other = { 'x-atlas-workspace': id };
+      expect(await code('PUT', '/api/notes/A.md', other, { content: 'theirs', baseRev: null })).toBe('409 other_workspace');
+      expect(await code('DELETE', '/api/notes/A.md', other)).toBe('409 other_workspace');
+      expect(await code('POST', '/api/notes', other, { path: 'B.md' })).toBe('409 other_workspace');
+      expect(await code('PUT', '/api/settings', other, { name: 'Theirs' })).toBe('409 other_workspace');
+      expect(await code('POST', '/api/runs/x/approve', other, { path: 'B.md', content: 'x' })).toBe('409 other_workspace');
+      expect(await code('POST', '/api/files?name=a.png', other, {})).toBe('409 other_workspace');
+    }
+    expect(await raw('DELETE', '/api/notes/A.md', { host: `127.0.0.1:${app.port}`, 'x-atlas': '1' })).toBe(409);
+    expect(await app.read('A.md')).toBe('secret');
+  });
+
+  it('gets no notes and no pictures either', async () => {
+    expect(await code('GET', '/api/vault', { 'x-atlas-workspace': 'demo' })).toBe('409 other_workspace');
+    for (const path of ['/api/files/a.png', '/api/events', '/api/notes/A.md']) expect(await raw('GET', `${path}?workspace=demo`, { host: `127.0.0.1:${app.port}` })).toBe(409);
+    // Saying two things at once does not help.
+    expect(await raw('GET', `/api/notes/A.md?workspace=${app.ctx.info.workspace}&workspace=demo`, { host: `127.0.0.1:${app.port}` })).toBe(409);
+    expect(await raw('GET', `/api/notes/A.md?workspace=${app.ctx.info.workspace}`, { host: `127.0.0.1:${app.port}` })).toBe(200);
+  });
+});
+
 describe('stays inside the vault', () => {
   const bad = ['../secret.md', '..%2Fsecret.md', '%2Fetc%2Fpasswd.md', '.atlas/settings.json', 'a/../../b.md', 'a%00.md', 'C:%5Cx.md', '.env.md'];
   it.each(bad)('refuses %s', async (path) => {
@@ -89,7 +118,7 @@ describe('answers', () => {
     expect((await app.api('GET', '/api/nope')).status).toBe(404);
     expect((await app.api('PATCH', '/api/vault', {})).status).toBe(405);
     expect((await app.api('POST', '/api/notes', { path: 5 })).body.error.message).toBeTruthy();
-    const text = await fetch(`${app.url}/api/notes`, { method: 'POST', headers: { 'x-atlas': '1', 'content-type': 'application/json' }, body: '{' });
+    const text = await fetch(`${app.url}/api/notes`, { method: 'POST', headers: { 'x-atlas': '1', 'x-atlas-workspace': app.ctx.info.workspace, 'content-type': 'application/json' }, body: '{' });
     expect(text.status).toBe(400);
   });
 });

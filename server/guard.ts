@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { HttpError } from './http.ts';
+import { conflict, HttpError } from './http.ts';
 
 /**
  * Atlas can read and change your notes, so only its own page may talk to it.
@@ -26,6 +26,18 @@ export function checkRequest(req: IncomingMessage, port: number): void {
 
   const changes = req.method !== 'GET' && req.method !== 'HEAD';
   if (changes && req.headers['x-atlas'] !== '1') throw refuse();
+}
+
+/**
+ * One workspace is open at a time, and a page belongs to the one it was made for. After a switch, a late save,
+ * a yes to a draft or a second window would otherwise land in the wrong folder. So every request says which
+ * workspace it means. Changes must say it. Reading without it is fine, such as when someone opens an address by hand.
+ */
+export function checkWorkspace(req: IncomingMessage, url: URL, open: string): void {
+  const named = [req.headers['x-atlas-workspace'], ...url.searchParams.getAll('workspace')].filter((id) => id !== undefined);
+  const changes = req.method !== 'GET' && req.method !== 'HEAD';
+  if (named.every((id) => id === open) && (named.length || !changes)) return;
+  throw conflict('other_workspace', 'This window belongs to a workspace that is not open any more. Nothing was changed. Load the page again.');
 }
 
 export function securityHeaders(res: ServerResponse, options: { dev: boolean; remoteImages: boolean }): void {

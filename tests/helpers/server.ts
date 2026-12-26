@@ -34,7 +34,7 @@ export async function testServer(files: Record<string, string> = {}, folder?: st
     api: async (method, path, body, headers = {}) => {
       const response = await fetch(running.url + path, {
         method,
-        headers: { 'x-atlas': '1', ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...headers },
+        headers: { 'x-atlas': '1', 'x-atlas-workspace': running.ctx.info.workspace, ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...headers },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
       const text = await response.text();
