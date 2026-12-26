@@ -48,6 +48,12 @@
   align-items: start;
 }
 
+/* A date field is wider by itself than its column. */
+.fields input {
+  min-width: 0;
+  width: 100%;
+}
+
 .end {
   display: flex;
   flex-wrap: wrap;
