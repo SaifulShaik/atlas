@@ -31,7 +31,7 @@ test('learns from Notion: switch on, read, leave one out, save the rest, take it
   await expect(page.getByText('Read 3 of 3 pages')).toBeVisible();
   await page.getByLabel('Read the summary of "Prices"').click();
   await expect(page.getByRole('heading', { name: 'Facts and numbers' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Open the original of "Prices"' })).toHaveAttribute('href', `https://www.notion.so/${'1'.repeat(32)}`);
+  await expect(page.getByRole('link', { name: 'Open the original of "Fair"' })).toHaveAttribute('href', `https://www.notion.so/${'2'.repeat(32)}`);
   expect(app.ctx.notebook.has('Sources/Notion/Prices.md')).toBe(false);
 
   await page.getByRole('checkbox', { name: 'Save "People"' }).uncheck();
