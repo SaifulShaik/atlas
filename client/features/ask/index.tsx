@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { AskKind } from '../../../shared/types.ts';
 import { latestPlan, leftOver, MAX_HOURS } from '../../../shared/plans.ts';
 import { go, useRoute } from '../../app/router.ts';
+import { cx } from '../../lib/cx.ts';
 import { matchesKeys } from '../../lib/keys.ts';
 import { today } from '../../lib/time.ts';
 import { plural } from '../../lib/words.ts';
@@ -115,7 +116,7 @@ export default function AskAtlas() {
           onChange={(event) => change({ words: event.target.value })}
         />
         {plan && (
-          <div className={css.line}>
+          <div className={cx(css.line, css.dates)}>
             <TextField label="First day" type="date" min={today()} value={form.start} error={startError} onChange={(event) => change({ start: event.target.value })} />
             <TextField label="Hours a week for marketing" type="number" min={1} max={MAX_HOURS} step={0.5} inputMode="decimal" value={form.hours} error={hoursError} onChange={(event) => change({ hours: event.target.value })} />
           </div>

@@ -5,6 +5,10 @@
   max-width: 44rem;
 }
 
+.form > [role='radiogroup'] {
+  justify-self: start;
+}
+
 .part {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -39,6 +43,11 @@
 
 .line > div {
   flex: 0 1 14rem;
+}
+
+/* A line below a field, such as what is wrong with it, must not move the other field. */
+.dates {
+  align-items: flex-start;
 }
 
 .lead {
