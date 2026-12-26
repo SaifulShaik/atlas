@@ -1,6 +1,6 @@
 /**
  * Measures what Atlas costs while nobody does anything: processor time and memory of the page, the graphics process and the server.
- * Needs a finished build, takes about three minutes and opens no window. The notes are the sample company, in a throwaway folder.
+ * Needs a finished build, takes about four minutes and opens no window. The notes are the sample company, in a throwaway folder.
  *   npm run build && node scripts/measure.ts
  *   node scripts/measure.ts --root ../another-copy-of-atlas --seconds 30
  */
