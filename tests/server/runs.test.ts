@@ -78,8 +78,9 @@ describe('a run', () => {
     expect(args.slice(0, 4)).toEqual(['-p', '--restricted', '--strict-mcp-config', '--no-session-persistence']);
     expect(args[args.indexOf('--tools') + 1]).toBe('Glob,Grep,Read');
     expect(args[args.indexOf('--permission-prompts') + 1]).toBe('none');
-    expect(args[args.indexOf('--disallowedTools') + 1]).toBe('Read(./.atlas/**)');
-    expect(args[args.indexOf('--add-dir') + 1]).toBe(`${claude.dir}/skills/price-check`);
+    const blocked = args.indexOf('--disallowedTools') + 1;
+    expect(args.slice(blocked, blocked + 4)).toEqual(['Read(./.atlas/**)', 'Read(./.git/**)', 'Read(**/.env*)', '--permission-prompts']);
+    expect(args[args.indexOf('--add-dir') + 1]).toBe(nodePath.join(claude.dir, 'skills', 'price-check'));
     expect(Number(args[args.indexOf('--max-budget-usd') + 1])).toBeGreaterThan(0);
     expect(args.some((arg) => arg.startsWith('--model'))).toBe(false);
     expect(args.join(' ')).not.toContain('evil');
