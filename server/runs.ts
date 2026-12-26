@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import type { Ask, Draft, NoteMeta, NotePath, Run, RunMode, RunRequest } from '../shared/types.ts';
+import type { Ask, Draft, NoteMeta, NotePath, Run, RunMode, RunRequest, TaskLine } from '../shared/types.ts';
 import { toDay } from '../shared/dates.ts';
 import { dirname, titleOf } from '../shared/paths.ts';
+import { movedLine } from '../shared/plans.ts';
 import { plainName } from '../shared/skills.ts';
 import { isPlaybook, openParts } from './ask/fill.ts';
 import { askName, makeJob, modelFor } from './ask/job.ts';
@@ -203,6 +204,7 @@ export class RunQueue {
         const wanted = cleanNewPath(path);
         if (isReserved(wanted)) throw badRequest('AI tools read notes with this name as instructions. Choose another name.');
         saved = await notebook.create(wanted, content);
+        await this.#changeLines(draft.moves, (line) => movedLine(line, saved.title));
       }
       await this.#change(run, { status: 'approved', decidedAt: Date.now(), savedPath: saved.path, draft: { ...draft, title: saved.title, path: saved.path } });
     });
@@ -225,10 +227,30 @@ export class RunQueue {
           if (!note || draft.before === null) throw conflict('gone', `"${titleOf(savedPath)}" is no longer there.`);
           const { rev } = await notebook.save(savedPath, draft.before, note.meta.rev);
           draft.baseRev = rev;
-        } else if (note) await notebook.trash(savedPath);
+        } else {
+          await this.#changeLines(draft.moves, (line) => movedLine(line, titleOf(savedPath)), true);
+          if (note) await notebook.trash(savedPath);
+        }
       }
       await this.#change(run, { status: 'waiting', decidedAt: null, savedPath: null });
     });
+  }
+
+  /** Marks tasks of the last plan as moved, or takes that back. A line that somebody changed since then stays as it is. */
+  async #changeLines(moves: TaskLine[] | undefined, change: (line: string) => string | null, back = false): Promise<void> {
+    const { notebook } = this.#core;
+    for (const path of new Set(moves?.map((move) => move.path))) {
+      const note = notebook.has(path) ? await notebook.read(path).catch(() => null) : null;
+      if (!note) continue;
+      const lines = note.content.split('\n');
+      for (const { line } of moves!.filter((move) => move.path === path)) {
+        const now = change(line);
+        const at = now === null ? -1 : lines.findIndex((one) => one.replace(/\r$/, '') === (back ? now : line));
+        if (at >= 0) lines[at] = (back ? line : now!) + (lines[at]!.endsWith('\r') ? '\r' : '');
+      }
+      // The new plan is saved already. A note that changes in this very moment keeps its tasks, which does no harm.
+      await notebook.save(path, lines.join('\n'), note.meta.rev).catch(() => {});
+    }
   }
 
   #get(id: string): Run {
