@@ -96,7 +96,7 @@ export class Router {
 const MB = 1024 * 1024;
 
 export async function readBody(req: IncomingMessage, limit = 10 * MB): Promise<Buffer> {
-  const tooBig = (): HttpError => new HttpError(413, 'too_big', `That is larger than ${Math.round(limit / MB)} MB.`);
+  const tooBig = (): HttpError => new HttpError(413, 'too_big', `That is larger than ${limit < MB ? `${Math.ceil(limit / 1024)} KB` : `${Math.round(limit / MB)} MB`}.`);
   if (Number(req.headers['content-length'] ?? 0) > limit) throw tooBig();
   const chunks: Buffer[] = [];
   let size = 0;
@@ -108,11 +108,11 @@ export async function readBody(req: IncomingMessage, limit = 10 * MB): Promise<B
   return Buffer.concat(chunks);
 }
 
-export async function readJson<T>(req: IncomingMessage): Promise<T> {
+export async function readJson<T>(req: IncomingMessage, limit?: number): Promise<T> {
   if (!/^application\/json\b/i.test(req.headers['content-type'] ?? '')) {
     throw new HttpError(415, 'not_json', 'Send the request as JSON.');
   }
-  const body = await readBody(req);
+  const body = await readBody(req, limit);
   try {
     const value: unknown = JSON.parse(body.toString('utf8'));
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('not an object');
