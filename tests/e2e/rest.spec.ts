@@ -142,3 +142,22 @@ test('views without a brain load no part of it', async ({ page }) => {
   expect(loaded().some((path) => /MiniBrain/.test(path))).toBe(true);
   expect(loaded().filter((path) => /three|BrainCanvas/.test(path))).toEqual([]);
 });
+
+test('a page can be dropped only when nothing would be lost', async ({ page }) => {
+  const mayGo = (): Promise<boolean> => page.evaluate(() => dispatchEvent(new Event('atlas:let-go', { cancelable: true })));
+  await page.goto('/today');
+  const task = page.getByLabel('Add a task');
+  await task.waitFor();
+  expect(await mayGo()).toBe(true);
+  await task.fill('Call Ana');
+  expect(await mayGo()).toBe(false);
+
+  await page.goto('/note/Sales/Pipeline.md');
+  await page.getByText('Who may buy soon.').click();
+  expect(await mayGo()).toBe(true);
+  await page.route('**/api/notes/**', (route) => (route.request().method() === 'PUT' ? route.abort() : route.continue()));
+  await page.keyboard.type('More. ');
+  expect(await mayGo()).toBe(false);
+  await expect(page.getByText(/^Not saved:/)).toBeVisible();
+  expect(await mayGo()).toBe(false);
+});
