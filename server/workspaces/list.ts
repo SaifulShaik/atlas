@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
+import * as fs from 'node:fs/promises';
 import nodePath from 'node:path';
 import type { WorkspaceKind } from '../../shared/types.ts';
+import { configDir, putPrivate } from '../config.ts';
 
 export interface Workspace {
   /** Made from the folder, so it is the same again when the list is lost and the folder is added once more. */
@@ -42,4 +44,82 @@ export function readSaved(input: unknown): { saved: Saved; whole: boolean } {
   }
   const text = (value: unknown): string | null => (typeof value === 'string' ? value : null);
   return { saved: { first: text(from.first), last: text(from.last), workspaces }, whole: Array.isArray(from.workspaces) && workspaces.length === entries.length };
+}
+
+/**
+ * The workspaces of this computer. The list lives outside every vault, next to the consent for plugins,
+ * because a vault can come from somebody else. It only says where folders are. Losing it loses no note.
+ */
+export class WorkspaceList {
+  readonly #file: string;
+  #saved: Saved = { first: null, last: null, workspaces: [] };
+  #turn: Promise<unknown> = Promise.resolve();
+
+  private constructor(file: string) {
+    this.#file = file;
+  }
+
+  static async open(dir = configDir()): Promise<WorkspaceList> {
+    const list = new WorkspaceList(nodePath.join(dir, 'workspaces.json'));
+    await list.refresh();
+    return list;
+  }
+
+  get all(): Workspace[] {
+    return this.#saved.workspaces;
+  }
+
+  get first(): string | null {
+    return this.#saved.first;
+  }
+
+  get last(): string | null {
+    return this.#saved.last;
+  }
+
+  find(id: string): Workspace | undefined {
+    return this.all.find((workspace) => workspace.id === id);
+  }
+
+  /** Another Atlas on this computer may have changed the list. */
+  refresh(): Promise<void> {
+    return this.#next(async () => void (await this.#read()));
+  }
+
+  change(edit: (saved: Saved) => Partial<Saved>): Promise<void> {
+    return this.#next(async () => {
+      const broken = await this.#read();
+      // A list that could not be read as a whole is put aside, so somebody can still look into it.
+      if (broken !== null) await fs.writeFile(this.#file.replace(/json$/, `broken-${idOf(broken)}.json`), broken, { mode: 0o600 });
+      this.#saved = { ...this.#saved, ...edit(this.#saved) };
+      await putPrivate(this.#file, this.#saved);
+    });
+  }
+
+  /** Returns the text of a list that is damaged, and null when all is well. */
+  async #read(): Promise<string | null> {
+    let text: string;
+    try {
+      text = await fs.readFile(this.#file, 'utf8');
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      this.#saved = { first: null, last: null, workspaces: [] };
+      return null;
+    }
+    let value: unknown = null;
+    try {
+      value = JSON.parse(text);
+    } catch {
+      // Handled like a list with nothing right in it.
+    }
+    const { saved, whole } = readSaved(value);
+    this.#saved = saved;
+    return whole ? null : text;
+  }
+
+  #next<T>(job: () => Promise<T>): Promise<T> {
+    const run = this.#turn.then(job, job);
+    this.#turn = run.catch(() => {});
+    return run;
+  }
 }
