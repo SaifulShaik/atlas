@@ -5,6 +5,7 @@ import type {
   NoteFile,
   NoteMeta,
   NotePath,
+  OpenNote,
   PluginExample,
   PhoneStatus,
   PluginInfo,
@@ -150,6 +151,8 @@ export const api = {
   claude: () => request<ClaudeStatus>('GET', '/api/claude'),
   skills: () => request<SkillMeta[]>('GET', '/api/skills'),
   skill: (id: string) => request<SkillFile>('GET', `/api/skills/${encodeURIComponent(id)}`),
+  /** Notes with something to fill in. */
+  openNotes: () => request<OpenNote[]>('GET', '/api/ask/open'),
   runs: () => request<Run[]>('GET', '/api/runs'),
   startRun: (run: RunRequest & { revises?: string }) => request<Run>('POST', '/api/runs', { body: run }),
   stopRun: (id: string) => request<Run>('POST', `/api/runs/${id}/stop`),
