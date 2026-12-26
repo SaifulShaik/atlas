@@ -1,0 +1,177 @@
+.search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+  justify-items: start;
+}
+
+.search > * {
+  width: 100%;
+}
+
+.search > button {
+  width: auto;
+}
+
+/* The field stays in reach while the results scroll. */
+.top {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: grid;
+  gap: var(--s2);
+  margin-top: calc(-1 * var(--s2));
+  padding: var(--s2) 0;
+  background: var(--bg);
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0 0.625rem 0 0.75rem;
+  border: 1px solid var(--line-control);
+  border-radius: var(--r-md);
+  color: var(--text-3);
+}
+
+.field:focus-within {
+  border-color: transparent;
+  outline: 2px solid var(--accent);
+}
+
+.field input {
+  flex: 1;
+  min-width: 0;
+  height: 2.625rem;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: var(--fs-md);
+  outline: none;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s1) var(--s3);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: calc(-1 * var(--s2));
+}
+
+.count {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.tips {
+  max-width: 40rem;
+  color: var(--text-2);
+}
+
+.example {
+  text-decoration: underline;
+  text-decoration-color: var(--text-3);
+  text-underline-offset: 0.18em;
+}
+
+.example:hover {
+  color: var(--text);
+}
+
+.hit {
+  padding: var(--s2) 0;
+}
+
+.hit + .hit {
+  border-top: 1px solid var(--line);
+}
+
+.title,
+.line {
+  display: flex;
+  border-radius: var(--r-md);
+  text-decoration: none;
+}
+
+.title {
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2rem;
+  padding: 0 var(--s2);
+}
+
+.name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.where,
+.time {
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time {
+  flex: none;
+  margin-left: auto;
+}
+
+.line {
+  display: block;
+  padding: 0.25rem var(--s2) 0.25rem calc(var(--s2) + 1.125rem);
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.title:hover,
+.line:hover {
+  background: var(--hover);
+}
+
+.title:focus-visible,
+.line:focus-visible {
+  outline-offset: -2px;
+}
+
+.excerpt {
+  padding: 0.125rem var(--s2) 0.25rem calc(var(--s2) + 1.125rem);
+  overflow: hidden;
+  color: var(--text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 47.5rem) {
+  .bar button,
+  .field button {
+    min-height: 2.5rem;
+  }
+
+  .search .field > button {
+    width: 2.5rem;
+  }
+
+  .title,
+  .line {
+    min-height: 2.5rem;
+  }
+
+  .line {
+    padding-block: 0.5rem;
+  }
+}
