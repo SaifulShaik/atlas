@@ -38,10 +38,14 @@ export async function makeDemoVault(source: string, today = toDay(new Date())): 
       await fs.writeFile(to, move(await fs.readFile(nodePath.join(source, from), 'utf8')));
       if (!entry.name.endsWith('.md')) continue;
       // Spread the edit times over about two months, more of them recent.
-      const spread = createHash('md5').update(from).digest().readUInt32BE(0) / 2 ** 32;
+      const hash = createHash('md5').update(from).digest();
+      const spread = hash.readUInt32BE(0) / 2 ** 32;
       const named = entry.name.match(DAY)?.[0];
       const edited = named ? fromDay(addDays(named, shift)).getTime() + 17 * 3_600_000 : latest - spread ** 2.4 * 62 * 86_400_000;
       const time = new Date(Math.min(edited, latest));
+      // Most notes were written some time before their last edit. Only a Mac can store that day.
+      const written = new Date(time.getTime() - (named ? 0 : (hash.readUInt32BE(4) / 2 ** 32) ** 2 * 40 * 86_400_000));
+      await fs.utimes(to, written, written);
       await fs.utimes(to, time, time);
     }
   };
