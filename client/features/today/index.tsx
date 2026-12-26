@@ -15,6 +15,7 @@ import { useLooseEnds } from '../../store/tidy.ts';
 import { inboxNotes, useAreas, useNotes, useVault } from '../../store/vault.ts';
 import { A, Button, Empty, Page, Select } from '../../ui/index.ts';
 import { AddTask } from './AddTask.tsx';
+import { PaidSoon } from './PaidSoon.tsx';
 import { Review } from './Review.tsx';
 import { hasReview } from './review.ts';
 import { TaskRow } from './TaskRow.tsx';
@@ -113,6 +114,9 @@ function TodayView() {
             {list(done)}
           </Folded>
         )}
+      </div>
+      <div className={css.paid}>
+        <PaidSoon now={now} />
       </div>
     </Page>
   );

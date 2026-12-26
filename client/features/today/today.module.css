@@ -82,6 +82,14 @@
   gap: var(--s5);
 }
 
+.paid {
+  margin-top: var(--s6);
+}
+
+.paid:empty {
+  display: none;
+}
+
 .group h2 {
   display: flex;
   align-items: baseline;
