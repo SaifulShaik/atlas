@@ -1,11 +1,7 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import * as fs from 'node:fs/promises';
-import os from 'node:os';
 import nodePath from 'node:path';
-
-/** The folder for what belongs to this computer and not to the notes. ATLAS_CONFIG points Atlas to another one. */
-const configDir = (): string =>
-  process.env.ATLAS_CONFIG || nodePath.join(process.env.XDG_CONFIG_HOME || (process.platform === 'win32' && process.env.APPDATA) || nodePath.join(os.homedir(), '.config'), 'atlas');
+import { configDir, putPrivate } from '../config.ts';
 
 /**
  * Remembers which plugins the founder switched on, and the exact files that yes was for.
@@ -49,15 +45,7 @@ export class Consent {
   }
 
   async #write(next: Map<string, string>): Promise<void> {
-    await fs.mkdir(nodePath.dirname(this.#file), { recursive: true, mode: 0o700 });
-    const temporary = `${this.#file}.${randomUUID()}.tmp`;
-    try {
-      await fs.writeFile(temporary, `${JSON.stringify({ vault: this.#vault, on: Object.fromEntries(next) }, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
-      await fs.rename(temporary, this.#file);
-    } catch (error) {
-      await fs.rm(temporary, { force: true });
-      throw error;
-    }
+    await putPrivate(this.#file, { vault: this.#vault, on: Object.fromEntries(next) });
     this.#given = next;
   }
 }
