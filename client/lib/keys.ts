@@ -26,8 +26,14 @@ export function matchesKeys(event: KeyboardEvent, keys: string): boolean {
   return event.key.toLowerCase() === key || event.code.toLowerCase() === `key${key}` || event.code.toLowerCase() === `digit${key}`;
 }
 
-/** True while someone types, so single keys must not trigger anything. */
-export function isTyping(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return target.isContentEditable || /^(?:INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
+const NO_TEXT = /^(?:checkbox|radio|button|submit|reset|file|range|color)$/;
+const isInput = (target: EventTarget | null): target is HTMLInputElement => target instanceof HTMLInputElement;
+
+/** True while the focus is somewhere text goes. */
+export function isWriting(target: EventTarget | null): boolean {
+  if (isInput(target)) return !NO_TEXT.test(target.type);
+  return target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable);
 }
+
+/** True where letters or arrows already do something, so single keys must not trigger anything else. */
+export const isTyping = (target: EventTarget | null): boolean => isWriting(target) || target instanceof HTMLSelectElement || (isInput(target) && /^(?:radio|range)$/.test(target.type));

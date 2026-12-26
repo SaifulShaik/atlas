@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useEffect } from 'react';
 import { create } from 'zustand';
-import { APPLE, isTyping, matchesKeys } from '../lib/keys.ts';
+import { APPLE, isWriting, matchesKeys } from '../lib/keys.ts';
 import { createNote, openDaily, updateSettings } from '../store/actions.ts';
 import { openCapture, openPalette, toggleSidebar, toggleSidePanel, useUi } from '../store/ui.ts';
 import { useVault } from '../store/vault.ts';
@@ -83,10 +83,10 @@ export function listenForKeys(): () => void {
   let early: Command | null = null;
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.defaultPrevented || event.isComposing || useUi.getState().dialog) return;
-    const typing = isTyping(event.target);
+    const writing = isWriting(event.target);
     for (const command of allCommands()) {
       const keys = [command.keys, ...(command.alsoKeys ?? [])].find((wanted) => wanted && matchesKeys(event, wanted));
-      if (!keys || (APPLE && typing && keys.startsWith('alt+'))) continue;
+      if (!keys || (APPLE && writing && keys.startsWith('alt+'))) continue;
       event.preventDefault();
       if (useVault.getState().status === 'ready') void command.run();
       else early = command;
