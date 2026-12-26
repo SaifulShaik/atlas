@@ -30,6 +30,7 @@
 
 .back {
   justify-self: start;
+  margin-left: calc(-1 * var(--s2));
   max-width: 100%;
 }
 

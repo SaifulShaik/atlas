@@ -56,7 +56,7 @@ export default function AddWorkspace() {
       <form className={css.add} onSubmit={(event) => void add(event)}>
         <div className={css.intro}>
           <h2>Add a workspace</h2>
-          <p>A workspace has a folder, settings and skills of its own. Only one is open at a time, and nothing in it can see the others.</p>
+          <p>A workspace has a folder and settings of its own. Only one is open at a time, and nothing in it can see the others.</p>
         </div>
         <div className={css.kind}>
           <Segments label="What it is for" value={kind} options={KINDS} onChange={setKind} />
@@ -66,7 +66,7 @@ export default function AddWorkspace() {
         <TextField
           label="Folder"
           value={place}
-          hint="A new folder, or one that already holds notes. Nothing in it is changed."
+          hint="A new folder, or one that already holds notes. They stay as they are."
           autoComplete="off"
           spellCheck={false}
           onChange={(event) => setFolder(event.target.value)}
