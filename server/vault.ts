@@ -172,6 +172,21 @@ export class Vault {
     await fs.mkdir(await this.locate(path), { recursive: true });
   }
 
+  /** Removes a folder that holds nothing. A folder with anything in it stays. */
+  async removeFolder(path: string): Promise<void> {
+    const full = await this.locate(path);
+    const names = await fs.readdir(full).catch((error: unknown) => {
+      throw isMissing(error) ? notFound(`The folder "${basename(path)}" is no longer there.`) : error;
+    });
+    // The Mac leaves this file in every folder it has shown.
+    const rest = names.filter((name) => name !== '.DS_Store');
+    if (rest.length) {
+      throw conflict('not_empty', `"${basename(path)}" still holds ${rest.length === 1 ? `"${rest[0]}"` : `${rest.length} files or folders`}. Move them first.`);
+    }
+    await fs.rm(nodePath.join(full, '.DS_Store'), { force: true });
+    await fs.rmdir(full);
+  }
+
   /** Moves a note or a folder. Never overwrites, but allows changing only upper and lower case. */
   async move(from: string, to: string): Promise<void> {
     const source = await this.locate(from);

@@ -203,6 +203,14 @@ export class Notebook {
     });
   }
 
+  removeFolder(path: string): Promise<void> {
+    return this.#next(async () => {
+      await this.#vault.removeFolder(path);
+      this.#folders = this.#folders.filter((folder) => folder !== path);
+      this.#tell({ changed: [], removed: [] }, true);
+    });
+  }
+
   /** Moves or renames a note or a whole folder, and updates every link that pointed there. */
   move(from: string, to: string): Promise<{ moved: Record<NotePath, NotePath>; relinked: number }> {
     return this.#next(async () => {

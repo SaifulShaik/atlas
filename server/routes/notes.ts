@@ -50,6 +50,9 @@ export default (router: Router): Router =>
       await notebook.createFolder(dirname(cleanNewPath(`${text(path, 'path')}/x.md`)));
     })
 
+    // Only an empty folder can go. Creating it again is the way back.
+    .delete('/api/folders/*', (req, _res, { notebook }) => notebook.removeFolder(cleanPath(req.params['*'])))
+
     // Tick a task or change its date, wherever it is. The text finds it again if lines moved.
     .post('/api/tasks', async (req, _res, { notebook }): Promise<NoteMeta> => {
       const body = await req.json<{ path: unknown; line: unknown; text: unknown; done?: unknown; due?: unknown }>();

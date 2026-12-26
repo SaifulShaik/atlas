@@ -95,6 +95,8 @@ export const api = {
   /** Moves a note or a folder. Links follow. */
   move: (from: string, to: string) => request<{ moved: Record<NotePath, NotePath>; relinked: number }>('POST', '/api/move', { body: { from, to } }),
   createFolder: (path: string) => request<{ ok: true }>('POST', '/api/folders', { body: { path } }),
+  /** Works only while the folder is empty. */
+  removeFolder: (path: string) => request<{ ok: true }>('DELETE', `/api/folders/${encodePath(path)}`),
   daily: (day: string) => request<NoteMeta>('POST', '/api/daily', { body: { day } }),
   changeTask: (task: { path: NotePath; line: number; text: string }, change: TaskChange) =>
     request<NoteMeta>('POST', '/api/tasks', { body: { path: task.path, line: task.line, text: task.text, ...change } }),
