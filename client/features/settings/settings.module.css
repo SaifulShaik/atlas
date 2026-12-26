@@ -1,0 +1,299 @@
+.settings {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 42rem);
+  gap: var(--s6);
+  align-items: start;
+}
+
+.sections {
+  position: sticky;
+  top: var(--s5);
+  display: grid;
+  gap: 1px;
+  margin-left: calc(-1 * var(--s2));
+}
+
+.sections a {
+  display: flex;
+  align-items: center;
+  min-height: 1.875rem;
+  padding: 0 var(--s2);
+  border-radius: var(--r-md);
+  color: var(--text-2);
+  text-decoration: none;
+}
+
+.sections a:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.sections a[aria-current] {
+  background: var(--accent-tint);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.section {
+  display: grid;
+  gap: var(--s5);
+  justify-items: start;
+}
+
+.section > * {
+  width: 100%;
+}
+
+.section > button {
+  width: auto;
+}
+
+.section h2 {
+  font-size: var(--fs-lg);
+}
+
+.section h3 {
+  font-size: var(--fs-ui);
+  font-weight: 500;
+}
+
+.item {
+  display: grid;
+  gap: var(--s2);
+  justify-items: start;
+}
+
+.item > :is(.folders, .keys, [role='alert']) {
+  width: 100%;
+}
+
+.hint {
+  max-width: 38rem;
+  color: var(--text-2);
+}
+
+/* "Saved" sits in the line of the label, so nothing moves when it comes and goes. */
+.saved {
+  position: relative;
+  max-width: 28rem;
+}
+
+.saved > span {
+  position: absolute;
+  top: 0;
+  right: 0;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+}
+
+.path code {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.folders {
+  display: grid;
+  gap: var(--s4);
+  margin-top: var(--s1);
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  color: var(--text-2);
+}
+
+.areas > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.area {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  gap: 0.125rem var(--s2);
+  align-items: center;
+  padding: var(--s3) 0;
+}
+
+.area .saved {
+  max-width: none;
+}
+
+/* Next to a field without a label, "Saved" goes inside it. */
+.area .saved > span {
+  top: 0.375rem;
+  right: 0.625rem;
+}
+
+.area :is(input, textarea) {
+  border-color: transparent;
+  background: none;
+}
+
+.area:hover :is(input, textarea):not(:focus-visible) {
+  border-color: var(--line);
+}
+
+.area :is(input, textarea):hover:not(:focus-visible) {
+  border-color: var(--line-control);
+}
+
+.areaName {
+  font-weight: 500;
+}
+
+.areaActions {
+  display: flex;
+}
+
+.areaActions [aria-disabled='true'] {
+  opacity: 0.35;
+}
+
+.purpose,
+.meta {
+  grid-column: 2 / -1;
+}
+
+.purpose textarea {
+  min-height: var(--control);
+  color: var(--text-2);
+  line-height: 1.4;
+  resize: none;
+  field-sizing: content;
+}
+
+.color {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--r-md);
+}
+
+.color:hover {
+  background: var(--hover);
+}
+
+.color > span {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s3);
+  padding: 0.125rem 0.6875rem 0;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.offer {
+  color: var(--text-2);
+  text-decoration: underline;
+  text-decoration-color: var(--text-3);
+  text-underline-offset: 0.18em;
+}
+
+.offer:hover {
+  color: var(--text);
+}
+
+.add {
+  display: grid;
+  gap: var(--s3);
+  max-width: 28rem;
+}
+
+.add > div:last-child {
+  display: flex;
+  gap: var(--s2);
+}
+
+.facts {
+  display: grid;
+  gap: var(--s2);
+  padding-left: 1.1rem;
+  color: var(--text-2);
+  list-style: disc;
+}
+
+.facts li::marker {
+  color: var(--text-3);
+}
+
+.keys > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  min-height: 2.125rem;
+}
+
+.keys > div + div {
+  border-top: 1px solid var(--line);
+}
+
+.keys dd {
+  display: flex;
+  flex: none;
+  gap: var(--s4);
+}
+
+.about {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  gap: var(--s2) var(--s3);
+}
+
+.about dt {
+  color: var(--text-2);
+}
+
+@media (max-width: 47.5rem) {
+  .settings {
+    --control: 2.5rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s5);
+  }
+
+  .sections {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .sections a {
+    min-height: 2.5rem;
+  }
+
+  .area .color,
+  .area .areaActions button {
+    width: 2.5rem;
+    min-height: 2.5rem;
+  }
+
+  .area {
+    grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  }
+
+  .purpose,
+  .meta {
+    grid-column: 1 / -1;
+  }
+
+  .offer {
+    min-height: 2.5rem;
+  }
+}
