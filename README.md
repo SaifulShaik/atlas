@@ -27,7 +27,7 @@ For your own notes, run `npm start`. They live in `~/Atlas`. To use another fold
 
 **Keeps the mess in one place.** Press `Cmd J` or `Ctrl J` anywhere to write down a thought. Tidy up then goes through the inbox one note at a time and may suggest an area. You decide. Every step can be undone.
 
-**Collects your tasks.** Write `- [ ] Ring the printer friday` in any note, and it turns up in Today when it is due.
+**Collects your tasks.** A task is a line in any note, such as `- [ ] Ring the printer due:2027-03-05`. It turns up in Today when it is due. In the capture window you can type `friday` instead of the date.
 
 **Works with your Claude skills.** Atlas finds the skills you have in [Claude Code](https://claude.com/claude-code) and sorts them into your areas. A skill reads your notes and writes a draft. Nothing is saved until you approve it. Atlas comes without skills. The guide [says where to find some](docs/guide.md#skills-and-playbooks).
 
