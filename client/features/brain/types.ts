@@ -50,6 +50,8 @@ export interface BrainCanvasProps {
   offset?: { x: number; y: number };
   /** CSS pixels at the edges that something else covers. The brain stays in the middle of the rest and fits into it. */
   inset?: { top?: number; right?: number; bottom?: number };
+  /** Turn and tilt of the first view, in radians. Without it the brain shows its left side from behind. */
+  home?: { yaw: number; pitch: number };
   /** A new value turns the brain back to its first view. */
   resetKey?: number;
   onHover?: (node: BrainNode | null, at: { x: number; y: number } | null) => void;

@@ -153,6 +153,7 @@ export class Stage {
     const before = this.props;
     this.props = props;
     const first = this.levelAims.length === 0 && !this.nodes.length;
+    if (first && props.home) Object.assign(this.view, props.home);
     const fresh = first || before.data !== props.data;
     if (fresh) this.replaceData(props.data);
     const chosen = props.focus ? (this.places.get(props.focus) ?? -1) : -1;
@@ -278,7 +279,7 @@ export class Stage {
   /** Turns so that a face looks at the viewer, or back to the first view. */
   private turnTo(face: Point | null): void {
     const { yaw, pitch } = this.view;
-    const to = face ? facing(face) : HOME;
+    const to = face ? facing(face) : (this.props.home ?? HOME);
     this.speed = { yaw: 0, pitch: 0 };
     this.touchedAt = performance.now();
     this.turn = { from: { yaw, pitch }, to: { yaw: nearestTurn(yaw, to.yaw), pitch: to.pitch }, start: performance.now() };
@@ -375,7 +376,7 @@ export class Stage {
     if (this.spinning > 0.002) {
       view.yaw += (SPIN * this.spinning * passed) / 1000;
       // Come back to a good height while nobody holds the brain.
-      if (wantsSpin) view.pitch += (HOME.pitch - view.pitch) * Math.min(1, passed / 9000);
+      if (wantsSpin) view.pitch += ((props.home ?? HOME).pitch - view.pitch) * Math.min(1, passed / 9000);
     }
     if (wantsSpin || this.spinning > 0.002) moving = true;
     this.restEnds = free ? this.touchedAt + REST : Infinity;

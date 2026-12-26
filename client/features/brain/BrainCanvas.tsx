@@ -17,8 +17,9 @@ export default function BrainCanvas({ label, className, ...props }: BrainCanvasP
     let made: Stage | null = null;
     let gone = false;
     void loadBrain().then((brain) => {
-      if (gone) return;
-      made = new Stage(host.current!, names.current!, brain);
+      // The elements go a moment before the cleanup runs.
+      if (gone || !host.current || !names.current) return;
+      made = new Stage(host.current, names.current, brain);
       setStage(made);
     });
     return () => {
