@@ -1,0 +1,249 @@
+.add {
+  position: relative;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  height: var(--control-lg);
+  padding: 0 var(--s2) 0 var(--s3);
+  border: 1px solid var(--line-control);
+  border-radius: var(--r-md);
+  background: var(--panel);
+  color: var(--text-3);
+}
+
+.field:focus-within {
+  border-color: var(--accent);
+}
+
+.field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--text);
+  text-overflow: ellipsis;
+}
+
+.understood {
+  min-height: 1.25rem;
+  margin: var(--s1) 0 var(--s3);
+  padding-left: var(--s3);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.understood button {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.tipText {
+  color: var(--text-3);
+}
+
+.notes {
+  position: absolute;
+  z-index: var(--z-sticky);
+  inset: calc(var(--control-lg) + var(--s1)) 0 auto;
+  padding: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 2rem;
+  padding: 0 var(--s2);
+  border-radius: var(--r-sm);
+}
+
+.option[aria-selected='true'] {
+  background: var(--accent-tint);
+}
+
+.around {
+  flex: none;
+  margin-left: auto;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.lists {
+  display: grid;
+  gap: var(--s5);
+}
+
+.group h2 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  margin-bottom: var(--s1);
+  font-size: var(--fs-md);
+}
+
+.group h2 button {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-left: calc(-1 * var(--s1));
+  padding: var(--s1);
+  border-radius: var(--r-md);
+  font-weight: inherit;
+}
+
+.group h2 button:hover {
+  background: var(--hover);
+}
+
+.group h2 svg {
+  color: var(--text-3);
+  transition: rotate var(--fast) var(--ease);
+}
+
+.group h2 [aria-expanded='true'] svg {
+  rotate: 90deg;
+}
+
+.count,
+.until {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.quiet h2 {
+  color: var(--text-2);
+  font-size: var(--fs-ui);
+}
+
+.tasks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.task {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 2.5rem;
+  padding: 0 var(--s2);
+  border-radius: var(--r-md);
+}
+
+.task + .task {
+  border-top: 1px solid var(--line);
+}
+
+.task:hover {
+  background: var(--hover);
+}
+
+.task:has(input:focus-visible) {
+  background: var(--accent-tint);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  padding: var(--s2) 0;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.text:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--text-3);
+  text-underline-offset: 0.2em;
+}
+
+.high {
+  display: inline-block;
+  margin-right: var(--s2);
+  color: var(--text-2);
+  vertical-align: -0.125em;
+}
+
+.ticked .text {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+
+.moving {
+  opacity: 0.6;
+}
+
+.from {
+  display: flex;
+  flex: 0 1 12rem;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.day {
+  display: grid;
+  flex: none;
+  min-width: 6.5rem;
+  height: 1.75rem;
+  padding: 0 var(--s2);
+  place-items: center end;
+  border-radius: var(--r-sm);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.day:hover,
+.day[aria-expanded='true'] {
+  background: var(--pressed);
+  color: var(--text);
+}
+
+.late {
+  color: var(--warn);
+}
+
+.quietDay {
+  color: var(--text-3);
+}
+
+.also {
+  margin-bottom: var(--s5);
+  color: var(--text-2);
+}
+
+@media (max-width: 40rem) {
+  .task {
+    flex-wrap: wrap;
+    gap: 0 var(--s3);
+    padding-block: var(--s1);
+  }
+
+  .text {
+    flex-basis: calc(100% - 3rem);
+    padding-bottom: 0;
+  }
+
+  .from {
+    flex: 1;
+    padding-left: 1.75rem;
+  }
+
+  .day {
+    min-width: 0;
+    height: 2.25rem;
+  }
+}
