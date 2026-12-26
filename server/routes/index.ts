@@ -11,11 +11,12 @@ import runs from './runs.ts';
 import search from './search.ts';
 import setup from './setup.ts';
 import skills from './skills.ts';
+import sources from './sources.ts';
 import vault from './vault.ts';
 import workspaces from './workspaces.ts';
 
 export function makeRouter(desk: Workspaces, phone: Phone): Router {
   const router = new Router();
-  for (const add of [vault, notes, files, search, capture, setup, skills, runs, ask, plugins, workspaces, phoneRoutes]) add(router, desk, phone);
+  for (const add of [vault, notes, files, search, capture, setup, skills, runs, ask, sources, plugins, workspaces, phoneRoutes]) add(router, desk, phone);
   return router;
 }
