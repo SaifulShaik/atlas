@@ -1,0 +1,59 @@
+.about {
+  max-width: 42rem;
+  margin-bottom: var(--s2);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.row a {
+  position: relative;
+}
+
+.fixes {
+  display: flex;
+  color: var(--text);
+}
+
+.broken {
+  text-decoration: underline dashed var(--text-3);
+  text-underline-offset: 0.2em;
+}
+
+.fix {
+  display: block;
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.all {
+  margin-top: var(--s1);
+}
+
+.left {
+  margin-top: var(--s6);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.left button {
+  color: var(--text-2);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.left button:hover {
+  color: var(--text);
+}
+
+@media (max-width: 40rem) {
+  .row {
+    flex-wrap: wrap;
+    padding-block: var(--s2);
+  }
+
+  .row > :last-child:not(:only-child) {
+    flex-basis: 100%;
+    padding-left: 1.25rem;
+  }
+}
