@@ -88,9 +88,8 @@ export default function MiniBrain({ path, className }: { path: NotePath; classNa
   useEffect(() => {
     if (!brain || !shown) return;
     const element = canvas.current!;
-    const redraw = (): void => draw(element, brain, data, path);
-    redraw();
-    const size = new ResizeObserver(redraw);
+    // It calls once right away, and not at all while the page is hidden.
+    const size = new ResizeObserver(() => draw(element, brain, data, path));
     size.observe(element);
     return () => size.disconnect();
   }, [brain, data, path, theme, shown]);
