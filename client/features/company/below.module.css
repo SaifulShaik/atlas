@@ -1,0 +1,194 @@
+/* Its own container, because an open area takes some of its width. */
+.below {
+  grid-area: below;
+  container-type: inline-size;
+  height: 14.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s5) var(--s6);
+  height: 100%;
+  padding: var(--s3) 0 var(--s4);
+}
+
+.columns h2 {
+  font-size: var(--fs-ui);
+}
+
+.columns > section {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.columns > .waiting {
+  display: grid;
+  grid-column: span 2;
+  grid-template: auto 1fr / repeat(2, minmax(0, 1fr));
+  gap: var(--s1) var(--s6);
+}
+
+.waiting h2 {
+  grid-column: 1 / -1;
+}
+
+.waiting h3,
+.log h3 {
+  display: flex;
+  gap: var(--s2);
+  align-items: baseline;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+
+.waiting h3 a:not(:hover) {
+  text-decoration: none;
+}
+
+.waiting p,
+.days + p {
+  color: var(--text-3);
+}
+
+/* One line for each task, so that the band keeps its height. */
+.columns .waiting li > a {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.numbers {
+  margin-top: var(--s1);
+  color: var(--text-2);
+}
+
+.days {
+  display: flex;
+  max-width: 17rem;
+  margin: var(--s2) 0;
+}
+
+.days li {
+  flex: 1;
+}
+
+.days button {
+  display: grid;
+  grid-template-rows: 2.5rem auto;
+  gap: 0.25rem;
+  justify-items: center;
+  align-items: end;
+  width: 100%;
+  border-radius: var(--r-sm);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+.days i {
+  width: 0.625rem;
+  border-radius: 3px 3px 0 0;
+  background: var(--text-3);
+}
+
+.days i[data-none] {
+  height: 1px;
+  border-radius: 0;
+  background: var(--line-control);
+}
+
+.days li:last-child button,
+.days button:not(:disabled):hover {
+  color: var(--text);
+}
+
+.days li:last-child i:not([data-none]),
+.days button:not(:disabled):hover i {
+  background: var(--text);
+}
+
+.happened {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+
+.log {
+  position: relative;
+  min-height: 0;
+  padding-bottom: var(--s4);
+  overflow-y: auto;
+  mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent);
+}
+
+.log > div + div {
+  margin-top: var(--s2);
+}
+
+.log .event {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  gap: var(--s2);
+  min-height: 1.625rem;
+}
+
+.log time {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+@container (max-width: 56rem) {
+  .columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--s5);
+  }
+
+  .columns > .waiting {
+    grid-column: auto;
+    grid-template: auto auto 1fr / minmax(0, 1fr);
+    gap: var(--s1);
+  }
+
+  .below:not(.tall) .waiting li:nth-child(n + 4) {
+    display: none;
+  }
+}
+
+/* Beside an open area there may only be room for two. */
+@container (max-width: 34rem) {
+  .columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .columns > .happened {
+    display: none;
+  }
+}
+
+/* One column under the areas. */
+.tall {
+  height: auto;
+  margin-top: var(--s4);
+}
+
+.below.tall .columns {
+  grid-template-columns: minmax(0, 1fr);
+  height: auto;
+}
+
+.below.tall .happened {
+  display: flex;
+}
+
+.tall .log {
+  padding: 0;
+  overflow: visible;
+  mask: none;
+}
+
+.tall .log .event {
+  min-height: 2.5rem;
+}
