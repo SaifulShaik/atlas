@@ -27,3 +27,20 @@ export const planEnd = (start: string, span: PlanSpan): string => addDays(start,
 
 /** Today on a Monday, otherwise the next one. */
 export const nextMonday = (today: string): string => addDays(today, (8 - fromDay(today).getDay()) % 7);
+
+export interface PlanNote {
+  note: NoteMeta;
+  from: string;
+  to: string;
+}
+
+/** The plan that ends last, or null. One without readable days does not count. */
+export function latestPlan(notes: Iterable<NoteMeta>, settings: Pick<Settings, 'folders'>): PlanNote | null {
+  let latest: PlanNote | null = null;
+  for (const note of notes) {
+    if (!isOfType(note, PLAN_TYPE, settings)) continue;
+    const [from, to] = [dayOf(note.props, 'from'), dayOf(note.props, 'to')];
+    if (from && to && (!latest || to > latest.to || (to === latest.to && note.modified > latest.note.modified))) latest = { note, from, to };
+  }
+  return latest;
+}
