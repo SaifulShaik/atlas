@@ -20,7 +20,7 @@ function Facts({ run }: { run: Run }) {
   return (
     <p className={css.facts}>
       <span>
-        {run.ask ? run.skillName : <A to={{ view: 'skills', id: run.skillId }}>{run.skillName}</A>}
+        {run.ask || run.learn ? run.skillName : <A to={{ view: 'skills', id: run.skillId }}>{run.skillName}</A>}
         {run.notePath && !run.ask && (
           <>
             {' on '}
@@ -62,10 +62,10 @@ export function About({ run, title, status, heading, children }: { run: Run; tit
       </h1>
       {status && <p className={css.status}>{status}</p>}
       {children}
-      <details className={css.more}>
+      {(!run.learn || steps) && <details className={css.more}>
         <summary>
           <ChevronRight size={15} strokeWidth={1.75} aria-hidden />
-          What you asked{steps && ', and what Claude read'}
+          {run.learn ? 'What happened' : <>What you asked{steps && ', and what Claude read'}</>}
         </summary>
         {run.instruction && <p className={css.asked}>{run.instruction}</p>}
         {run.ask && <Asked ask={run.ask} />}
@@ -79,7 +79,7 @@ export function About({ run, title, status, heading, children }: { run: Run; tit
             ))}
           </ol>
         )}
-      </details>
+      </details>}
     </header>
   );
 }
