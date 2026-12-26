@@ -20,7 +20,7 @@ export interface Done {
   path?: NotePath;
   undo: Undo;
 }
-type Undo = () => Promise<unknown>;
+export type Undo = () => Promise<unknown>;
 
 /** Knows what the notes of each area are about. */
 export const tidyIndexOf = lastOf(({ notes, settings }): TidyIndex => makeTidyIndex(notes.values(), graphOf(notes), settings));
@@ -28,9 +28,8 @@ const endsOf = lastOf(({ notes, settings }, day): LooseEnd[] => looseEnds(notes.
 
 const useLeft = create<{ left: Set<string> | null }>()(() => ({ left: null }));
 
-/** Loose ends, how many of them count, and those that were left on purpose. Null until the list of those is here. */
-export function useLooseEnds(day: string): { ends: LooseEnd[]; count: number; left: string[] } | null {
-  const ends = useVault((state) => endsOf(state, day));
+/** Keys of what was left on purpose. Null until the list is here. */
+export function useLeftKeys(): ReadonlySet<string> | null {
   const left = useLeft((state) => state.left);
   useEffect(() => {
     if (left) return;
@@ -39,6 +38,13 @@ export function useLooseEnds(day: string): { ends: LooseEnd[]; count: number; le
       () => useLeft.setState({ left: new Set() }),
     );
   }, [left]);
+  return left;
+}
+
+/** Loose ends, how many of them count, and those that were left on purpose. Null until the list of those is here. */
+export function useLooseEnds(day: string): { ends: LooseEnd[]; count: number; left: string[] } | null {
+  const ends = useVault((state) => endsOf(state, day));
+  const left = useLeftKeys();
   return useMemo(() => {
     if (!left) return null;
     const open = ends.filter(({ key }) => !left.has(key));
@@ -71,7 +77,7 @@ export async function tell(action: Promise<Done>): Promise<Done | null> {
 }
 
 /** Takes steps back, last one first. */
-const undoAll = (undos: Undo[]): Undo => async () => {
+export const undoAll = (undos: Undo[]): Undo => async () => {
   for (const undo of undos.toReversed()) await undo();
 };
 
