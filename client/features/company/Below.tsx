@@ -5,6 +5,7 @@ import type { NoteMeta, Run } from '../../../shared/types.ts';
 import { addDays, fromDay } from '../../../shared/dates.ts';
 import { titleOf } from '../../../shared/paths.ts';
 import { cx } from '../../lib/cx.ts';
+import { ON_PHONE } from '../../lib/phone.ts';
 import { plural } from '../../lib/words.ts';
 import { A, NoteLink } from '../../ui/index.ts';
 import { runTitle } from '../review/draft.ts';
@@ -23,7 +24,7 @@ function Waiting({ notes, runs, today }: { notes: NoteMeta[]; runs: Run[]; today
   return (
     <section className={css.waiting} aria-labelledby="waiting">
       <h2 id="waiting">Waiting for you</h2>
-      <div>
+      <div hidden={ON_PHONE}>
         <h3>
           <A to={{ view: 'review' }}>{waiting.length ? `${plural(waiting.length, 'draft')} to approve` : 'No drafts to approve'}</A>
         </h3>

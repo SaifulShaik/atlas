@@ -2,6 +2,7 @@ import { CornerDownLeft } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { inboxFacts, thoughtTitle } from '../../../shared/company.ts';
 import type { NoteMeta } from '../../../shared/types.ts';
+import { ON_PHONE } from '../../lib/phone.ts';
 import { timeAgo } from '../../lib/time.ts';
 import { plural } from '../../lib/words.ts';
 import { createNote, trashNote } from '../../store/actions.ts';
@@ -27,7 +28,7 @@ export function ComesIn({ notes, onArrive }: { notes: NoteMeta[]; onArrive: () =
     if (!note) return;
     setText((now) => (now.trim() === thought ? '' : now));
     onArrive();
-    toast('Saved to the inbox.', { action: { label: 'Undo', run: () => trashNote(note.path) } });
+    toast('Saved to the inbox.', { action: ON_PHONE ? undefined : { label: 'Undo', run: () => trashNote(note.path) } });
   };
 
   return (
@@ -55,9 +56,11 @@ export function ComesIn({ notes, onArrive }: { notes: NoteMeta[]; onArrive: () =
               </li>
             ))}
           </ul>
-          <A to={{ view: 'tidy' }} className={css.go}>
-            Tidy up
-          </A>
+          {!ON_PHONE && (
+            <A to={{ view: 'tidy' }} className={css.go}>
+              Tidy up
+            </A>
+          )}
         </div>
       )}
     </section>

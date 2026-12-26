@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { AreaFacts } from '../../../shared/company.ts';
 import type { Run } from '../../../shared/types.ts';
 import { cx } from '../../lib/cx.ts';
+import { ON_PHONE } from '../../lib/phone.ts';
 import { plural } from '../../lib/words.ts';
 import { createNote } from '../../store/actions.ts';
 import { loadSkillList, useRuns } from '../../store/runs.ts';
@@ -129,9 +130,11 @@ export function Details({ facts, drafts, today }: { facts: AreaFacts; drafts: Ru
             {playbooks.map((note) => (
               <li key={note.path} className={css.line}>
                 <NoteLink path={note.path} className="truncate" />
-                <Button size="small" icon={Play} aria-label={`Run ${note.title}`} onClick={() => openRun({ notePath: note.path })}>
-                  Run
-                </Button>
+                {!ON_PHONE && (
+                  <Button size="small" icon={Play} aria-label={`Run ${note.title}`} onClick={() => openRun({ notePath: note.path })}>
+                    Run
+                  </Button>
+                )}
               </li>
             ))}
           </ul>
