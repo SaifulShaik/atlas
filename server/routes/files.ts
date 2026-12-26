@@ -2,7 +2,7 @@ import { createReadStream } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import nodePath from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { basename, isNote, join, safeTitle } from '../../shared/paths.ts';
+import { basename, dirname, isNote, join, safeTitle } from '../../shared/paths.ts';
 import { badRequest, HttpError, notFound, type Router } from '../http.ts';
 import { cleanPath } from '../vault.ts';
 
@@ -17,12 +17,22 @@ const MAX_UPLOAD = 50 * 1024 * 1024;
 export default (router: Router): Router =>
   router
     // Pictures and other files that notes use.
-    .get('/api/files/*', async (req, res, { vault }) => {
-      const path = cleanPath(req.params['*']);
-      if (isNote(path)) throw badRequest('Read notes at /api/notes.');
-      const full = await vault.locate(path);
-      const stat = await fs.stat(full).catch(() => null);
-      if (!stat?.isFile()) throw notFound(`"${basename(path)}" is not in the vault.`);
+    .get('/api/files/*', async (req, res, { vault, notebook, settings }) => {
+      const asked = cleanPath(req.params['*']);
+      if (isNote(asked)) throw badRequest('Read notes at /api/notes.');
+      const from = req.url.searchParams.get('from');
+      // ![[logo.png]] names a file without its folder, as in Obsidian. The nearest one wins.
+      const folders = from === null ? [] : [dirname(from), settings.value.folders.files, ...notebook.folders];
+      let path = asked;
+      let full = await vault.locate(path);
+      let stat = await fs.stat(full).catch(() => null);
+      for (const folder of folders) {
+        if (stat?.isFile()) break;
+        path = cleanPath(join(folder, asked));
+        full = await vault.locate(path);
+        stat = await fs.stat(full).catch(() => null);
+      }
+      if (!stat?.isFile()) throw notFound(`"${basename(asked)}" is not in the vault.`);
       const type = SHOWN[nodePath.extname(path).slice(1).toLowerCase()];
       const etag = `"${stat.size.toString(36)}-${Math.round(stat.mtimeMs).toString(36)}"`;
       res.setHeader('etag', etag);
