@@ -17,7 +17,7 @@ npm run demo
 
 This opens the invented company you see in the pictures. Click on anything, because changes are not kept.
 
-For your own notes, run `npm start`. They live in `~/Atlas`. To use another folder, such as an Obsidian vault, run `npm start -- ~/path/to/folder`.
+For your own notes, run `npm start`. They live in `~/Atlas`. After that, `npm start` opens the workspace you used last. To use another folder, such as an Obsidian vault, run `npm start -- ~/path/to/folder`.
 
 ### As a Mac app
 
@@ -34,6 +34,8 @@ For your own notes, run `npm start`. They live in `~/Atlas`. To use another fold
 **Collects your tasks.** A task is a line in any note, such as `- [ ] Ring the printer due:2027-03-05`. It turns up in Today when it is due. In the capture window you can type `friday` instead of the date.
 
 **Works with your Claude skills.** Atlas finds the skills you have in [Claude Code](https://claude.com/claude-code) and sorts them into your areas. A skill reads your notes and writes a draft. Nothing is saved until you approve it. Atlas comes without skills. The guide [says where to find some](docs/guide.md#skills-and-playbooks).
+
+**Keeps business and private life apart.** Each has a workspace with its own folder, and only one is open at a time. [How that works](docs/guide.md#business-and-private-life).
 
 **Can be extended.** [Write a plugin](docs/plugins.md) with a page or a command of its own. Plugins run in a closed room, and only after you switch them on.
 
