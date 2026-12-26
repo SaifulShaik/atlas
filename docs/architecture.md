@@ -27,7 +27,7 @@ client/     The page
   ui/       Buttons, fields, menus, dialogs, rows
   lib/      API client, keys, time
   features/ One folder per view
-templates/  The starter notes and the sample company
+templates/  The starter notes for both kinds of workspace, and the sample company
 tests/      unit, server, e2e
 ```
 
@@ -42,6 +42,20 @@ A feature owns its folder and does not import from another feature, with two exc
 
 Every note has a `rev`, a hash of its content. A save sends the `rev` it started from. If the file changed in the meantime the server answers `409` with code `changed` and the newer text, and nothing is overwritten.
 
+## Workspaces
+
+A workspace is one folder with its own `.atlas`. The list of them is `workspaces.json` in the config folder of this computer (`server/config.ts`), next to the consent for plugins. It holds an id, a name, a kind (`business` or `personal`) and a folder, and nothing else depends on it. When it is broken, Atlas puts it aside as `workspaces.broken-….json` and starts with the usual folder.
+
+- `server/open.ts` opens one folder with everything that belongs to it: settings, notes, watcher, runs, skills, plugins, events. `close()` ends all of it.
+- `server/workspaces.ts` holds the one that is open. A switch opens the new one first, then swaps, tells the old windows with the event `closed`, waits for requests that are still being answered (10 seconds at most) and closes the old one.
+- A page carries the id of its workspace (`<meta name="atlas-workspace">`) and sends it with every request, as the header `x-atlas-workspace` or as `?workspace=` where no header is possible. `checkWorkspace()` answers `409` with code `other_workspace` when another one is open. Changes without an id are refused too. The page then loads itself again.
+- Folders are compared by their number on the disk (`server/workspaces/folders.ts`), so links and letter case cannot hide that two are the same. This is checked when one is added and each time one is opened.
+- Browser storage is kept under `atlas:<id>:…`. Only the look of the window is shared.
+- A folder that a skill lives in must not touch another workspace, because Claude may read it.
+- `--demo` and most tests run without a list. Then there is nothing to switch to.
+
+What a personal workspace starts with is in `PERSONAL_AREAS` (`shared/areas.ts`) and `templates/personal`.
+
 ## Rules that keep notes safe
 
 - Writes go to a temporary file first and are then renamed, so a crash never leaves half a note.
@@ -52,7 +66,7 @@ Every note has a `rev`, a hash of its content. A save sends the `rev` it started
 
 ## Security
 
-A page on any website can send requests to `localhost`, so the server treats every request with suspicion. It listens on `127.0.0.1` only, and refuses requests with a foreign `Host`, `Origin` or `Sec-Fetch-Site`. Changes also need the header `x-atlas: 1`. Paths are checked, and symbolic links that lead out of the vault are refused. The page has a strict content policy: no inline scripts, no remote scripts, and no remote images unless you allow them. Markdown is sanitised before it is shown. See `server/guard.ts` and `tests/server/guard.test.ts`.
+A page on any website can send requests to `localhost`, so the server treats every request with suspicion. It listens on `127.0.0.1` only, and refuses requests with a foreign `Host`, `Origin` or `Sec-Fetch-Site`. Changes also need the header `x-atlas: 1` and the id of the open workspace. Paths are checked, and symbolic links that lead out of the vault are refused. The page has a strict content policy: no inline scripts, no remote scripts, and no remote images unless you allow them. Markdown is sanitised before it is shown. See `server/guard.ts` and `tests/server/guard.test.ts`.
 
 ## At rest
 
@@ -90,4 +104,4 @@ node scripts/look.ts /company --theme light --size 1100x800 --vault demo
 npm run build && node scripts/measure.ts   What Atlas costs while idle, in about four minutes
 ```
 
-`tests/helpers/server.ts` starts a real server with a temporary vault. `tests/helpers/browser.ts` has `withApp()` for longer checks in a real browser: it opens a throwaway vault, collects console errors and cleans up.
+`tests/helpers/server.ts` starts a real server with a temporary vault. `tests/helpers/workspaces.ts` does the same with a list of workspaces. `tests/helpers/browser.ts` has `withApp()` for longer checks in a real browser: it opens a throwaway vault, collects console errors and cleans up.
