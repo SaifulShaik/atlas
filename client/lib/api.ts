@@ -18,6 +18,7 @@ import type {
   WorkspaceInfo,
   WorkspaceKind,
 } from '../../shared/types.ts';
+import { ON_PHONE } from './phone.ts';
 import { ofWorkspace, WORKSPACE } from './workspace.ts';
 
 /** A failed request. `message` can be shown to people as it is. */
@@ -37,7 +38,7 @@ export class ApiFailure extends Error {
 export const messageOf = (error: unknown): string =>
   error instanceof ApiFailure ? error.message : 'Something went wrong. Try again.';
 
-/** Told when the server has another workspace open than the one this page was made for. */
+/** Told when the server has another workspace open than the one this page was made for, or does not know this phone any more. */
 export const onOtherWorkspace = new Set<() => void>();
 
 export interface RequestOptions {
@@ -63,12 +64,12 @@ export async function request<T>(method: string, path: string, { body, signal, k
     });
   } catch (error) {
     if (signal?.aborted) throw error;
-    throw new ApiFailure(0, 'offline', 'Atlas is not running. Start it again in the terminal, then try once more.');
+    throw new ApiFailure(0, 'offline', ON_PHONE ? 'Your computer does not answer. Atlas must run there, and both must be in the same Wi-Fi.' : 'Atlas is not running. Start it again in the terminal, then try once more.');
   }
   const value: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const failure = (value as ApiError | null)?.error;
-    if (failure?.code === 'other_workspace') for (const tell of onOtherWorkspace) tell();
+    if (failure?.code === 'other_workspace' || failure?.code === 'not_connected') for (const tell of onOtherWorkspace) tell();
     throw new ApiFailure(response.status, failure?.code ?? 'unknown', failure?.message ?? 'Something went wrong. Try again.', failure?.details);
   }
   return value as T;

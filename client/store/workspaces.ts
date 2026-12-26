@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { WorkspaceInfo, WorkspaceKind } from '../../shared/types.ts';
 import { api, ApiFailure, messageOf, onOtherWorkspace } from '../lib/api.ts';
 import { holdsWords } from '../lib/letGo.ts';
+import { ON_PHONE } from '../lib/phone.ts';
 import { unsaved } from './actions.ts';
 import { confirm, toast } from './ui.ts';
 import { useVault } from './vault.ts';
@@ -56,7 +57,7 @@ export function greet(): void {
   toast(`${name} is open now. It is ${kind === 'personal' ? 'personal' : 'for business'}.`);
 }
 
-export const OVER = 'Another workspace is open now, so nothing here can be saved any more. Copy the words you still need, then load the page again.';
+export const OVER = `${ON_PHONE ? 'Another workspace is open on your computer, or this phone was removed there' : 'Another workspace is open now'}, so nothing here can be saved any more. Copy the words you still need, then load the page again.`;
 
 /** Another window opened another workspace. This page has nothing to show any more. */
 export function pageIsOver(): void {
