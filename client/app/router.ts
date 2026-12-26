@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { AreaId, NotePath } from '../../shared/types.ts';
 import { encodePath } from '../lib/api.ts';
+import { WORKSPACE } from '../lib/workspace.ts';
 
 export type Route =
   | { view: 'brain'; note?: NotePath }
@@ -75,16 +76,26 @@ export function fromHref(href: string): Route {
   }
 }
 
-export const useRoute = create<{ route: Route }>()(() => ({ route: fromHref(location.href) }));
+/** Each step in the history says which workspace it was in. */
+const HERE = { workspace: WORKSPACE };
+
+/** Going back past a switch would look for a note of the other workspace. The brain of this one opens instead. */
+function readPlace(): Route {
+  const from = (history.state as Partial<typeof HERE> | null)?.workspace;
+  history.replaceState(HERE, '', from === undefined || from === WORKSPACE ? location.href : '/');
+  return fromHref(location.href);
+}
+
+export const useRoute = create<{ route: Route }>()(() => ({ route: readPlace() }));
 
 export function go(route: Route, { replace = false } = {}): void {
   const href = toHref(route);
   const same = href === location.pathname + location.search + location.hash;
-  if (replace) history.replaceState(null, '', href);
-  else if (!same) history.pushState(null, '', href);
+  if (replace) history.replaceState(HERE, '', href);
+  else if (!same) history.pushState(HERE, '', href);
   useRoute.setState({ route });
 }
 
 export const currentRoute = (): Route => useRoute.getState().route;
 
-addEventListener('popstate', () => useRoute.setState({ route: fromHref(location.href) }));
+addEventListener('popstate', () => useRoute.setState({ route: readPlace() }));
