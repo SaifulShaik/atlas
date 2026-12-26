@@ -82,6 +82,19 @@ export function guessAreas(counts: Map<string, number>, folders: Settings['folde
   return areas;
 }
 
+/** A new area with the next free lobe and colour. */
+export function makeArea(name: string, folder: string, areas: Area[]): Area {
+  const hues = REGIONS.map((_, hue) => hue);
+  return {
+    id: uniqueId(slug(name), areas),
+    name,
+    folder,
+    region: REGIONS.find((region) => !areas.some((area) => area.region === region)) ?? REGIONS[0]!,
+    hue: hues.find((hue) => !areas.some((area) => area.hue === hue)) ?? 0,
+    purpose: '',
+  };
+}
+
 export const slug = (text: string): string =>
   text
     .normalize('NFKD')
