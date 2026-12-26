@@ -1,5 +1,7 @@
 import * as fs from 'node:fs/promises';
 import type { Ctx } from './context.ts';
+import { otherWorkspace } from './guard.ts';
+import { conflict, notFound } from './http.ts';
 import { openVault, type OpenVault } from './open.ts';
 import { relationOf } from './workspaces/folders.ts';
 import type { Workspace, WorkspaceList } from './workspaces/list.ts';
@@ -16,6 +18,7 @@ export interface DeskOptions {
   log: (message: string) => void;
 }
 
+const isFolder = async (folder: string): Promise<boolean> => (await fs.stat(folder).catch(() => null))?.isDirectory() ?? false;
 const plain = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /** Two workspaces never share a folder, or one could read what belongs to the other. */
@@ -45,20 +48,27 @@ const isMoved = async ({ folder }: Workspace): Promise<boolean> => (await fs.rea
 
 /** Knows the workspaces of this computer and holds the one that is open. There is only ever one. */
 export class Workspaces {
+  readonly #options: DeskOptions;
   #open: OpenVault;
+  /** Requests that are being answered, by the vault they work on. */
+  readonly #guests = new Map<Ctx, Set<Promise<void>>>();
+  /** Done when nothing is left of the vault that was open before. */
+  #cleared: Promise<void> = Promise.resolve();
+  #turn: Promise<unknown> = Promise.resolve();
 
-  private constructor(open: OpenVault) {
+  private constructor(options: DeskOptions, open: OpenVault) {
+    this.#options = options;
     this.#open = open;
   }
 
   static async start(options: DeskOptions): Promise<Workspaces> {
     const { list, folder, usual, version, demo, log } = options;
-    if (!list) return new Workspaces(await openVault((folder ?? usual)!, { version, demo }));
+    if (!list) return new Workspaces(options, await openVault((folder ?? usual)!, { version, demo }));
     if (folder === null) {
       let trouble: unknown;
       for (const one of [...list.all].sort((a, b) => Number(b.id === list.last) - Number(a.id === list.last))) {
         try {
-          if (!(await fs.stat(one.folder).catch(() => null))?.isDirectory()) continue;
+          if (!(await isFolder(one.folder))) continue;
           return await Workspaces.#begin(options, one);
         } catch (error) {
           trouble ??= error;
@@ -90,14 +100,103 @@ export class Workspaces {
         workspaces: workspaces.some(({ id }) => id === entry.id) ? workspaces : [...workspaces, entry],
       }))
       .catch((error: unknown) => log(`The list of workspaces could not be saved. ${plain(error)}`));
-    return new Workspaces(open);
+    return new Workspaces(options, open);
   }
 
   get ctx(): Ctx {
     return this.#open.ctx;
   }
 
-  close(): Promise<void> {
-    return this.#open.close();
+  /** Gives a request the open vault. It keeps that one to the end, also when another one opens meanwhile. */
+  enter(): { ctx: Ctx; leave: () => void } {
+    const { ctx } = this.#open;
+    const guests = this.#guests.get(ctx) ?? new Set();
+    this.#guests.set(ctx, guests);
+    let leave!: () => void;
+    const visit = new Promise<void>((resolve) => (leave = resolve));
+    guests.add(visit);
+    return {
+      ctx,
+      leave: () => {
+        guests.delete(visit);
+        leave();
+      },
+    };
+  }
+
+  /**
+   * Closes the open workspace and opens another one. Until the new one is open nothing changes.
+   * `from` is the vault the request was made for. With `stop`, runs that still work are stopped.
+   */
+  switchTo(id: string, from: Ctx, { stop = false }: { stop?: boolean } = {}): Promise<void> {
+    return this.#next(async () => {
+      const list = await this.#list();
+      const stale = (): void => {
+        if (this.ctx !== from) throw otherWorkspace();
+      };
+      stale();
+      const one = list.find(id);
+      if (!one) throw notFound('That workspace is not on the list any more.');
+      if (id === from.info.workspace) return;
+      const ask = (): void => {
+        const count = from.runs.active().length;
+        if (count && !stop) throw conflict('running', count === 1 ? 'A skill is still working here.' : `${count} skills are still working here.`, { count });
+      };
+      ask();
+      if (!(await isFolder(one.folder))) throw conflict('missing', `The folder of "${one.name}" is not there. If it is on another drive, connect that first.`);
+      const problem = await clashInList(one, list.all);
+      if (problem) throw conflict('shared', problem);
+      // Going back quickly: the same folder is never open twice.
+      await this.#cleared;
+      const next = await openVault(one.folder, { version: this.#options.version, ...one });
+      try {
+        // A run may have started while the notes were read.
+        ask();
+        await from.runs.stopAll();
+      } catch (error) {
+        await next.close();
+        throw error;
+      }
+      const before = this.#open;
+      this.#open = next;
+      before.ctx.events.leave();
+      this.#cleared = this.#clear(before);
+      await list.change(() => ({ last: id })).catch((error: unknown) => this.#options.log(`The list of workspaces could not be saved. ${plain(error)}`));
+    });
+  }
+
+  /** Resolves when nothing of a workspace that was open before is left. */
+  async cleared(): Promise<void> {
+    await this.#cleared;
+  }
+
+  async close(): Promise<void> {
+    await this.#turn;
+    await this.#cleared;
+    await this.#open.close();
+  }
+
+  /** Lets requests for the old vault end first, so a save that is on its way is not lost. */
+  async #clear(old: OpenVault): Promise<void> {
+    let timer: NodeJS.Timeout | undefined;
+    const longest = new Promise<void>((resolve) => (timer = setTimeout(resolve, 10_000).unref()));
+    await Promise.race([Promise.all(this.#guests.get(old.ctx) ?? []), longest]);
+    clearTimeout(timer);
+    this.#guests.delete(old.ctx);
+    await old.close().catch((error: unknown) => this.#options.log(plain(error)));
+  }
+
+  /** The newest list, or an error where there is none. */
+  async #list(): Promise<WorkspaceList> {
+    const { list } = this.#options;
+    if (!list) throw conflict('alone', 'This folder was opened by itself, without your other workspaces. Start Atlas without a folder to change them.');
+    await list.refresh();
+    return list;
+  }
+
+  #next<T>(job: () => Promise<T>): Promise<T> {
+    const run = this.#turn.then(job);
+    this.#turn = run.catch(() => {});
+    return run;
   }
 }

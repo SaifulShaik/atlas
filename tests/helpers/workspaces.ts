@@ -2,7 +2,7 @@ import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import nodePath from 'node:path';
 import { start, type Running, type StartOptions } from '../../server/main.ts';
-import { WorkspaceList } from '../../server/workspaces/list.ts';
+import { idOf, WorkspaceList } from '../../server/workspaces/list.ts';
 // Sets the folders that keep tests away from this computer.
 import './server.ts';
 
@@ -16,6 +16,8 @@ export interface TestDesk {
   list: () => Promise<{ first: string | null; last: string | null; workspaces: { id: string; name: string; kind: string; folder: string }[] }>;
   /** Sends a request as a page of the workspace that is open, or of another one. */
   api: <T = any>(method: string, path: string, body?: unknown, workspace?: string) => Promise<{ status: number; body: T }>;
+  /** Opens another workspace, by its folder in `root`, and waits until nothing is left of the one before. */
+  open: (folder: string) => Promise<void>;
   /** Stops the server and starts it again. */
   restart: (options?: Partial<StartOptions>) => Promise<void>;
   close: () => Promise<void>;
@@ -43,6 +45,11 @@ export async function testDesk(files: Record<string, string> = {}, options: Part
       });
       const text = await response.text();
       return { status: response.status, body: text ? JSON.parse(text) : null };
+    },
+    open: async (folder) => {
+      const { status, body } = await desk.api('POST', `/api/workspaces/${idOf(at(folder))}/open`, {});
+      if (status !== 200) throw new Error(body.error.message);
+      await desk.app.workspaces.cleared();
     },
     restart: async (change) => {
       await desk.app.close();

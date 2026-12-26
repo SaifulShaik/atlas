@@ -1,6 +1,9 @@
 import * as fs from 'node:fs/promises';
-import { afterEach, describe, expect, it } from 'vitest';
+import http from 'node:http';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { idOf } from '../../server/workspaces/list.ts';
+import { eventually } from '../helpers/server.ts';
+import { fakeClaude, type FakeClaude } from '../helpers/skills.ts';
 import { testDesk, type TestDesk } from '../helpers/workspaces.ts';
 
 let desk: TestDesk;
@@ -100,5 +103,138 @@ describe('every start after that', () => {
     expect((await desk.list()).workspaces).toHaveLength(1);
     const names = await fs.readdir(desk.at('config'));
     expect(await fs.readFile(desk.at('config', names.find((name) => name.includes('broken'))!), 'utf8')).toBe(text);
+  });
+});
+
+/** Two workspaces on the list, with the business one open. */
+const both = async (): Promise<void> => {
+  desk = await testDesk({ ...FILES, 'Private/Health/Doctor.md': 'Blood test' });
+  await forge([{ name: 'Kitewright', kind: 'business', folder: desk.at('Business') }, { name: 'Private', folder: desk.at('Private') }], idOf(desk.at('Business')));
+  await desk.restart();
+};
+
+describe('switching', () => {
+  const paths = async (workspace?: string): Promise<string[]> => (await desk.api('GET', '/api/vault', undefined, workspace)).body.notes.map(({ path }: { path: string }) => path);
+
+  it('shows the notes of the other workspace, and only those', async () => {
+    await both();
+    expect(await paths()).toEqual(['Sales/Pipeline.md']);
+    await desk.open('Private');
+    expect(desk.app.ctx.info).toMatchObject({ workspace: idOf(desk.at('Private')), name: 'Private', kind: 'personal' });
+    expect(await paths()).toEqual(['Health/Doctor.md']);
+    expect((await desk.api('GET', '/api/search?q=Harbor')).body).not.toContain('Harbor');
+    expect((await desk.list()).last).toBe(idOf(desk.at('Private')));
+    await desk.restart();
+    expect(desk.app.ctx.info.name).toBe('Private');
+  });
+
+  it('leaves nothing of the old one at work', async () => {
+    await both();
+    const old = desk.app.ctx;
+    const heard: string[] = [];
+    old.notebook.onChange(() => heard.push('notes'));
+    await desk.open('Private');
+    await fs.writeFile(desk.at('Business/Sales/New.md'), 'x');
+    await fs.writeFile(desk.at('Private/Health/New.md'), 'x');
+    await eventually(async () => expect(await paths()).toContain('Health/New.md'));
+    expect(heard).toEqual([]);
+    expect(await paths()).not.toContain('Sales/New.md');
+  });
+
+  it('refuses what a page of the old one still sends', async () => {
+    await both();
+    const old = idOf(desk.at('Business'));
+    await desk.open('Private');
+    const sent: [string, string, unknown?][] = [
+      ['PUT', '/api/notes/Health/Doctor.md', { content: 'business text', baseRev: null }],
+      ['POST', '/api/notes', { path: 'Sales/Deal.md', content: 'business text' }],
+      ['POST', '/api/capture', { text: 'business thought' }],
+      ['POST', '/api/runs/x/approve', { path: 'Sales/Deal.md', content: 'business text' }],
+      ['PUT', '/api/settings', { name: 'Kitewright' }],
+      ['POST', `/api/workspaces/${old}/open`, {}],
+      ['GET', '/api/vault'],
+    ];
+    for (const [method, path, body] of sent) {
+      const answer = await desk.api(method, path, body, old);
+      expect([path, answer.status, answer.body.error?.code]).toEqual([path, 409, 'other_workspace']);
+    }
+    expect(await fs.readFile(desk.at('Private/Health/Doctor.md'), 'utf8')).toBe('Blood test');
+    expect(await paths()).toEqual(['Health/Doctor.md']);
+  });
+
+  it('finishes a save that is on its way in the workspace it was made for', async () => {
+    await both();
+    const { info } = desk.app.ctx;
+    const { rev } = (await desk.api('GET', '/api/notes/Sales/Pipeline.md')).body.meta;
+    const body = JSON.stringify({ content: 'Harbor Hotels said yes', baseRev: rev });
+    const slow = http.request(`${desk.app.url}/api/notes/Sales/Pipeline.md`, { method: 'PUT', headers: { 'x-atlas': '1', 'x-atlas-workspace': info.workspace, 'content-type': 'application/json', 'content-length': Buffer.byteLength(body) } });
+    const answered = new Promise<number>((resolve, reject) => slow.on('response', (res) => resolve(res.resume().statusCode!)).on('error', reject));
+    slow.write(body.slice(0, 10));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect((await desk.api('POST', `/api/workspaces/${idOf(desk.at('Private'))}/open`, {})).status).toBe(200);
+    slow.end(body.slice(10));
+    expect(await answered).toBe(200);
+    expect(await fs.readFile(desk.at('Business/Sales/Pipeline.md'), 'utf8')).toBe('Harbor Hotels said yes');
+    await expect(fs.stat(desk.at('Private/Sales'))).rejects.toThrow();
+  });
+
+  it('tells the windows of the old one and hangs up', async () => {
+    await both();
+    const events = await fetch(`${desk.app.url}/api/events?workspace=${desk.app.ctx.info.workspace}`);
+    const heard = events.text();
+    await desk.open('Private');
+    expect(await heard).toContain('{"type":"closed"}');
+  });
+
+  it('lets only one of two switches at the same moment win', async () => {
+    await both();
+    const ids = [idOf(desk.at('Private')), idOf(desk.at('Private'))];
+    const answers = await Promise.all(ids.map((id) => desk.api('POST', `/api/workspaces/${id}/open`, {})));
+    expect(answers.map(({ status }) => status).sort()).toEqual([200, 409]);
+  });
+
+  it('stays where it is when the other one cannot be opened', async () => {
+    await both();
+    await fs.symlink(desk.at('Business/Sales'), desk.at('Link'), 'junction');
+    await forge([
+      { name: 'Kitewright', folder: desk.at('Business') },
+      { name: 'Gone', folder: desk.at('Gone') },
+      { name: 'Sly', folder: desk.at('Link') },
+    ]);
+    for (const [folder, code] of [['Gone', 'missing'], ['Link', 'shared']] as const) {
+      const { status, body } = await desk.api('POST', `/api/workspaces/${idOf(desk.at(folder))}/open`, {});
+      expect([status, body.error.code]).toEqual([409, code]);
+    }
+    expect((await desk.api('POST', '/api/workspaces/nothing/open', {})).status).toBe(404);
+    expect(await paths()).toEqual(['Sales/Pipeline.md']);
+    await expect(fs.stat(desk.at('Gone'))).rejects.toThrow();
+  });
+});
+
+describe('switching while a skill works', () => {
+  let claude: FakeClaude;
+  beforeEach(async () => void (claude = await fakeClaude()));
+  afterEach(() => claude.remove());
+  const begin = async (): Promise<string> => (await desk.api('POST', '/api/runs', { skillId: 'price-check', notePath: null, instruction: 'Compare', mode: 'new' })).body.id;
+  const go = (body: object = {}) => desk.api('POST', `/api/workspaces/${idOf(desk.at('Private'))}/open`, body);
+
+  it('asks first, and stops it only after a yes', async () => {
+    await claude.play({ kind: 'hang' });
+    await both();
+    const old = desk.app.ctx;
+    const id = await begin();
+    await eventually(async () => expect(await claude.calls()).toHaveLength(1));
+    for (const stop of [undefined, false, 'yes']) {
+      const { status, body } = await go({ stop });
+      expect([status, body.error]).toMatchObject([409, { code: 'running', details: { count: 1 } }]);
+    }
+    expect(desk.app.ctx).toBe(old);
+    expect(old.runs.active()).toHaveLength(1);
+
+    expect((await go({ stop: true })).status).toBe(200);
+    expect(old.runs.list()).toMatchObject([{ id, status: 'stopped' }]);
+    const { pid } = (await claude.calls())[0]!;
+    await eventually(() => expect(() => process.kill(pid, 0)).toThrow());
+    expect((await desk.api('GET', '/api/runs')).body).toEqual([]);
   });
 });

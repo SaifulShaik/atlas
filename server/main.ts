@@ -37,6 +37,7 @@ export interface Running {
   port: number;
   /** What belongs to the workspace that is open now. */
   readonly ctx: Ctx;
+  readonly workspaces: Workspaces;
   close: () => Promise<void>;
 }
 
@@ -45,14 +46,14 @@ export async function start(options: StartOptions): Promise<Running> {
   const packageFile = await fs.readFile(nodePath.join(PROJECT, 'package.json'), 'utf8');
   const { version } = JSON.parse(packageFile) as { version: string };
   const desk = await Workspaces.start({ folder: options.vaultDir, usual: options.usual ?? expand(USUAL), list, version, demo, log });
-  const router = makeRouter();
+  const router = makeRouter(desk);
 
   let port = options.port ?? 0;
   let page: (req: http.IncomingMessage, res: http.ServerResponse) => unknown = (req, res) =>
     sendStatic(nodePath.join(PROJECT, 'dist/client'), desk.ctx.info.workspace, req, res);
 
   const server = http.createServer(async (req, res) => {
-    const { ctx } = desk;
+    const { ctx, leave } = desk.enter();
     try {
       securityHeaders(res, { dev, remoteImages: ctx.settings.value.remoteImages });
       checkRequest(req, port);
@@ -94,6 +95,8 @@ export async function start(options: StartOptions): Promise<Running> {
             ? 'The disk is full, so nothing was saved.'
             : 'Something went wrong on the Atlas side. The details are in the terminal.';
       sendJson(res, 500, { error: { code: 'internal', message } });
+    } finally {
+      leave();
     }
   });
 
@@ -135,6 +138,7 @@ export async function start(options: StartOptions): Promise<Running> {
   return {
     url: `http://127.0.0.1:${port}`,
     port,
+    workspaces: desk,
     get ctx() {
       return desk.ctx;
     },
