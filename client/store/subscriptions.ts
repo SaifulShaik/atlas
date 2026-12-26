@@ -1,9 +1,11 @@
 import { dirname, join, safeTitle, titleOf } from '../../shared/paths.ts';
 import { changeProps, type Change } from '../../shared/records.ts';
+import type { ListRow } from '../../shared/subscription-list.ts';
 import { paidChange, subscriptionFolder, type Subscription } from '../../shared/subscriptions.ts';
 import type { NotePath } from '../../shared/types.ts';
 import { api, ApiFailure } from '../lib/api.ts';
 import { dueLabel, today } from '../lib/time.ts';
+import { plural } from '../lib/words.ts';
 import { subscriptionsOf } from './records.ts';
 import { editNote, fileNote, trashQuietly, undoAll, type Done, type Undo } from './tidy.ts';
 import { applyNotes, useVault } from './vault.ts';
@@ -60,4 +62,18 @@ export async function useAgain(sub: Subscription): Promise<Done> {
 
 export async function setUnused(sub: Subscription, unused: boolean): Promise<Done> {
   return { message: unused ? `Nobody uses "${sub.title}".` : `"${sub.title}" is used.`, path: sub.path, undo: await editProps(sub.path, { unused: unused || null }) };
+}
+
+export async function addSubscriptions(rows: ListRow[]): Promise<Done> {
+  const folder = folderForNew();
+  const notes = await api.importNotes(rows.map(({ name, props }) => ({ path: join(folder, `${name}.md`), content: textOfNew(props) })));
+  applyNotes(notes, []);
+  const paths = notes.map(({ path }) => path);
+  return {
+    message: `Added ${plural(notes.length, 'subscription')}.`,
+    undo: async () => {
+      await api.trashAll(paths);
+      applyNotes([], paths);
+    },
+  };
 }
