@@ -19,6 +19,10 @@ This opens the invented company you see in the pictures. Click on anything, beca
 
 For your own notes, run `npm start`. They live in `~/Atlas`. To use another folder, such as an Obsidian vault, run `npm start -- ~/path/to/folder`.
 
+### As a Mac app
+
+`npm run app` builds `dist/mac/Atlas.app`, with a window and an icon of its own. Drag it into Applications. It needs Xcode's command line tools to build and Node to run. Quitting the app stops Atlas. Run `npm run app` again after an update.
+
 ## What it does
 
 **Shows how things hang together.** Each area of the company is a part of the brain, and each note is a point in it. Choose a note to see what it is linked to.
