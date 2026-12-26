@@ -9,7 +9,7 @@ npm run build --silent
 rm -rf dist/mac
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/dist" "$app/Contents/Resources/node_modules" dist/mac/Atlas.iconset
 
-swiftc -O -swift-version 5 desktop/mac/Atlas.swift -o "$app/Contents/MacOS/Atlas"
+swiftc -O -swift-version 5 desktop/mac/*.swift -o "$app/Contents/MacOS/Atlas"
 
 # Everything the server needs travels inside, so the app also works without this folder.
 cp -R dist/client dist/server "$app/Contents/Resources/dist/"

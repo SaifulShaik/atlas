@@ -236,9 +236,3 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     return bar
   }
 }
-
-let app = NSApplication.shared
-let delegate = App()
-app.delegate = delegate
-app.setActivationPolicy(.regular)
-app.run()
