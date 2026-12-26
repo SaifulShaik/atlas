@@ -279,8 +279,14 @@ export interface AskRequest {
 
 /** The same after the server has checked it. */
 export interface Ask extends Required<Omit<AskRequest, 'carry'>> {
-  /** Task lines of the last plan, as they stand in its note. They are marked as moved when the new plan is saved. */
-  carried: { path: NotePath; line: string }[];
+  /** What the last plan left undone. */
+  carried: TaskLine[];
+}
+
+/** A task line exactly as it stands in a note. */
+export interface TaskLine {
+  path: NotePath;
+  line: string;
 }
 
 export interface Draft {
@@ -294,6 +300,8 @@ export interface Draft {
   /** For edits: the note as it was when the run started, and its rev. */
   before: string | null;
   baseRev: string | null;
+  /** For a plan: task lines of the last one that go on in this one. They are marked as moved when it is saved. */
+  moves?: TaskLine[];
 }
 
 export interface RunStep {

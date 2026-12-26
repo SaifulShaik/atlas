@@ -1,8 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import type { Draft, NoteMeta, NotePath, Run, RunRequest } from '../shared/types.ts';
+import type { Ask, Draft, NoteMeta, NotePath, Run, RunMode, RunRequest } from '../shared/types.ts';
 import { toDay } from '../shared/dates.ts';
 import { dirname, titleOf } from '../shared/paths.ts';
 import { plainName } from '../shared/skills.ts';
+import { isPlaybook, openParts } from './ask/fill.ts';
+import { askName, makeJob, modelFor } from './ask/job.ts';
+import { readAsk } from './ask/request.ts';
 import { claudeStatus, findClaude, NOT_FOUND, startClaude, type ClaudeProcess, type ClaudeTask } from './claude.ts';
 import type { Core } from './context.ts';
 import { badRequest, conflict, HttpError, notFound } from './http.ts';
@@ -10,7 +13,7 @@ import { baseOf, editDraft, isReserved, newDraft, rebase, type Base } from './ru
 import { relationOf } from './workspaces/folders.ts';
 import { answerFor, buildPrompt, rulesFor } from './runs/prompt.ts';
 import { RunStore } from './runs/store.ts';
-import { ClaudeStream } from './runs/stream.ts';
+import { ClaudeStream, UNREADABLE } from './runs/stream.ts';
 import type { SkillLibrary } from './skills.ts';
 import { cleanNewPath, cleanNotePath, revOf } from './vault.ts';
 
@@ -38,7 +41,7 @@ const failed = (message: string): HttpError => new HttpError(502, 'failed', mess
 
 const isActive = ({ status }: Run): boolean => status === 'queued' || status === 'running';
 
-/** Runs skills, at most two at the same time, and keeps their drafts until someone says yes or no. */
+/** Runs skills and answers questions, at most two at the same time, and keeps their drafts until someone says yes or no. */
 export class RunQueue {
   readonly #core: Core;
   readonly #skills: SkillLibrary;
@@ -98,9 +101,11 @@ export class RunQueue {
   /** Checks a request and puts it in line. */
   async start(request: Partial<RunRequest> & { revises?: string | null }): Promise<Run> {
     const instruction = typeof request.instruction === 'string' ? request.instruction.trim() : '';
-    if (!instruction) throw badRequest('Say what the skill should do.');
-    if (instruction.length > MAX_REQUEST) throw badRequest('Use 20,000 characters or fewer. Put longer texts in a note and choose that note.');
     const revised = request.revises ? this.#get(request.revises) : null;
+    const ask = revised ? revised.ask : request.ask ? readAsk(request.ask, this.#core, toDay(new Date())) : null;
+    // A plan needs no more words than its days and hours, and a note to fill in says itself what is open.
+    if (!instruction && (revised || !ask || ask.kind === 'question')) throw badRequest(ask ? 'Write what you want to know.' : 'Say what the skill should do.');
+    if (instruction.length > MAX_REQUEST) throw badRequest('Use 20,000 characters or fewer. Put longer texts in a note and choose that note.');
     const checkQueue = (): void => {
       if (this.active().length >= this.#limits.waiting) throw conflict('too_many', 'Enough runs are waiting already. Let some of them finish first.');
       if (revised && (revised.status !== 'waiting' || !revised.draft || this.#deciding.has(revised.id))) throw conflict('decided', 'That draft is no longer waiting for you.');
@@ -116,8 +121,10 @@ export class RunQueue {
     if (mode === 'edit' && this.#core.notebook.peek(notePath!)!.content.length > MAX_EDIT) {
       throw badRequest('This note is too long to be changed in one go. Ask for a new note instead.');
     }
-    const skill = typeof skillId === 'string' ? await this.#skills.read(skillId) : null;
-    if (!skill) throw notFound('That skill is not on this computer any more.');
+    // Atlas knows by itself what happens to a note it fills in, so nobody has to say.
+    const outcome = !ask ? mode : ask.kind === 'fill' ? this.#modeToFill(notePath) : 'new';
+    const skill = !ask && typeof skillId === 'string' ? await this.#skills.read(skillId) : null;
+    if (!ask && !skill) throw notFound('That skill is not on this computer any more.');
     const { problem } = await claudeStatus();
     if (problem) throw conflict('claude', problem);
     // Another window may have decided or started something in the meantime.
@@ -125,12 +132,12 @@ export class RunQueue {
 
     const run: Run = {
       id: randomUUID(),
-      ask: null,
-      skillId: skill.meta.id,
-      skillName: plainName(skill.meta.name),
-      notePath,
+      ask,
+      skillId: skill?.meta.id ?? '',
+      skillName: skill ? plainName(skill.meta.name) : askName(ask!, notePath),
+      notePath: ask && ask.kind !== 'fill' ? null : notePath,
       instruction,
-      mode,
+      mode: outcome,
       status: 'queued',
       createdAt: Date.now(),
       startedAt: null,
@@ -147,6 +154,14 @@ export class RunQueue {
     await Promise.all([revised && this.#change(revised, { status: 'rejected', decidedAt: run.createdAt }), this.#change(run, {})]);
     this.#fill();
     return run;
+  }
+
+  /** A playbook stays as it is, and a new note works through it. Any other note gets the answers itself. */
+  #modeToFill(notePath: NotePath | null): RunMode {
+    if (!notePath) throw badRequest('Choose the note to fill in.');
+    const { meta, content } = this.#core.notebook.peek(notePath)!;
+    if (!openParts(meta, content).length) throw conflict('nothing', `Nothing is open in "${meta.title}".`);
+    return isPlaybook(meta) ? 'new' : 'edit';
   }
 
   async stop(id: string): Promise<Run> {
@@ -286,10 +301,10 @@ export class RunQueue {
 
   async #work(run: Run): Promise<void> {
     // The status changes right away, so the next look at the queue does not find this run again.
-    const started = this.#change(run, { status: 'running', startedAt: Date.now(), steps: [{ at: Date.now(), text: 'Reading the skill' }] });
+    const started = this.#change(run, { status: 'running', startedAt: Date.now(), steps: run.ask ? [] : [{ at: Date.now(), text: 'Reading the skill' }] });
     try {
       await started;
-      const draft = await this.#draft(run);
+      const draft = await (run.ask ? this.#answer(run as Run & { ask: Ask }) : this.#draft(run));
       if (run.status === 'running') await this.#change(run, { status: 'waiting', finishedAt: Date.now(), draft });
     } catch (error) {
       // Somebody stopped it, and that is already written down.
@@ -327,6 +342,18 @@ export class RunQueue {
     const { model } = settings.value.skills;
     const { answer } = await this.#claude(run, { prompt, rules: rulesFor(kind), answer: answerFor(kind), extra: skill.folder, model }, (stream) => !!stream.answer);
     return note && run.mode === 'edit' ? editDraft(answer!, note) : newDraft(answer!, this.#folderFor(note?.path ?? null, skill.meta.area), (path) => notebook.has(path));
+  }
+
+  /** Does what Atlas has instructions of its own for. */
+  async #answer(run: Run & { ask: Ask }): Promise<Draft> {
+    const chain = this.#chain(run);
+    const job = await makeJob(run, chain.map(({ instruction }) => instruction), chain.at(-2)?.draft?.content ?? null, this.#core);
+    run.steps.push({ at: Date.now(), text: job.begins });
+    this.#core.events.send({ type: 'run', run });
+    const { output } = await this.#claude(run, { prompt: job.prompt, rules: job.rules, answer: job.answer, extra: null, tools: job.tools, model: modelFor(run.ask) }, (stream) => !!stream.output);
+    const made = job.finish(output!);
+    if (!made) throw failed(run.ask.kind === 'fill' ? 'Your notes do not answer anything that is open here. Write more down first, or let it read more notes.' : UNREADABLE);
+    return made;
   }
 
   /** Lets Claude Code do one task for a run, within its limits. Fails in plain words when there is no `useful` answer. */

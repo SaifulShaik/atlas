@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import nodePath from 'node:path';
-import type { Ask, AskKind, Draft, Run, RunStatus } from '../../shared/types.ts';
+import type { Ask, AskKind, Draft, Run, RunStatus, TaskLine } from '../../shared/types.ts';
 
 const ID = /^[\w-]{1,64}$/;
 const STATUSES: RunStatus[] = ['queued', 'running', 'waiting', 'approved', 'rejected', 'failed', 'stopped'];
@@ -11,11 +11,15 @@ const text = (value: unknown): string => (typeof value === 'string' ? value : ''
 const textOrNull = (value: unknown): string | null => (typeof value === 'string' ? value : null);
 const numberOrNull = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null);
 
+const readLines = (input: unknown): TaskLine[] =>
+  (Array.isArray(input) ? (input as Loose[]) : []).filter((one) => one && typeof one.path === 'string' && typeof one.line === 'string').map(({ path, line }) => ({ path: path as string, line: line as string }));
+
 function readDraft(input: unknown): Draft | null {
   if (!input || typeof input !== 'object') return null;
   const from = input as Loose;
   if (typeof from.content !== 'string' || typeof from.path !== 'string') return null;
-  return { title: text(from.title), summary: text(from.summary), content: from.content, path: from.path, before: textOrNull(from.before), baseRev: textOrNull(from.baseRev) };
+  const moves = readLines(from.moves);
+  return { title: text(from.title), summary: text(from.summary), content: from.content, path: from.path, before: textOrNull(from.before), baseRev: textOrNull(from.baseRev), ...(moves.length ? { moves } : {}) };
 }
 
 const KINDS: AskKind[] = ['week', 'month', 'fill', 'question'];
@@ -26,14 +30,13 @@ function readAsk(input: unknown): Ask | null {
   const kind = KINDS.find((one) => one === from.kind);
   if (!kind) return null;
   const scope = (from.scope && typeof from.scope === 'object' ? from.scope : {}) as Loose;
-  const carried = Array.isArray(from.carried) ? (from.carried as Loose[]) : [];
   return {
     kind,
     scope: { area: textOrNull(scope.area), notes: Array.isArray(scope.notes) ? scope.notes.filter((path): path is string => typeof path === 'string') : [] },
     strong: from.strong === true,
     start: textOrNull(from.start),
     hours: numberOrNull(from.hours),
-    carried: carried.filter((one) => one && typeof one.path === 'string' && typeof one.line === 'string').map(({ path, line }) => ({ path: path as string, line: line as string })),
+    carried: readLines(from.carried),
   };
 }
 

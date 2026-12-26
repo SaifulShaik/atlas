@@ -40,7 +40,7 @@ export interface Job {
   /** The first step, for people. */
   begins: string;
   /** Checks the answer and makes a draft of it. Null when there is nothing to use in it. */
-  finish: (output: Record<string, unknown>) => { draft: Draft; carried?: Ask['carried'] } | null;
+  finish: (output: Record<string, unknown>) => Draft | null;
 }
 
 /** Where a new note of this kind goes. */
@@ -84,7 +84,7 @@ export async function makeJob(run: Run & { ask: Ask }, requests: string[], earli
       answer: PLAN_ANSWER,
       finish: (output) => {
         const made = planNote(output, ask, sources);
-        return made && { draft: told(newDraft(made.answer, folder, taken)), carried: made.carried };
+        return made && { ...told(newDraft(made.answer, folder, taken)), moves: made.carried };
       },
     };
   }
@@ -95,8 +95,8 @@ export async function makeJob(run: Run & { ask: Ask }, requests: string[], earli
       finish: (output) => {
         const filled = fillNote(note.meta, note.content, output, sources);
         if (!filled) return null;
-        if (run.mode === 'edit') return { draft: told({ ...filled, path: note.meta.path, before: note.content, baseRev: note.meta.rev }) };
-        return { draft: told(newDraft(filled, folder, taken)) };
+        if (run.mode === 'edit') return told({ ...filled, path: note.meta.path, before: note.content, baseRev: note.meta.rev });
+        return told(newDraft(filled, folder, taken));
       },
     };
   }
@@ -105,7 +105,7 @@ export async function makeJob(run: Run & { ask: Ask }, requests: string[], earli
     answer: QUESTION_ANSWER,
     finish: (output) => {
       const answer = questionNote(requests[0]!, output, sources);
-      return answer && { draft: told(newDraft(answer, folder, taken)) };
+      return answer && told(newDraft(answer, folder, taken));
     },
   };
 }
