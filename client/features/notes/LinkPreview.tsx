@@ -5,7 +5,7 @@ import { currentRoute, useRoute } from '../../app/router.ts';
 import { useNote, useSettings } from '../../store/vault.ts';
 import { AreaDot, place } from '../../ui/index.ts';
 import css from './linkPreview.module.css';
-import Markdown from './Markdown.tsx';
+import type Markdown from './Markdown.tsx';
 import { readText } from './texts.ts';
 
 const LINKS = 'a[data-note], .cm-content [data-note]';
@@ -21,6 +21,7 @@ interface Shown {
   path: NotePath;
   text: string;
   anchor: DOMRect;
+  Text: typeof Markdown;
 }
 
 /** The first part of a note, or the part from the linked heading on. */
@@ -66,8 +67,9 @@ export default function LinkPreview() {
         const { note: path, to } = link.dataset;
         const here = currentRoute();
         if (!path || (here.view === 'note' && here.path === path && !to)) return;
-        const content = await readText(path);
-        if (content !== null && mine === turn && link.isConnected) setShown({ path, text: firstPart(content, to ? Number(to) : null), anchor: anchor() });
+        // What turns notes into pages is large, so it only arrives with the first card.
+        const [content, part] = await Promise.all([readText(path), import('./Markdown.tsx').catch(() => null)]);
+        if (content !== null && part && mine === turn && link.isConnected) setShown({ path, text: firstPart(content, to ? Number(to) : null), anchor: anchor(), Text: part.default });
       }, rest);
     };
     const linkOf = (target: EventTarget | null): HTMLElement | null => (target instanceof Element && !card.current?.contains(target) ? target.closest<HTMLElement>(LINKS) : null);
@@ -130,7 +132,7 @@ export default function LinkPreview() {
   return shown && <Card key={shown.path} shown={shown} card={card} />;
 }
 
-function Card({ shown: { path, text }, card }: { shown: Shown; card: React.RefObject<HTMLDivElement | null> }) {
+function Card({ shown: { path, text, Text }, card }: { shown: Shown; card: React.RefObject<HTMLDivElement | null> }) {
   const note = useNote(path);
   const { areas } = useSettings();
   if (!note) return null;
@@ -144,7 +146,7 @@ function Card({ shown: { path, text }, card }: { shown: Shown; card: React.RefOb
           <span className="truncate">{area?.name ?? (note.folder || 'Top folder')}</span>
         </span>
       </div>
-      {text ? <Markdown source={text} className={css.text} /> : <p className={css.empty}>This note is empty.</p>}
+      {text ? <Text source={text} className={css.text} /> : <p className={css.empty}>This note is empty.</p>}
     </div>
   );
 }
