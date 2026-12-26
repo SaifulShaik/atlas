@@ -8,6 +8,8 @@
 | Accountant | Mrs Oakes | £1,680 | 2026-12-31 | 2026-09-30 |
 | Boards | Marchetti Boards | by order | 2026-08-15 | 2026-05-15 |
 
+What is paid again and again has a note of its own, such as [[Insurance for heights]] and [[Server for the clock pages]].
+
 ## Keep an eye on
 
 **Marchetti, clause 9.** If we order fewer than 100 boards in a year they may change the price with fourteen days' notice. We ordered 75. [[Miriam Ashdown]] has the contract.
