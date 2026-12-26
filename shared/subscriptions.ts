@@ -173,7 +173,7 @@ export function upcomingReminders(subs: Subscription[], { today, days, remindDay
   for (const sub of subs) {
     const first = nextPayment(sub, today);
     if (first === null) continue;
-    const { path, title, every, payDay, status, price, currency } = sub;
+    const { path, title, next, every, payDay, status, price, currency } = sub;
     const lead = sub.remindDays ?? remindDays;
     const add = (kind: Reminder['kind'], date: string): boolean => {
       const remindOn = addDays(date, -lead);
@@ -184,7 +184,9 @@ export function upcomingReminders(subs: Subscription[], { today, days, remindDay
     const cancel = lastCancelDay(sub, today);
     if (cancel) add('cancel', cancel);
     if (status === 'trial') add('trial', first);
-    else if (add('payment', first) && every) for (let step = 1; add('payment', afterCycles(first, every, step, payDay)); step++);
+    else if (!every) add('payment', first);
+    // Counted from the day in the note, because the first one may be a shortened day in February.
+    else for (let step = cyclesUntil(next!, every, today, payDay); add('payment', afterCycles(next!, every, step, payDay)); step++);
   }
   return list.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
 }
