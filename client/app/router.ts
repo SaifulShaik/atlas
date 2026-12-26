@@ -10,6 +10,7 @@ export type Route =
   | { view: 'today'; part?: 'review' }
   | { view: 'tidy'; part?: 'loose-ends' }
   | { view: 'subscriptions' }
+  | { view: 'defects' }
   | { view: 'skills'; id?: string }
   | { view: 'review'; id?: string }
   | { view: 'search'; query?: string }
@@ -38,7 +39,8 @@ export function toHref(route: Route): string {
     case 'note':
       return `/note/${encodePath(route.path)}${route.line ? `#L${route.line}` : ''}`;
     case 'subscriptions':
-      return '/subscriptions';
+    case 'defects':
+      return `/${route.view}`;
     default:
       return route.part ? `/${route.view}/${route.part}` : `/${route.view}`;
   }
@@ -68,6 +70,7 @@ export function fromHref(href: string): Route {
     case 'settings':
       return { view, section: tail || undefined };
     case 'subscriptions':
+    case 'defects':
       return { view };
     case 'plugin':
       return tail ? { view, id: tail } : { view: 'brain' };

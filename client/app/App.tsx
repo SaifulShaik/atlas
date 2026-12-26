@@ -7,7 +7,7 @@ import { useWorkspaceCommands } from '../features/workspaces/commands.ts';
 import { cx } from '../lib/cx.ts';
 import { openCapture, openPalette, toggleSidebar, useUi } from '../store/ui.ts';
 import { useVault } from '../store/vault.ts';
-import { AREAS_VIEW, greet, useWorkspaces } from '../store/workspaces.ts';
+import { AREAS_VIEW, DEFECTS_VIEW, greet, useWorkspaces } from '../store/workspaces.ts';
 import { DialogHost, Toasts } from '../ui/Dialog.tsx';
 import { Button, Empty, IconButton, Skeleton } from '../ui/index.ts';
 import { commandKeys, listenForKeys } from './commands.ts';
@@ -34,7 +34,7 @@ function Shell() {
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
   const plugin = usePlugins((state) => (route.view === 'plugin' ? state.pages[route.id]?.title : undefined));
-  const title = route.view === 'note' ? route.path.replace(/^.*\/|\.md$/g, '') : (plugin ?? (route.view === 'company' ? AREAS_VIEW[kind] : TITLES[route.view]!));
+  const title = route.view === 'note' ? route.path.replace(/^.*\/|\.md$/g, '') : (plugin ?? (route.view === 'company' ? AREAS_VIEW[kind] : route.view === 'defects' ? DEFECTS_VIEW[kind] : TITLES[route.view]!));
 
   useEffect(() => {
     document.title = `${title} · ${name}`;

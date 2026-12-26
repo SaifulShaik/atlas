@@ -3,6 +3,7 @@ import type { Route } from './router.ts';
 
 const Brain = lazy(() => import('../features/brain/index.tsx'));
 const Company = lazy(() => import('../features/company/index.tsx'));
+const Defects = lazy(() => import('../features/defects/index.tsx'));
 const Notes = lazy(() => import('../features/notes/index.tsx'));
 const Plugin = lazy(() => import('../features/plugins/index.tsx'));
 const Review = lazy(() => import('../features/review/index.tsx'));
@@ -26,6 +27,8 @@ export function renderView(route: Route): ReactNode {
       return <Today />;
     case 'tidy':
       return <Tidy />;
+    case 'defects':
+      return <Defects />;
     case 'subscriptions':
       return <Subscriptions />;
     case 'skills':
