@@ -1,8 +1,9 @@
 import { dirname, join, safeTitle, titleOf } from '../../shared/paths.ts';
 import { changeProps, type Change } from '../../shared/records.ts';
-import { subscriptionFolder, type Subscription } from '../../shared/subscriptions.ts';
+import { paidChange, subscriptionFolder, type Subscription } from '../../shared/subscriptions.ts';
 import type { NotePath } from '../../shared/types.ts';
 import { api, ApiFailure } from '../lib/api.ts';
+import { dueLabel, today } from '../lib/time.ts';
 import { subscriptionsOf } from './records.ts';
 import { editNote, fileNote, trashQuietly, undoAll, type Done, type Undo } from './tidy.ts';
 import { applyNotes, useVault } from './vault.ts';
@@ -40,4 +41,23 @@ export async function editSubscription(sub: Subscription, name: string, props: C
   if (safeTitle(name) === sub.title) return { message: `Saved "${sub.title}".`, path: sub.path, undo: undoProps };
   const moved = await fileNote(sub.path, dirname(sub.path), name);
   return { message: `Saved "${titleOf(moved.path!)}".`, path: moved.path, undo: undoAll([undoProps, moved.undo]) };
+}
+
+export async function markPaid(sub: Subscription): Promise<Done> {
+  const now = today();
+  const change = paidChange(sub, now);
+  if (!change) throw new ApiFailure(0, 'props', `"${sub.title}" does not say when and how often it is paid. Fill that in first.`);
+  return { message: `"${sub.title}" is paid. Next one: ${dueLabel(change.next as string, now)}.`, path: sub.path, undo: await editProps(sub.path, change) };
+}
+
+export async function cancelSubscription(sub: Subscription): Promise<Done> {
+  return { message: `"${sub.title}" is marked as cancelled. Atlas does not tell the seller.`, path: sub.path, undo: await editProps(sub.path, { status: 'cancelled', cancelled: today() }) };
+}
+
+export async function useAgain(sub: Subscription): Promise<Done> {
+  return { message: `"${sub.title}" is active again.`, path: sub.path, undo: await editProps(sub.path, { status: 'active', cancelled: null }) };
+}
+
+export async function setUnused(sub: Subscription, unused: boolean): Promise<Done> {
+  return { message: unused ? `Nobody uses "${sub.title}".` : `"${sub.title}" is used.`, path: sub.path, undo: await editProps(sub.path, { unused: unused || null }) };
 }
