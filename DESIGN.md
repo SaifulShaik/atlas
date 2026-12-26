@@ -28,7 +28,7 @@ Space comes in the `--s1` to `--s8` steps. Tight inside a group, wide between gr
 
 ## Motion
 
-120 to 200 ms, only to show that something changed state or place. The brain is the exception: it turns, and lines draw themselves from the chosen note. With reduced motion everything jumps to its end state.
+120 to 200 ms, only to show that something changed state or place. The brain is the exception: it turns for a moment after someone opens or touches it, and lines draw themselves from the chosen note. Then it rests. Nothing on the page moves forever. With reduced motion everything jumps to its end state.
 
 ## Words
 
