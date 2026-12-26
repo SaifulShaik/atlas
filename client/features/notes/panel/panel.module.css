@@ -1,0 +1,208 @@
+.panel {
+  width: var(--side-panel);
+  min-height: 0;
+  padding: var(--s2) var(--s2) var(--s6);
+  overflow: hidden auto;
+  border-left: 1px solid var(--line);
+  outline: none;
+  overscroll-behavior: contain;
+}
+
+/* On narrow screens the panel lies over the text. */
+.over {
+  position: fixed;
+  z-index: var(--z-drawer);
+  inset: 0 0 0 auto;
+  width: min(20rem, calc(100vw - 3rem));
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  animation: arrive var(--normal) var(--ease);
+}
+
+@keyframes arrive {
+  from {
+    translate: 2rem 0;
+    opacity: 0;
+  }
+}
+
+.scrim {
+  position: fixed;
+  z-index: var(--z-drawer);
+  inset: 0;
+  background: var(--scrim);
+}
+
+.close {
+  position: absolute;
+  z-index: var(--z-sticky);
+  top: var(--s2);
+  right: var(--s2);
+}
+
+.brain {
+  aspect-ratio: 3 / 2;
+  margin-bottom: var(--s2);
+}
+
+.fold {
+  margin-bottom: var(--s4);
+}
+
+.fold h2 {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+
+.fold h2 button {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  width: 100%;
+  min-height: 1.75rem;
+  padding: 0 var(--s2);
+  border-radius: var(--r-md);
+  color: var(--text-3);
+  transition: background-color var(--fast), color var(--fast);
+}
+
+.fold h2 button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.fold h2 svg {
+  margin-left: auto;
+  transition: rotate var(--fast);
+}
+
+.fold h2 [aria-expanded='true'] svg {
+  rotate: 90deg;
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+}
+
+.none {
+  padding: 0.125rem var(--s2);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.notes {
+  display: grid;
+  gap: var(--s2);
+}
+
+.source,
+.sentence {
+  display: block;
+  border-radius: var(--r-md);
+  text-decoration: none;
+  transition: background-color var(--fast), color var(--fast);
+}
+
+.source {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 1.75rem;
+  padding: 0 var(--s2);
+  font-weight: 500;
+}
+
+.sentence {
+  padding: 0.1875rem var(--s2) 0.1875rem 1.5rem;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.sentence b {
+  color: var(--text);
+  font-weight: 500;
+}
+
+:is(.source, .sentence):hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.mention {
+  display: flex;
+  align-items: flex-start;
+}
+
+.mention .sentence {
+  flex: 1;
+  min-width: 0;
+}
+
+.mention button {
+  color: var(--text-3);
+}
+
+.more {
+  margin-top: var(--s1);
+}
+
+.outline {
+  position: relative;
+  max-height: 20rem;
+  overflow: hidden auto;
+}
+
+.outline a {
+  display: block;
+  padding: 0.1875rem var(--s2);
+  overflow: hidden;
+  border-radius: var(--r-md);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: background-color var(--fast), color var(--fast);
+}
+
+.outline a:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.outline a:focus-visible {
+  outline-offset: -2px;
+}
+
+.outline [aria-current] {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.25rem var(--s4);
+  padding: var(--s3) var(--s2) 0;
+  border-top: 1px solid var(--line);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.facts dd {
+  color: var(--text-2);
+}
+
+@media (max-width: 47.5rem) {
+  .fold h2 button,
+  .source {
+    min-height: 2.5rem;
+  }
+
+  .sentence,
+  .outline a {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+}
