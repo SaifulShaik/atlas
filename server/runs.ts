@@ -7,6 +7,7 @@ import { claudeStatus, findClaude, NOT_FOUND, startClaude, type ClaudeProcess } 
 import type { Core } from './context.ts';
 import { badRequest, conflict, HttpError, notFound } from './http.ts';
 import { baseOf, editDraft, isReserved, newDraft, rebase, type Base } from './runs/draft.ts';
+import { relationOf } from './workspaces/folders.ts';
 import { answerFor, buildPrompt, rulesFor } from './runs/prompt.ts';
 import { RunStore } from './runs/store.ts';
 import { ClaudeStream } from './runs/stream.ts';
@@ -297,11 +298,13 @@ export class RunQueue {
   }
 
   async #ask(run: Run): Promise<Run['draft']> {
-    const { vault, notebook, settings, info: { kind } } = this.#core;
+    const { vault, notebook, settings, info: { kind }, others } = this.#core;
     const failed = (message: string): HttpError => new HttpError(502, 'failed', message);
     const [file, skill] = await Promise.all([findClaude(), this.#skills.read(run.skillId)]);
     if (!file) throw failed(NOT_FOUND);
     if (!skill) throw failed('That skill is not on this computer any more.');
+    // Claude may read the folder of the skill. A link could make that a folder of another workspace.
+    for (const other of others()) if (await relationOf(skill.folder, other)) throw failed('This skill lies in the folder of another workspace, so it was not started. Skills only read the workspace that is open.');
     let note: Base | null = null;
     if (run.notePath) {
       const { meta, content } = await notebook.read(run.notePath);

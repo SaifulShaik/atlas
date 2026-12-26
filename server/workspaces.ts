@@ -20,6 +20,9 @@ export interface DeskOptions {
   log: (message: string) => void;
 }
 
+/** The folders of all workspaces but one, as the list knows them at that moment. */
+const allBut = (list: WorkspaceList, folder: string) => (): string[] => list.all.map((one) => one.folder).filter((other) => other !== folder);
+
 const isFolder = async (folder: string): Promise<boolean> => (await fs.stat(folder).catch(() => null))?.isDirectory() ?? false;
 const plain = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
@@ -92,7 +95,7 @@ export class Workspaces {
     const known = 'id' in one ? one : undefined;
     const problem = known ? await clashInList(known, list.all) : await clash(one.folder, list.all);
     if (problem) throw new Error(problem);
-    const open = await openVault(one.folder, { version, ...known });
+    const open = await openVault(one.folder, { version, others: allBut(list, one.folder), ...known });
     const { info, vault } = open.ctx;
     const entry = known ?? { id: info.workspace, name: info.name, kind: info.kind, folder: vault.root };
     await list
@@ -150,7 +153,7 @@ export class Workspaces {
       if (problem) throw conflict('shared', problem);
       // Going back quickly: the same folder is never open twice.
       await this.#cleared;
-      const next = await openVault(one.folder, { version: this.#options.version, ...one });
+      const next = await openVault(one.folder, { version: this.#options.version, others: allBut(list, one.folder), ...one });
       try {
         // A run may have started while the notes were read.
         ask();

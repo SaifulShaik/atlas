@@ -14,6 +14,8 @@ export interface Core {
   settings: SettingsStore;
   notebook: Notebook;
   events: Events;
+  /** Folders of the workspaces that are not open. Nothing here may reach into them. */
+  others: () => string[];
 }
 
 /** What every route can use. */

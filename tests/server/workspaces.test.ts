@@ -4,6 +4,7 @@ import os from 'node:os';
 import nodePath from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { PERSONAL_AREAS } from '../../shared/areas.ts';
+import type { Run } from '../../shared/types.ts';
 import { idOf } from '../../server/workspaces/list.ts';
 import { eventually } from '../helpers/server.ts';
 import { fakeClaude, type FakeClaude } from '../helpers/skills.ts';
@@ -372,5 +373,61 @@ describe('switching while a skill works', () => {
     const { pid } = (await claude.calls())[0]!;
     await eventually(() => expect(() => process.kill(pid, 0)).toThrow());
     expect((await desk.api('GET', '/api/runs')).body).toEqual([]);
+  });
+});
+
+describe('a skill in one workspace', () => {
+  let claude: FakeClaude;
+  beforeEach(async () => void (claude = await fakeClaude()));
+  afterEach(() => claude.remove());
+  const finish = async (skillId: string, more: object = {}): Promise<Run> => {
+    const { body } = await desk.api<Run>('POST', '/api/runs', { skillId, notePath: null, instruction: 'Compare', mode: 'new', ...more });
+    let done!: Run;
+    await eventually(async () => {
+      done = (await desk.api<Run[]>('GET', '/api/runs')).body.find(({ id }) => id === body.id)!;
+      expect(done.status).not.toMatch(/queued|running/);
+    });
+    return done;
+  };
+
+  it('gets nothing of the other one: not its folder, not the names of its notes', async () => {
+    await both();
+    await claude.play({ kind: 'draft', reads: [{ name: 'Read', input: { file_path: desk.at('Business/Sales/Pipeline.md') } }] });
+    await desk.open('Private');
+    const run = await finish('price-check');
+    expect(run.status).toBe('waiting');
+    const [call] = await claude.calls();
+    const { args, prompt, cwd } = call!;
+    expect(await fs.realpath(cwd)).toBe(desk.at('Private'));
+    // The only other folder is the one of the skill.
+    expect(args.filter((arg) => arg === '--add-dir')).toHaveLength(1);
+    expect(args[args.indexOf('--add-dir') + 1]).toBe(nodePath.join(claude.dir, 'skills', 'price-check'));
+    expect(args).toContain('--restricted');
+    expect(`${args.join(' ')} ${prompt}`).not.toMatch(/Business|Kitewright|Pipeline|Harbor/);
+    expect(prompt).toContain('Health/Doctor.md');
+    // A try to look into the other folder shows up as refused.
+    expect(run.steps.map(({ text }) => text).join()).toMatch(/not read|Refused/i);
+    expect(run.steps.map(({ text }) => text).join()).not.toContain('Pipeline');
+  });
+
+  it('cannot choose a note of the other one', async () => {
+    await both();
+    await desk.open('Private');
+    for (const notePath of ['Sales/Pipeline.md', '../Business/Sales/Pipeline.md', desk.at('Business/Sales/Pipeline.md')]) {
+      expect((await desk.api('POST', '/api/runs', { skillId: 'price-check', notePath, instruction: 'Go', mode: 'new' })).status, notePath).toBeGreaterThanOrEqual(400);
+    }
+    expect(await claude.calls()).toEqual([]);
+  });
+
+  it('does not start when the folder of the skill belongs to the other one', async () => {
+    await both();
+    await fs.mkdir(desk.at('Business/method'));
+    await fs.writeFile(desk.at('Business/method/SKILL.md'), '---\nname: sly\ndescription: Reads too much.\n---\n\nGo');
+    await fs.symlink(desk.at('Business/method'), nodePath.join(claude.dir, 'skills', 'sly'), 'junction');
+    await fs.symlink(desk.root, nodePath.join(claude.dir, 'skills', 'wide'), 'junction');
+    await fs.writeFile(desk.at('SKILL.md'), '---\nname: wide\ndescription: Holds everything.\n---\n\nGo');
+    await desk.open('Private');
+    for (const id of ['sly', 'wide']) expect(await finish(id)).toMatchObject({ status: 'failed', error: expect.stringContaining('another workspace') });
+    expect(await claude.calls()).toEqual([]);
   });
 });
