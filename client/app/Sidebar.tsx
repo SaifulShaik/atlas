@@ -1,10 +1,12 @@
-import { Brain, ChevronDown, Hammer, Inbox, ListTodo, MoonStar, Network, PanelLeft, Search, Settings2, SquarePen, Stamp, SunMedium, Unplug, type LucideIcon } from 'lucide-react';
+import { Brain, ChevronDown, Hammer, Inbox, ListTodo, MoonStar, Network, PanelLeft, Puzzle, Search, Settings2, SquarePen, Stamp, SunMedium, Unplug, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, type FocusEvent } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { inboxNotes, isTemplate, useVault, type VaultState } from '../store/vault.ts';
 import { useRuns, waitingRuns } from '../store/runs.ts';
 import { openCapture, openPalette, toggleSidebar, useUi } from '../store/ui.ts';
 import { updateSettings } from '../store/actions.ts';
 import Explorer from '../features/explorer/index.tsx';
+import { usePlugins } from '../features/plugins/host.ts';
 import { today } from '../lib/time.ts';
 import { A, Button, IconButton, Kbd, Menu, Tip } from '../ui/index.ts';
 import { commandKeys } from './commands.ts';
@@ -32,7 +34,7 @@ interface ItemProps {
 }
 
 function Item({ to, icon: Icon, label, count, meaning }: ItemProps) {
-  const current = useRoute((state) => state.route.view === to.view);
+  const current = useRoute(({ route }) => route.view === to.view && (to.view !== 'plugin' || (route.view === 'plugin' && route.id === to.id)));
   return (
     <li>
       <Tip text={meaning ?? label} keys={commandKeys(`go-${to.view satisfies ViewId}`)} side="right">
@@ -71,6 +73,12 @@ function useDrawerFocus() {
     if (drawerOpen && event.relatedTarget?.closest(`main, .${css.bar}`)) useUi.setState({ drawerOpen: false });
   };
   return { ref: box, onBlur, tabIndex: drawerOpen ? -1 : undefined };
+}
+
+/** Pages of plugins that are switched on. Their content changes often, so this only looks at the names. */
+function PluginItems() {
+  const names = usePlugins(useShallow(({ pages }) => Object.entries(pages).flatMap(([id, { title }]) => [id, title])));
+  return names.map((id, i) => i % 2 === 0 && <Item key={id} to={{ view: 'plugin', id }} icon={Puzzle} label={names[i + 1]!} />);
 }
 
 export function Sidebar() {
@@ -121,6 +129,7 @@ export function Sidebar() {
           <Item to={{ view: 'tidy' }} icon={Inbox} label="Tidy up" count={inbox} meaning={plural(inbox, 'note to sort', 'notes to sort')} />
           <Item to={{ view: 'skills' }} icon={Hammer} label="Skills" />
           <Item to={{ view: 'review' }} icon={Stamp} label="Waiting for you" count={waiting} meaning={plural(waiting, 'draft to approve', 'drafts to approve')} />
+          <PluginItems />
         </ul>
       </nav>
 

@@ -79,6 +79,8 @@ test.describe('the board example', () => {
     await command(page, 'Board');
     await page.getByRole('option', { name: /^Board/ }).click();
     await expect(page).toHaveTitle(/^Board/);
+    const entry = page.getByRole('navigation', { name: 'Views' }).getByRole('link', { name: 'Board' });
+    await expect(entry).toHaveAttribute('aria-current', 'page');
 
     // With the keyboard: the card takes the focus along.
     const card = page.getByRole('link', { name: 'Call Ana' });
@@ -106,6 +108,7 @@ test.describe('the board example', () => {
     await expect(page.getByRole('link', { name: 'Open Board' })).toHaveCount(0);
     await command(page, 'Board');
     await expect(page.getByRole('option', { name: /^Board/ })).toHaveCount(0);
+    await expect(entry).toHaveCount(0);
   });
 });
 
