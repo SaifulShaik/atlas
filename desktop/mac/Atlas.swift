@@ -2,7 +2,7 @@ import AppKit
 import WebKit
 
 /// The window of Atlas. It starts the server that comes inside the app, shows its page, and stops it on quit.
-final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate {
+final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate {
   private var window: NSWindow!
   private var web: WKWebView!
   private let server = Process()
@@ -12,25 +12,23 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
   private var troubles = ""
   private var quitting = false
   private var titleWatch: NSKeyValueObservation?
+  /// Counts while nobody can see the window.
+  private var unseen: Timer?
+  /// Where the page was when it was dropped. Nil while there is a page.
+  private var left: URL?
 
   func applicationDidFinishLaunching(_ note: Notification) {
     NSApp.mainMenu = makeMenu()
-    web = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
-    web.navigationDelegate = self
-    web.uiDelegate = self
-    web.underPageBackgroundColor = .windowBackgroundColor
     window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 820), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
     window.title = "Atlas"
     window.minSize = NSSize(width: 400, height: 480)
     window.isReleasedWhenClosed = false
-    window.contentView = web
+    window.delegate = self
+    putEmptyPage()
     window.center()
     window.setFrameAutosaveName("Atlas")
     window.makeKeyAndOrderFront(nil)
     NSApp.activate(ignoringOtherApps: true)
-    titleWatch = web.observe(\.title) { [weak self] web, _ in
-      if let title = web.title, !title.isEmpty { self?.window.title = title }
-    }
     // Apps get a bare PATH. Node and Claude Code are usually on the one of the terminal.
     DispatchQueue.global().async {
       let path = App.shellPath()
@@ -130,6 +128,18 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
   }
 
   // MARK: The page
+
+  /// A web view costs almost nothing until it loads something. The one before it goes, with all its memory.
+  private func putEmptyPage() {
+    web = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
+    web.navigationDelegate = self
+    web.uiDelegate = self
+    web.underPageBackgroundColor = .windowBackgroundColor
+    window.contentView = web
+    titleWatch = web.observe(\.title) { [weak self] web, _ in
+      if let title = web.title, !title.isEmpty { self?.window.title = title }
+    }
+  }
 
   private func isHome(_ url: URL) -> Bool { url.scheme == home?.scheme && url.host == home?.host && url.port == home?.port }
 
