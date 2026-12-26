@@ -1,4 +1,4 @@
-import { Brain, ChevronDown, Hammer, Inbox, ListTodo, MoonStar, Network, PanelLeft, Plus, Puzzle, Repeat, Search, Settings2, SquarePen, Stamp, Smartphone, SunMedium, TriangleAlert, Unplug, type LucideIcon } from 'lucide-react';
+import { Brain, ChevronDown, Hammer, Inbox, ListTodo, MessageCircleQuestionMark, MoonStar, Network, PanelLeft, Plus, Puzzle, Repeat, Search, Settings2, SquarePen, Stamp, Smartphone, SunMedium, TriangleAlert, Unplug, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, type FocusEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { inboxNotes, isTemplate, useVault, type VaultState } from '../store/vault.ts';
@@ -166,6 +166,7 @@ export function Sidebar() {
           <Item to={{ view: 'company' }} icon={Network} label={AREAS_VIEW[kind]} />
           <Item to={{ view: 'today' }} icon={ListTodo} label="Today" count={due} meaning={plural(due, 'task due', 'tasks due')} />
           <Item to={{ view: 'tidy' }} icon={Inbox} label="Tidy up" count={inbox} meaning={plural(inbox, 'note to sort', 'notes to sort')} />
+          <Item to={{ view: 'ask' }} icon={MessageCircleQuestionMark} label="Ask Atlas" />
           <Item to={{ view: 'skills' }} icon={Hammer} label="Skills" />
           <Item to={{ view: 'review' }} icon={Stamp} label="Waiting for you" count={waiting} meaning={plural(waiting, 'draft to approve', 'drafts to approve')} />
         </ul>
