@@ -5,6 +5,7 @@ import type {
   NoteFile,
   NoteMeta,
   NotePath,
+  PluginExample,
   PluginInfo,
   Run,
   RunRequest,
@@ -130,4 +131,15 @@ export const api = {
   undoRun: (id: string) => request<Run>('POST', `/api/runs/${id}/undo`),
 
   plugins: () => request<PluginInfo[]>('GET', '/api/plugins'),
+  /** Where plugins belong, and the examples that are not there yet. */
+  pluginSetup: () => request<{ folder: string; examples: PluginExample[] }>('GET', '/api/plugins/setup'),
+  /** Switching on needs the `rev` the founder was asked about. */
+  switchPlugin: (id: string, change: { on: true; rev: string } | { on: false }) => request<PluginInfo[]>('PUT', `/api/plugins/${encodeURIComponent(id)}`, { body: change }),
+  addPluginExample: (id: string) => request<PluginInfo[]>('POST', '/api/plugins', { body: { example: id } }),
+  removePlugin: (id: string) => request<{ ticket: string }>('DELETE', `/api/plugins/${encodeURIComponent(id)}`),
+  restorePlugin: (ticket: string) => request<PluginInfo[]>('POST', '/api/plugins/restore', { body: { ticket } }),
+  pluginCode: (id: string) => request<{ code: string; rev: string }>('GET', `/api/plugins/${id}/code`),
+  pluginData: (id: string) => request<Record<string, unknown>>('GET', `/api/plugins/${id}/data`),
+  keepPluginData: (id: string, key: string, value: unknown) => request<{ ok: true }>('PUT', `/api/plugins/${id}/data`, { body: { key, value } }),
+  savePluginNote: (id: string, path: NotePath, content: string, rev: string) => request<NoteMeta>('POST', `/api/plugins/${id}/save`, { body: { path, content, rev } }),
 };

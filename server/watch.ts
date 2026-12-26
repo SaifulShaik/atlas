@@ -8,7 +8,7 @@ import type { Vault } from './vault.ts';
  * Systems can drop a change, for example while another watcher starts or stops.
  * So it also looks by itself: twice right after the start, and then now and again.
  */
-export function watchVault(vault: Vault, rescan: () => Promise<unknown>): () => void {
+export function watchVault(vault: Pick<Vault, 'root'>, rescan: () => Promise<unknown>): () => void {
   const QUIET = 150;
   const LONGEST = 1500;
   const EVERY = 15_000;

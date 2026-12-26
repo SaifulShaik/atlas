@@ -14,6 +14,8 @@ export interface TestServer extends Running {
 /** Tests never look at the skills of the computer they run on. `fakeClaude()` puts invented ones in place. */
 process.env.ATLAS_CLAUDE_DIR ??= nodePath.join(os.tmpdir(), 'atlas-no-skills');
 process.env.ATLAS_CLAUDE ??= nodePath.join(os.tmpdir(), 'atlas-no-claude');
+// Nor do they read or write which plugins are switched on here.
+process.env.ATLAS_CONFIG ??= nodePath.join(os.tmpdir(), 'atlas-test-config');
 
 /** Starts a real server on a free port with its own temporary vault, or with the one in `folder`. */
 export async function testServer(files: Record<string, string> = {}, folder?: string): Promise<TestServer> {

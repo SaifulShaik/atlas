@@ -1,0 +1,9 @@
+{
+  "id": "board",
+  "name": "Board",
+  "version": "1.0.0",
+  "description": "Shows your tasks in three columns. Moving a card changes the task in its note.",
+  "author": "Atlas",
+  "may": ["read", "write"],
+  "atlas": "0.1.0"
+}

@@ -80,6 +80,7 @@ export async function withApp(options: LookOptions, steps: (look: Look) => Promi
   const { slot, free } = await takeSlot();
   // Pictures and tests show invented skills, never the ones of this computer.
   const claude = process.env.ATLAS_CLAUDE_DIR ? null : await fakeClaude();
+  process.env.ATLAS_CONFIG ??= nodePath.join(os.tmpdir(), 'atlas-test-config');
   process.env.ATLAS_STILL = '1';
   process.env.ATLAS_CACHE = nodePath.join(PROJECT, `node_modules/.vite-${slot}`);
   let app: Running | undefined;

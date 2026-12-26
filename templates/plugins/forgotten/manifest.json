@@ -1,0 +1,9 @@
+{
+  "id": "forgotten",
+  "name": "Forgotten notes",
+  "version": "1.0.0",
+  "description": "Adds one command that opens a note you have not touched for a long time.",
+  "author": "Atlas",
+  "may": ["read"],
+  "atlas": "0.1.0"
+}

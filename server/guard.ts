@@ -40,6 +40,8 @@ export function securityHeaders(res: ServerResponse, options: { dev: boolean; re
     "font-src 'self' data:",
     "media-src 'self' blob:",
     `connect-src 'self'${options.dev ? ' ws:' : ''}`,
+    // Plugins run in an empty, sandboxed page of their own. See server/plugins/frame.ts.
+    "frame-src 'self'",
     "manifest-src 'self'",
     "worker-src 'self' blob:",
     "base-uri 'none'",

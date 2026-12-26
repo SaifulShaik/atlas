@@ -8,6 +8,8 @@ import { makeVault, type VaultKind } from '../helpers/browser.ts';
 // Tests never look at the skills of the computer they run on. `fakeClaude()` puts invented ones in place.
 process.env.ATLAS_CLAUDE_DIR ??= nodePath.join(os.tmpdir(), 'atlas-no-skills');
 process.env.ATLAS_CLAUDE ??= nodePath.join(os.tmpdir(), 'atlas-no-claude');
+// Nor do they read or write which plugins are switched on here.
+process.env.ATLAS_CONFIG ??= nodePath.join(os.tmpdir(), 'atlas-test-config');
 
 /**
  * Gives each test its own server and vault.
