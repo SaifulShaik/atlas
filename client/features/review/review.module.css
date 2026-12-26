@@ -243,6 +243,11 @@
   padding: var(--s3) max(var(--s6), calc((100% - 50rem) / 2 + var(--s6)));
 }
 
+/* Messages stand above the buttons, so the next draft can be decided at once. */
+:global(body):has(.bar) {
+  --foot: 3.5rem;
+}
+
 .bar {
   display: flex;
   flex-wrap: wrap;

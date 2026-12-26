@@ -58,7 +58,8 @@
 .toasts {
   position: fixed;
   z-index: var(--z-toast);
-  inset: auto 0 calc(var(--s5) + env(safe-area-inset-bottom));
+  /* A view with buttons at its lower edge says how high they are, so no message lies on top of them. */
+  inset: auto 0 calc(var(--s5) + var(--foot, 0rem) + env(safe-area-inset-bottom));
   display: grid;
   justify-items: center;
   gap: var(--s2);
