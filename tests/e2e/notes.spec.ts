@@ -305,7 +305,10 @@ test('hostile text does nothing', async ({ page, app }) => {
     if (view === 'reading') await page.getByRole('button', { name: 'Read the note' }).click();
     expect(await check(), view).toEqual([]);
   }
-  await page.evaluate((count) => localStorage.setItem('atlas:reading', JSON.stringify(Array.from({ length: count }, (_, i) => `Sales/Attack ${i}.md`))), ATTACKS.length);
+  await page.evaluate(
+    ([key, count]) => localStorage.setItem(key, JSON.stringify(Array.from({ length: count }, (_, i) => `Sales/Attack ${i}.md`))),
+    [`atlas:${app.ctx.info.workspace}:reading`, ATTACKS.length] as const,
+  );
   await page.reload();
   for (let i = 0; i < ATTACKS.length; i++) {
     await page.evaluate((address) => {
