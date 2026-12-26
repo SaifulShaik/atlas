@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { cx } from '../lib/cx.ts';
 import css from './menu.module.css';
 import { Kbd } from './Kbd.tsx';
-import { place, type PlaceOptions } from './place.ts';
+import { place, topLayer, type PlaceOptions } from './place.ts';
 
 export interface MenuItem {
   label: string;
@@ -115,7 +115,7 @@ export function MenuList({ label, entries, anchor, onClose, side, align }: MenuL
         );
       })}
     </div>,
-    document.body,
+    topLayer(),
   );
 }
 

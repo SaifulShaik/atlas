@@ -2,7 +2,7 @@ import { cloneElement, useEffect, useLayoutEffect, useRef, useState, type FocusE
 import { createPortal } from 'react-dom';
 import { keyLabels } from '../lib/keys.ts';
 import css from './tip.module.css';
-import { place } from './place.ts';
+import { place, topLayer } from './place.ts';
 
 interface TipProps {
   text: string;
@@ -87,7 +87,7 @@ export function Tip({ text, keys, side = 'bottom', children }: TipProps) {
               </span>
             )}
           </div>,
-          document.body,
+          topLayer(),
         )}
     </>
   );

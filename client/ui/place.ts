@@ -4,6 +4,9 @@ export interface PlaceOptions {
   gap?: number;
 }
 
+/** Where menus and tips go. An open dialog makes everything outside it unreachable, so they go inside it. */
+export const topLayer = (): Element => [...document.querySelectorAll('dialog:modal')].at(-1) ?? document.body;
+
 /** Puts a fixed element next to an anchor and keeps it inside the window, flipping sides if needed. */
 export function place(anchor: DOMRect, floating: HTMLElement, { side = 'bottom', align = 'start', gap = 6 }: PlaceOptions = {}): void {
   const { offsetWidth: width, offsetHeight: height } = floating;
