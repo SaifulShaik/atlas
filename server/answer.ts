@@ -15,13 +15,15 @@ export interface Way {
   home: () => string;
   /** Turns away who may not come in, by throwing. Returns true when it has given the answer itself. */
   check: (req: IncomingMessage, res: ServerResponse, url: URL, ctx: Ctx) => boolean | Promise<boolean>;
+  /** What to say about everything else, instead of naming the route. */
+  otherwise?: string;
   /** Sends the app. */
   page: (req: IncomingMessage, res: ServerResponse, ctx: Ctx) => unknown;
 }
 
 /** Answers every request of one way, with the same headers, limits and errors everywhere. */
 export const answerFor =
-  ({ desk, router, dev, log, home, check, page }: Way) =>
+  ({ desk, router, dev, log, home, check, otherwise, page }: Way) =>
   async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     const { ctx, leave } = desk.enter();
     try {
@@ -36,8 +38,8 @@ export const answerFor =
       }
       checkWorkspace(req, url, ctx.info.workspace);
       const match = router.match(req.method ?? 'GET', url.pathname);
-      if (match === 'wrong-method') throw new HttpError(405, 'wrong_method', `${req.method} does not work for ${url.pathname}.`);
-      if (!match) throw notFound(`Nothing at ${url.pathname}.`);
+      if (match === 'wrong-method') throw new HttpError(405, 'wrong_method', otherwise ?? `${req.method} does not work for ${url.pathname}.`);
+      if (!match) throw notFound(otherwise ?? `Nothing at ${url.pathname}.`);
       const request: Req = {
         raw: req,
         method: req.method ?? 'GET',

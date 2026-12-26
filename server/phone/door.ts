@@ -210,7 +210,7 @@ export class PhoneDoor {
     let home = '';
     const server = https.createServer(
       { key, cert, minVersion: 'TLSv1.2', handshakeTimeout: 10_000, headersTimeout: 10_000, requestTimeout: 60_000 },
-      answerFor({ ...way, log, home: () => home, check: (req, res, url, ctx) => this.#check(req, res, url, ctx, home) }),
+      answerFor({ ...way, log, otherwise: 'This works only on your computer.', home: () => home, check: (req, res, url, ctx) => this.#check(req, res, url, ctx, home) }),
     );
     server.maxConnections = 100;
     await new Promise<void>((resolve, reject) => {

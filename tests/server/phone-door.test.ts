@@ -328,6 +328,7 @@ describe('what a phone may do', () => {
     ];
     for (const [method, path] of forbidden) expect([404, 405], `${method} ${path}`).toContain((await ask(method, path, { cookie, ...(method === 'GET' ? {} : { body: {} }) })).status);
     expect(await fs.readFile(desk.at('Business/Sales/Calls.md'), 'utf8')).toContain('Ring Ana');
+    expect((await ask('PUT', '/api/settings', { cookie, body: {} })).text).toContain('This works only on your computer.');
     // The same list on this computer: every one of these is a real route, so the test cannot go stale without a word.
     for (const [method, path] of forbidden) {
       const { body } = await desk.api(method, path.replace(id, 'nobody'), method === 'GET' ? undefined : {}).catch(() => ({ body: null }));
