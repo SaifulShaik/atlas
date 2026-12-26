@@ -207,8 +207,8 @@ export default function RunDialog() {
               label="Result"
               value={mode}
               options={[
-                { value: 'new', label: 'Write a new note' },
-                { value: 'edit', label: 'Suggest changes to this note' },
+                { value: 'new', label: 'A new note' },
+                { value: 'edit', label: 'Changes to this note' },
               ]}
               onChange={setMode}
             />

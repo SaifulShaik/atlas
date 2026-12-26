@@ -85,7 +85,7 @@ test('changes to a note are shown line by line, and a newer note is not overwrit
   await expect(dialog.getByRole('option').first()).toContainText('Price check');
   await page.keyboard.press('Enter');
   await dialog.getByLabel('What should it do?').fill('Raise the price');
-  await dialog.getByText('Suggest changes to this note').click();
+  await dialog.getByText('Changes to this note').click();
   await dialog.getByRole('button', { name: 'Start' }).click();
   await page.getByRole('button', { name: 'Watch' }).click();
 
