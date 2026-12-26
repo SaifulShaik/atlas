@@ -31,7 +31,7 @@ export function Working({ run, heading }: RunProps) {
     <>
       <div className={css.scroll}>
         <div className={css.sheet}>
-          <About run={run} title={run.skillName} heading={heading} status={waits ? 'Two skills are working already. This one starts when there is room.' : undefined} />
+          <About run={run} title={run.skillName} heading={heading} status={waits ? 'Two others are being worked on. This one starts when there is room.' : undefined} />
           {!waits && (
             <ol className={css.steps} aria-label="Steps so far" aria-live="polite">
               {run.steps.map(({ at, text }, i) => (
@@ -98,7 +98,7 @@ export function Over({ run, runs, heading }: RunProps) {
           <Button busy={busy} onClick={go(failed ? tryAgain : undo)}>
             {failed ? 'Try again' : run.status === 'rejected' ? 'Bring it back' : 'Undo'}
           </Button>
-          <span className={css.note}>{failed ? 'Starts again with the same skill, note and words.' : run.status === 'rejected' ? 'The draft waits for you again.' : run.mode === 'edit' ? 'The note gets its earlier text back.' : 'The note goes to the trash, and the draft waits again.'}</span>
+          <span className={css.note}>{failed ? (run.ask ? 'Starts again with the same choices and words.' : 'Starts again with the same skill, note and words.') : run.status === 'rejected' ? 'The draft waits for you again.' : run.mode === 'edit' ? 'The note gets its earlier text back.' : 'The note goes to the trash, and the draft waits again.'}</span>
         </footer>
       )}
     </>
