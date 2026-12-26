@@ -1,5 +1,6 @@
 import type { AreaId, NoteMeta, NotePath, Settings } from './types.ts';
-import { readEvery, type Every } from './cycles.ts';
+import { afterCycles, cyclesUntil, readEvery, type Every } from './cycles.ts';
+import { addDays } from './dates.ts';
 import { readAmount, readCurrency } from './money.ts';
 import { countOf, dayOf, flagOf, isOfType, textOf } from './records.ts';
 
@@ -80,3 +81,30 @@ export const readSubscriptions = (notes: Iterable<NoteMeta>, settings: Pick<Sett
     .filter((note) => isOfType(note, TYPE, settings))
     .map(toSubscription)
     .sort((a, b) => a.title.localeCompare(b.title));
+
+/**
+ * The next payment from today on. A day that has passed rolls forward here, and the note stays as it is.
+ * The end of a trial never rolls.
+ */
+export function nextPayment({ status, next, every, payDay }: Subscription, today: string): string | null {
+  if (status === 'cancelled' || next === null) return null;
+  if (status === 'trial' || next >= today) return next;
+  return every && afterCycles(next, every, cyclesUntil(next, every, today, payDay), payDay);
+}
+
+/** The last day to cancel before the next payment, or null when there is none or it has passed. */
+export function lastCancelDay(sub: Subscription, today: string): string | null {
+  const due = nextPayment(sub, today);
+  if (due === null) return null;
+  const { cancelBy, noticeDays, every, next, payDay } = sub;
+  // A fixed day moves on together with the payment.
+  const fixed = cancelBy && (every && sub.status === 'active' ? afterCycles(cancelBy, every, cyclesUntil(next!, every, today, payDay)) : cancelBy);
+  const day = fixed ?? (noticeDays === null ? null : addDays(due, -noticeDays));
+  return day !== null && day >= today ? day : null;
+}
+
+/** By the next payment, the soonest first. Those without a day come last. */
+export const soonestFirst =
+  (today: string) =>
+  (a: Subscription, b: Subscription): number =>
+    (nextPayment(a, today) ?? '~').localeCompare(nextPayment(b, today) ?? '~') || a.title.localeCompare(b.title);
