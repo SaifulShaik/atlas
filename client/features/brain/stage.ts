@@ -328,7 +328,7 @@ export class Stage {
       const most = props.labels === 'all' ? 70 : props.labels === 'none' ? (picture.chosen >= 0 ? 1 : 0) : picture.chosen >= 0 ? 14 : 7;
       if (this.labels.place(view, this.order, most, this.names, this.still ? 1000 : passed)) this.dirty = true;
       if (props.onAnchors) this.reportAnchors(props.onAnchors);
-    }
+    } else if (this.pointer && !this.press) this.hover();
     if (pace === 'slow') this.sleep(SLOW);
     else if (pace === 'quick' || this.dirty) {
       this.dirty = true;
@@ -488,7 +488,8 @@ export class Stage {
       const before = this.pointers.get(event.pointerId);
       if (event.pointerType === 'mouse') this.pointer = point;
       if (!before || !this.press) {
-        this.wake();
+        // The next frame looks what is under the pointer, and only draws when that is another note.
+        this.next();
         return;
       }
       const [dx, dy] = [point.x - before.x, point.y - before.y];
