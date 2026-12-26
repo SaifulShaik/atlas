@@ -21,3 +21,10 @@ export interface Gap {
 
 /** A question comes first and has at most a short hint after it: "Who is it for? One sentence." */
 const QUESTION = /^[^.!]*\?["'’”)\]]*(?:\s+[^?]{1,60})?$/;
+
+/** Whether a line waits for words: a question, or "We stop if:". */
+export function waits(text: string): boolean {
+  const plain = plainText(text).trim();
+  if (plain.length > 240 || !/\p{L}/u.test(plain)) return false;
+  return QUESTION.test(plain) || /\p{L}["'’”)\]]*:$/u.test(plain);
+}
