@@ -3,7 +3,8 @@ import { dayOf, isOfType, textOf } from './records.ts';
 
 /** 1 is small, 3 is serious. */
 export type Severity = 1 | 2 | 3;
-export type DefectStatus = 'open' | 'fixing' | 'solved';
+export const DEFECT_STATUS = ['open', 'fixing', 'solved'] as const;
+export type DefectStatus = (typeof DEFECT_STATUS)[number];
 
 /** Something that is wrong in an area. One note each, with `type: defect` at its top. */
 export interface Defect {
