@@ -4,6 +4,7 @@ import { ofWorkspace } from '../lib/workspace.ts';
 import { loadRuns, putRun } from '../store/runs.ts';
 import { applyNotes, useVault } from '../store/vault.ts';
 import { followTabs, useTabs } from '../store/tabs.ts';
+import { loadWorkspaces, pageIsOver, useWorkspaces } from '../store/workspaces.ts';
 
 /** Other parts of the app can listen to server events too. */
 const listeners = new Set<(event: ServerEvent) => void>();
@@ -46,6 +47,8 @@ function apply(event: ServerEvent): void {
   if (event.type === 'notes') applyNotes(event.changed, event.removed, event.folders);
   if (event.type === 'settings') useVault.setState(({ info }) => ({ settings: event.settings, info: { ...info, name: event.settings.name } }));
   if (event.type === 'run') putRun(event.run);
+  if (event.type === 'workspaces') useWorkspaces.setState({ list: event.workspaces });
+  if (event.type === 'closed') pageIsOver();
 }
 
 function handle(event: ServerEvent): void {
@@ -67,13 +70,18 @@ export function connect(): () => void {
       // After a break we may have missed something, so load everything again.
       if (!first) void loadVault();
       void thenCatchUp(loadRuns);
+      void loadWorkspaces();
       first = false;
       // The server takes a new page for one that is looked at.
       if (document.hidden) tellLooking();
     }
     handle(event);
   };
-  source.onerror = () => useVault.setState({ online: false });
+  source.onerror = () => {
+    useVault.setState({ online: false });
+    // It gave up because the server said no. Asking for the notes tells why, such as another workspace being open.
+    if (source.readyState === EventSource.CLOSED) void loadVault();
+  };
   void loadVault();
   return () => {
     document.removeEventListener('visibilitychange', tellLooking);

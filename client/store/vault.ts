@@ -9,6 +9,8 @@ export interface VaultState {
   error: string | null;
   /** False while the connection to the local server is gone. */
   online: boolean;
+  /** True when another workspace was opened and this page only stays for words somebody typed. */
+  over: boolean;
   info: VaultInfo;
   settings: Settings;
   /** A new Map after every change, so it is safe to use as a memo key. */
@@ -20,6 +22,7 @@ export const useVault = create<VaultState>()(() => ({
   status: 'loading',
   error: null,
   online: true,
+  over: false,
   info: { name: '', path: '', version: '', firstRun: false, demo: false, workspace: '', kind: 'business' },
   settings: {
     version: 1,
