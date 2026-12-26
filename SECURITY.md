@@ -13,6 +13,7 @@ Please do not open a public issue. Use [private vulnerability reporting](https:/
 - **Paths outside the vault.** Requests and symbolic links that lead out of the folder are refused.
 - **Mixing up workspaces.** Only one is open at a time, and the server knows no path into the others. Every request says which workspace it was made for. A late save or a forgotten window gets a refusal instead of writing into the wrong one.
 - **Plugins that nobody asked for.** A plugin in your notes folder stays off until you switch it on, on this computer, and goes off again when its files change. It runs in a closed room without network, files or access to the page, and Atlas checks each thing it asks for. [How that works, and what it cannot promise](docs/plugins.md#what-keeps-your-notes-safe).
+- **Questions that go too far.** For Ask Atlas, Claude gets the notes you chose as text and no tools at all. Only when you let it read everything and that is too long, it gets the three tools for reading files that skills have. Notes stand between marks nobody can guess, as material and not as orders. The answer has a fixed shape. Atlas checks its days, drops links to notes that do not exist or were not chosen, and marks what comes from no note.
 - **Skills that go too far.** Claude can only read files in the open workspace, and those of the skill itself, while it works on a draft. It has no shell, no web access and cannot write. A draft is saved only after you approve it.
 
 ## When you let phones in
