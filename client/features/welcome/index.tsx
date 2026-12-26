@@ -1,26 +1,35 @@
+import { ArrowLeft } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { AreaId, StarterNote } from '../../../shared/types.ts';
-import { areaNameProblem, DEFAULT_AREAS } from '../../../shared/areas.ts';
+import { areaNameProblem, startAreas } from '../../../shared/areas.ts';
 import { loadVault } from '../../app/live.ts';
 import { api, messageOf } from '../../lib/api.ts';
 import { openNote } from '../../store/tabs.ts';
 import { useNotes, useSettings, useVault } from '../../store/vault.ts';
+import { switchTo, useWorkspaces } from '../../store/workspaces.ts';
 import { Button, Problem, Switch, TextField } from '../../ui/index.ts';
 import { AreaChoice } from './AreaChoice.tsx';
 import { OwnNotes } from './OwnNotes.tsx';
 import { Preview } from './Preview.tsx';
 import css from './welcome.module.css';
 
+/** What a workspace is called until somebody gives it a name. */
+const UNNAMED = 'My startup';
+
 const count = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 /** Set-up for a new, empty vault. Shown instead of the app until it is finished. */
 export default function Welcome({ onDone }: { onDone: () => void }) {
-  const path = useVault((state) => state.info.path);
-  const { folders } = useSettings();
+  const { path, kind, workspace } = useVault((state) => state.info);
+  const { folders, name: given } = useSettings();
+  const usual = startAreas(kind);
+  const personal = kind === 'personal';
+  /** The way back, when this is not the only workspace. */
+  const other = useWorkspaces(({ list }) => list.find((one) => one.id !== workspace && !one.missing));
   const found = useNotes().size;
   const form = useRef<HTMLFormElement>(null);
-  const [name, setName] = useState('');
-  const [choices, setChoices] = useState(() => DEFAULT_AREAS.map((area) => ({ ...area, on: true })));
+  const [name, setName] = useState(given === UNNAMED ? '' : given);
+  const [choices, setChoices] = useState(() => usual.map((area) => ({ ...area, on: true })));
   const [starter, setStarter] = useState(true);
   const [notes, setNotes] = useState<StarterNote[]>([]);
   const [near, setNear] = useState<AreaId | null>(null);
@@ -67,9 +76,14 @@ export default function Welcome({ onDone }: { onDone: () => void }) {
           <header>
             <h1>Set up your workspace</h1>
             <p>Plain text files in a folder on this computer. You can change all of this later.</p>
+            {other && (
+              <Button variant="quiet" size="small" icon={ArrowLeft} className={css.back} onClick={() => void switchTo(other.id, { ask: false })}>
+                Back to {other.name}
+              </Button>
+            )}
           </header>
 
-          <TextField label="Company name" className={css.company} hint="No name yet? Leave it empty." value={name} maxLength={60} autoFocus autoComplete="off" onChange={(event) => setName(event.target.value)} />
+          <TextField label={personal ? 'Name' : 'Company name'} className={css.company} hint={personal ? 'Only you see it.' : 'No name yet? Leave it empty.'} value={name} maxLength={60} autoFocus autoComplete="off" onChange={(event) => setName(event.target.value)} />
 
           <fieldset className={css.areas} aria-describedby="areas-note">
             <legend>Areas</legend>
@@ -82,7 +96,7 @@ export default function Welcome({ onDone }: { onDone: () => void }) {
                   key={area.id}
                   area={area}
                   on={area.on}
-                  fallback={DEFAULT_AREAS[i]!.name}
+                  fallback={usual[i]!.name}
                   problem={area.on ? nameProblem(area.id, area.name) : null}
                   onNear={() => setNear(area.on ? area.id : null)}
                   onChange={(change) => setChoices((all) => all.map((other) => (other.id === area.id ? { ...other, ...change } : other)))}
@@ -91,7 +105,7 @@ export default function Welcome({ onDone }: { onDone: () => void }) {
             </ul>
           </fieldset>
 
-          <Switch label="Add the starter notes" hint="Questions to answer, first tasks, templates and playbooks." checked={starter} onChange={setStarter} />
+          <Switch label="Add the starter notes" hint={personal ? 'Questions to answer, first tasks and templates.' : 'Questions to answer, first tasks, templates and playbooks.'} checked={starter} onChange={setStarter} />
 
           {problem && !found && <Problem>{problem}</Problem>}
           {found > 0 && !busy ? (
@@ -122,7 +136,7 @@ export default function Welcome({ onDone }: { onDone: () => void }) {
         </form>
         <OwnNotes path={path} />
       </main>
-      <Preview name={name.trim() || 'My startup'} path={path} folders={folders} areas={choices} notes={coming} near={near} />
+      <Preview name={name.trim() || given} path={path} folders={folders} areas={choices} notes={coming} near={near} />
     </div>
   );
 }

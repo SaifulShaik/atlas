@@ -28,6 +28,11 @@
   letter-spacing: -0.02em;
 }
 
+.back {
+  justify-self: start;
+  max-width: 100%;
+}
+
 .choices header p {
   color: var(--text-2);
 }

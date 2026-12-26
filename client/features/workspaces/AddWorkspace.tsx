@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { safeTitle } from '../../../shared/paths.ts';
 import type { WorkspaceKind } from '../../../shared/types.ts';
 import { api, messageOf } from '../../lib/api.ts';
+import { useVault } from '../../store/vault.ts';
 import { switchTo, useWorkspaces } from '../../store/workspaces.ts';
 import { Button, Dialog, Problem, Segments, TextField } from '../../ui/index.ts';
 import css from './workspaces.module.css';
@@ -43,7 +44,7 @@ export default function AddWorkspace() {
       const { id } = await api.addWorkspace({ name, kind, folder: place });
       // The words in this window are saved now, so nothing is left to ask about.
       flushSync(close);
-      void switchTo(id);
+      void switchTo(id, { ask: !useVault.getState().info.firstRun });
     } catch (error) {
       setProblem(messageOf(error));
       setBusy(false);

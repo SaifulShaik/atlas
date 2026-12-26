@@ -70,14 +70,14 @@ addEventListener('pageshow', (event) => {
 
 let switching = false;
 
-/** Saves what is open, asks where something would be lost, and opens another workspace. */
-export async function switchTo(id: string): Promise<void> {
+/** Saves what is open, asks where something would be lost, and opens another workspace. Without `ask`, words in fields do not count. */
+export async function switchTo(id: string, { ask = true } = {}): Promise<void> {
   if (switching || id === useVault.getState().info.workspace) return;
   switching = true;
   try {
     const saved = await Promise.all(Array.from(unsaved.values(), (save) => save())).then(() => true, () => false);
     if (!saved && !(await confirm({ title: 'A note could not be saved', body: 'Its text stays in this browser and comes back when you open the note in this workspace again.', confirm: 'Switch anyway', cancel: 'Stay' }))) return;
-    if (holdsWords() && !(await confirm({ title: 'You have typed something that is not saved', body: 'It is lost when you switch now.', confirm: 'Switch anyway', cancel: 'Stay' }))) return;
+    if (ask && holdsWords() && !(await confirm({ title: 'You have typed something that is not saved', body: 'It is lost when you switch now.', confirm: 'Switch anyway', cancel: 'Stay' }))) return;
     await enter(id, false);
   } catch (error) {
     if (!leaving) toast(messageOf(error), { kind: 'error' });
