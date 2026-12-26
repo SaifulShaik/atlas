@@ -24,3 +24,6 @@ export const MAX_HOURS = 60;
 
 /** The last day of a plan that begins on `start`. */
 export const planEnd = (start: string, span: PlanSpan): string => addDays(start, PLAN_DAYS[span] - 1);
+
+/** Today on a Monday, otherwise the next one. */
+export const nextMonday = (today: string): string => addDays(today, (8 - fromDay(today).getDay()) % 7);
