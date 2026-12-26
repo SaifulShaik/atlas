@@ -9,6 +9,7 @@ const Review = lazy(() => import('../features/review/index.tsx'));
 const Search = lazy(() => import('../features/search/index.tsx'));
 const Settings = lazy(() => import('../features/settings/index.tsx'));
 const Skills = lazy(() => import('../features/skills/index.tsx'));
+const Subscriptions = lazy(() => import('../features/subscriptions/index.tsx'));
 const Tidy = lazy(() => import('../features/tidy/index.tsx'));
 const Today = lazy(() => import('../features/today/index.tsx'));
 
@@ -25,6 +26,8 @@ export function renderView(route: Route): ReactNode {
       return <Today />;
     case 'tidy':
       return <Tidy />;
+    case 'subscriptions':
+      return <Subscriptions />;
     case 'skills':
       return <Skills />;
     case 'review':

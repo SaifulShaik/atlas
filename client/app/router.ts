@@ -9,6 +9,7 @@ export type Route =
   /** `part` opens the weekly review, or the loose ends. */
   | { view: 'today'; part?: 'review' }
   | { view: 'tidy'; part?: 'loose-ends' }
+  | { view: 'subscriptions' }
   | { view: 'skills'; id?: string }
   | { view: 'review'; id?: string }
   | { view: 'search'; query?: string }
@@ -36,6 +37,8 @@ export function toHref(route: Route): string {
       return `/plugin/${encodeURIComponent(route.id)}`;
     case 'note':
       return `/note/${encodePath(route.path)}${route.line ? `#L${route.line}` : ''}`;
+    case 'subscriptions':
+      return '/subscriptions';
     default:
       return route.part ? `/${route.view}/${route.part}` : `/${route.view}`;
   }
@@ -64,6 +67,8 @@ export function fromHref(href: string): Route {
       return { view, query: url.searchParams.get('q') ?? undefined };
     case 'settings':
       return { view, section: tail || undefined };
+    case 'subscriptions':
+      return { view };
     case 'plugin':
       return tail ? { view, id: tail } : { view: 'brain' };
     case 'note': {
