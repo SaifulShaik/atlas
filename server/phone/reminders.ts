@@ -116,7 +116,7 @@ export class ReminderDesk {
       if (on !== undefined && !link) throw conflict('no_app', 'Only the Mac app can write into Reminders. Open Atlas there to change this.');
       const next: Saved = { ...before, on: (on as boolean | undefined) ?? before.on, tasks: (tasks as boolean | undefined) ?? before.tasks, time: time ?? before.time };
       if (next.on && !before.on) {
-        const { access } = await link!.ask<{ access: string }>('reminders.access', { ask: true }, PATIENCE);
+        const { access } = await link!.ask<{ access: string }>('reminders.access', { prompt: true }, PATIENCE);
         if (access !== 'yes') throw conflict('not_allowed', NOT_ALLOWED);
         // A fresh start: what was deleted earlier may come back now.
         next.known = {};
@@ -187,7 +187,7 @@ export class ReminderDesk {
       const same = wanted.length === Object.keys(saved.known).length && wanted.every((one) => saved.known[one.key] === stampOf(one));
       // Most changes to notes change nothing here, so the app is left alone.
       if (same && !always && seen?.checkedAt && !seen.problem && toDay(new Date(seen.checkedAt)) === this.#today()) return;
-      const { access } = await link.ask<{ access: string }>('reminders.access', { ask: false });
+      const { access } = await link.ask<{ access: string }>('reminders.access', { prompt: false });
       if (access !== 'yes') throw new Error(NOT_ALLOWED);
       if (saved.list && saved.list !== kind) {
         await this.#clear(workspace);

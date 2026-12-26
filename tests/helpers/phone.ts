@@ -24,7 +24,7 @@ export function fakeMac({ access = 'yes' }: { access?: 'yes' | 'no' | 'unasked' 
       const question = { ...detail, ask: what } as { ask: string; list: string; workspace: string; put: FakeReminder[]; remove: string[] };
       mac.asked.push({ ...question });
       if (what === 'reminders.access') {
-        if ('ask' in detail && detail.ask === true && mac.access === 'unasked') mac.access = mac.says;
+        if ('prompt' in detail && detail.prompt === true && mac.access === 'unasked') mac.access = mac.says;
         return { access: mac.access } as never;
       }
       if (!what.startsWith('reminders.')) return {} as never;
