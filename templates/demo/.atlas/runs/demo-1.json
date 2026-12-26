@@ -15,27 +15,23 @@
   "steps": [
     {
       "at": -8034000,
-      "text": "Read Price per town"
+      "text": "Reading Price per town"
     },
     {
       "at": -8031000,
-      "text": "Read Pricing"
+      "text": "Reading Pricing"
     },
     {
       "at": -8023000,
-      "text": "Read the seven customers with a page of their own"
+      "text": "Looking through Sales"
     },
     {
       "at": -7982000,
-      "text": "Read Runway"
-    },
-    {
-      "at": -7948000,
-      "text": "Added up what each place pays today"
+      "text": "Reading Runway"
     },
     {
       "at": -7876000,
-      "text": "Wrote the draft"
+      "text": "Writing the draft"
     }
   ],
   "draft": {

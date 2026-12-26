@@ -15,19 +15,15 @@
   "steps": [
     {
       "at": -3733193000,
-      "text": "Read three notes from the inbox"
+      "text": "Looking through Inbox"
     },
     {
       "at": -3733185000,
-      "text": "Read How it works"
-    },
-    {
-      "at": -3733167000,
-      "text": "Put the night in order"
+      "text": "Reading How it works"
     },
     {
       "at": -3733052000,
-      "text": "Wrote the draft"
+      "text": "Writing the draft"
     }
   ],
   "draft": {
