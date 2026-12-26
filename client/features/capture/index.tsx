@@ -25,6 +25,7 @@ const firstText = (text: string): string => [load(DRAFT, ''), text].filter(Boole
 
 export default function Capture() {
   const start = useUi((state) => state.capture);
+  const { name, kind, demo } = useVault((state) => state.info);
   const settings = useSettings();
   const { folders, areas } = settings;
   const notes = useNotes();
@@ -204,6 +205,9 @@ export default function Capture() {
         </div>
         {problem && <Problem>{problem}</Problem>}
 
+        <p className={css.where}>
+          Saves to <strong>{name}</strong>, {demo ? 'a sample company' : kind === 'personal' ? 'your personal workspace' : 'your business workspace'}.
+        </p>
         <div className={css.foot}>
           {onlyTasks && !pile ? (
             <span className={css.today}>

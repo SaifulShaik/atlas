@@ -126,6 +126,18 @@
   font-size: var(--fs-xs);
 }
 
+.where {
+  padding: 0 var(--s5) var(--s2);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.where strong {
+  color: var(--text-2);
+  font-weight: 500;
+}
+
 .foot {
   display: flex;
   flex-wrap: wrap;
