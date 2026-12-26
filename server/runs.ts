@@ -123,6 +123,7 @@ export class RunQueue {
 
     const run: Run = {
       id: randomUUID(),
+      ask: null,
       skillId: skill.meta.id,
       skillName: plainName(skill.meta.name),
       notePath,

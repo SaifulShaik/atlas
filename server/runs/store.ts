@@ -30,6 +30,7 @@ export function readRun(input: unknown): Run | null {
   const steps = Array.isArray(from.steps) ? (from.steps as Loose[]) : [];
   return {
     id: from.id,
+    ask: null,
     skillId: text(from.skillId),
     skillName: text(from.skillName) || text(from.skillId),
     notePath: textOrNull(from.notePath),

@@ -246,10 +246,41 @@ export type RunStatus =
   | 'stopped';
 
 export interface RunRequest {
+  /** Empty when Atlas itself asks, without a skill. */
   skillId: string;
   notePath: NotePath | null;
   instruction: string;
   mode: RunMode;
+  /** What to do without a skill. Atlas has instructions of its own for these. */
+  ask?: AskRequest | null;
+}
+
+/** Plan the marketing of a week or a month, fill in what is open in a note, or answer a question. */
+export type AskKind = 'week' | 'month' | 'fill' | 'question';
+
+/** What Claude gets to read: these notes, or one area, or everything when both are empty. */
+export interface AskScope {
+  area: AreaId | null;
+  notes: NotePath[];
+}
+
+export interface AskRequest {
+  kind: AskKind;
+  scope: AskScope;
+  /** Uses the large model instead of the small one. */
+  strong: boolean;
+  /** For a plan: its first day, as YYYY-MM-DD. */
+  start?: string | null;
+  /** For a plan: how many hours a week there are for it. */
+  hours?: number | null;
+  /** For a plan: take along what the last one left undone. */
+  carry?: boolean;
+}
+
+/** The same after the server has checked it. */
+export interface Ask extends Required<Omit<AskRequest, 'carry'>> {
+  /** Task lines of the last plan, as they stand in its note. They are marked as moved when the new plan is saved. */
+  carried: { path: NotePath; line: string }[];
 }
 
 export interface Draft {
@@ -270,8 +301,9 @@ export interface RunStep {
   text: string;
 }
 
-export interface Run extends RunRequest {
+export interface Run extends Omit<RunRequest, 'ask'> {
   id: string;
+  ask: Ask | null;
   skillName: string;
   status: RunStatus;
   createdAt: number;

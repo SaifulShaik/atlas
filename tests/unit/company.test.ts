@@ -22,7 +22,7 @@ const factsOf = (id: string, notes: NoteMeta[]): AreaFacts => {
 };
 
 const run = (change: Partial<Run>): Run => ({
-  id: 'r1', skillId: 'cold-email', skillName: 'cold-email', notePath: null, instruction: '', mode: 'new', status: 'waiting', createdAt: daysAgo(1), startedAt: null, finishedAt: null,
+  id: 'r1', ask: null, skillId: 'cold-email', skillName: 'cold-email', notePath: null, instruction: '', mode: 'new', status: 'waiting', createdAt: daysAgo(1), startedAt: null, finishedAt: null,
   decidedAt: null, costUsd: null, error: null, steps: [], draft: null, savedPath: null, revises: null, ...change,
 });
 
