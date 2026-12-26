@@ -1,7 +1,8 @@
 import type { Bootstrap } from '../../shared/types.ts';
 import { badRequest, type Router } from '../http.ts';
+import type { Workspaces } from '../workspaces.ts';
 
-export default (router: Router): Router =>
+export default (router: Router, desk: Workspaces): Router =>
   router
     .get('/api/vault', (_req, _res, { info, settings, notebook }): Bootstrap => ({
       vault: info,
@@ -16,10 +17,12 @@ export default (router: Router): Router =>
       events.look(looking);
     })
     .get('/api/settings', (_req, _res, { settings }) => settings.value)
-    .put('/api/settings', async (req, _res, { settings, notebook, events, info }) => {
+    .put('/api/settings', async (req, _res, ctx) => {
+      const { settings, notebook, events, info } = ctx;
       const value = await settings.update(await req.json());
       info.name = value.name;
       notebook.regroup();
       events.send({ type: 'settings', settings: value });
+      await desk.named(ctx);
       return value;
     });

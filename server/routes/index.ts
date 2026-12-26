@@ -13,7 +13,6 @@ import workspaces from './workspaces.ts';
 
 export function makeRouter(desk: Workspaces): Router {
   const router = new Router();
-  for (const add of [vault, notes, files, search, capture, setup, skills, runs, plugins]) add(router);
-  workspaces(router, desk);
+  for (const add of [vault, notes, files, search, capture, setup, skills, runs, plugins, workspaces]) add(router, desk);
   return router;
 }

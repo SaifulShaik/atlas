@@ -199,6 +199,16 @@ describe('changing the list', () => {
     expect(JSON.parse(await fs.readFile(desk.at('Business/.atlas/settings.json'), 'utf8')).name).toBe('Kitewright Labs');
   });
 
+  it('follows a name given in the settings or at the first set-up', async () => {
+    await both();
+    await desk.api('PUT', '/api/settings', { name: 'Harbor Labs' });
+    expect((await desk.list()).workspaces[0]!.name).toBe('Harbor Labs');
+    await desk.api('POST', '/api/workspaces', { name: 'Empty', kind: 'business', folder: desk.at('Empty') });
+    await desk.open('Empty');
+    expect((await desk.api('POST', '/api/setup', { name: 'Tern', starter: false, areas: [{ id: 'sales', name: 'Sales' }] })).status).toBe(200);
+    expect((await desk.list()).workspaces.map(({ name }) => name)).toEqual(['Harbor Labs', 'Private', 'Tern']);
+  });
+
   it('refuses a name or a kind that is none', async () => {
     await both();
     const id = idOf(desk.at('Private'));

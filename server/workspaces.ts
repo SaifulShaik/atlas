@@ -215,6 +215,18 @@ export class Workspaces {
     });
   }
 
+  /** The settings gave the open workspace a name, so the list says the same. */
+  named(ctx: Ctx): Promise<void> {
+    return this.#next(async () => {
+      const { workspace: id, name } = ctx.info;
+      const { list } = this.#options;
+      await list?.refresh();
+      if (!list || !list.find(id) || list.find(id)!.name === name) return;
+      await list.change(({ workspaces }) => ({ workspaces: workspaces.map((one) => (one.id === id ? { ...one, name } : one)) }));
+      await this.#tell();
+    }).catch((error: unknown) => this.#options.log(`The list of workspaces could not be saved. ${plain(error)}`));
+  }
+
   /** Takes a workspace off the list. Its folder and everything in it stays. */
   remove(id: string): Promise<void> {
     return this.#next(async () => {
