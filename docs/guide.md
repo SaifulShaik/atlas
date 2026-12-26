@@ -14,7 +14,7 @@ Everything is a plain text file in a folder on your computer. Stop using Atlas t
 
 ## The first hour
 
-A new workspace starts with about 45 notes. You do not have to read them. Open **Start here** and do the first task: empty your head for ten minutes.
+A new workspace starts with almost 50 notes. You do not have to read them. Open **Start here** and do the first task: empty your head for ten minutes.
 
 Each area has a home note with questions to answer, a list to set it up and a small weekly routine. If you do not know what to do next, open an area and take the first open task.
 
@@ -49,6 +49,46 @@ A task is a line in a note, wherever you happen to be writing:
 ```
 
 The date and the priority are optional. Leave the task where it belongs, for example in the note about the customer. Tick it in Today and it is ticked in the note.
+
+## Subscriptions
+
+**Subscriptions** (`Alt 8`) shows everything that is paid again and again: what comes next, what it all costs, and which trials end. Totals are kept apart for each currency.
+
+- **Add a subscription** fills in a form. **Paste a list** takes rows from a spreadsheet or a CSV file, and shows what it understood before anything is saved.
+- **Paid** moves the date on by one payment. A date you forgot rolls forward on the page only. Atlas does not touch the note until you say it was paid.
+- Payments turn up in **Today** a few days before. Choose how many under **Settings, Reminders**, or for one subscription in its form.
+- Atlas only keeps notes. It never pays or cancels anything, so cancel with the seller first and then choose **I cancelled it**.
+
+Never write down card numbers or passwords. The form refuses what looks like a card number.
+
+Each one is a note, by default in `Operations/Subscriptions`, or in `Money/Subscriptions` in a personal workspace. You can write them by hand:
+
+```
+---
+type: subscription
+price: 90
+currency: GBP
+every: month
+next: 2026-03-31
+status: active
+owner: Ana
+notice days: 30
+---
+```
+
+`every` is week, month, quarter or year. `status` is active, trial or cancelled, and for a trial `next` is the day it ends. Also understood: `category`, `link`, `cancel by`, `remind days`, `unused`. What Atlas cannot read it leaves as it is.
+
+## Defects
+
+**Defects** (`Alt 7`, called **Things to fix** in a personal workspace) lists what goes wrong in each area, the worst first. Write one in a single line: `Sales, Support: answers take too long !!`. One to three `!` say how bad it is.
+
+With a defect selected, press `1`, `2` or `3` for how bad it is, and `O`, `F` or `S` for open, fixing or solved.
+
+In the brain, an area turns red by how much is wrong in it, and each defect is a red diamond. The list of areas says the number as well. Subscriptions are small frames, and those that are paid soon are larger and have a core. Under **Brain options** you can switch the red off, or show only one of the two.
+
+**Atlas noticed** is a short list of what simple rules found: tasks that are late for more than two weeks, an area where nothing changed for a month, a set-up that stands still, a subscription without an owner or with a date long gone. The rules run on your computer and look only at your notes. **Keep it** makes a defect of it, **Leave it** makes it go away for good.
+
+A defect is a note in `Defects` inside its area, with `type: defect`, `severity` (1 to 3), `status` (open, fixing or solved), `component`, `found` and `next step`.
 
 ## Tidying up
 
