@@ -7,7 +7,7 @@ import { claudeStatus, findClaude, NOT_FOUND, startClaude, type ClaudeProcess } 
 import type { Core } from './context.ts';
 import { badRequest, conflict, HttpError, notFound } from './http.ts';
 import { baseOf, editDraft, isReserved, newDraft, rebase, type Base } from './runs/draft.ts';
-import { ANSWER, buildPrompt, RULES } from './runs/prompt.ts';
+import { answerFor, buildPrompt, rulesFor } from './runs/prompt.ts';
 import { RunStore } from './runs/store.ts';
 import { ClaudeStream } from './runs/stream.ts';
 import type { SkillLibrary } from './skills.ts';
@@ -297,7 +297,7 @@ export class RunQueue {
   }
 
   async #ask(run: Run): Promise<Run['draft']> {
-    const { vault, notebook, settings } = this.#core;
+    const { vault, notebook, settings, info: { kind } } = this.#core;
     const failed = (message: string): HttpError => new HttpError(502, 'failed', message);
     const [file, skill] = await Promise.all([findClaude(), this.#skills.read(run.skillId)]);
     if (!file) throw failed(NOT_FOUND);
@@ -309,6 +309,7 @@ export class RunQueue {
     }
     const chain = this.#chain(run);
     const prompt = buildPrompt({
+      kind,
       skill: { name: run.skillName, content: skill.content, folder: skill.folder, files: skill.files },
       requests: chain.map(({ instruction }) => instruction),
       mode: run.mode,
@@ -327,7 +328,7 @@ export class RunQueue {
     const stream = new ClaudeStream({ vault: vault.root, skill: skill.folder, onStep: tell });
     if (run.status !== 'running' || this.#closed) throw failed('Stopped.');
     const { model } = settings.value.skills;
-    const child = startClaude(file, { prompt, rules: RULES, answer: ANSWER, cwd: vault.root, extra: skill.folder, model, budget: this.#limits.budget }, (line) => {
+    const child = startClaude(file, { prompt, rules: rulesFor(kind), answer: answerFor(kind), cwd: vault.root, extra: skill.folder, model, budget: this.#limits.budget }, (line) => {
       if (!stream.read(line)) child.stop();
     });
     this.#processes.set(run.id, child);

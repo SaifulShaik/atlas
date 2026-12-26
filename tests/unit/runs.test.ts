@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import type { NoteMeta, Run } from '../../shared/types.ts';
 import { claudeArgs, cleanEnv } from '../../server/claude.ts';
 import { editDraft, isReserved, newDraft, rebase } from '../../server/runs/draft.ts';
-import { buildPrompt, type PromptParts } from '../../server/runs/prompt.ts';
+import { answerFor, buildPrompt, rulesFor, type PromptParts } from '../../server/runs/prompt.ts';
 import { readRun } from '../../server/runs/store.ts';
 import { ClaudeStream, describeTool } from '../../server/runs/stream.ts';
 
 const parts: PromptParts = {
+  kind: 'business',
   skill: { name: 'Price check', content: 'Compare prices.', folder: '/skills/price-check', files: [] },
   requests: ['Compare [[Pricing]]'],
   mode: 'new',
@@ -42,6 +43,20 @@ describe('the prompt', () => {
     const long = buildPrompt({ ...parts, note: { path: 'Knowledge/Book.md', content: 'x'.repeat(200_000) } });
     expect(long.length).toBeLessThan(10_000);
     expect(long).toContain('The chosen note is Knowledge/Book.md');
+  });
+});
+
+describe('a personal workspace', () => {
+  it('is not taken for a company', () => {
+    const texts = [rulesFor('personal'), buildPrompt({ ...parts, kind: 'personal', requests: ['Plan a trip', 'Shorter'] }), JSON.stringify(answerFor('personal'))];
+    for (const text of texts) expect(text).not.toMatch(/founder|customer|this company/i);
+    expect(texts[0]).toContain('not about a company');
+  });
+
+  it('keeps every rule that holds for a company', () => {
+    const after = (text: string): string => text.slice(text.indexOf('You can only read.')).replaceAll('founder', 'owner');
+    expect(after(rulesFor('personal'))).toBe(after(rulesFor('business')));
+    expect(after(rulesFor('personal'))).toContain('Your answer is a draft.');
   });
 });
 
