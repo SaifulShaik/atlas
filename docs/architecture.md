@@ -54,6 +54,26 @@ Every note has a `rev`, a hash of its content. A save sends the `rev` it started
 
 A page on any website can send requests to `localhost`, so the server treats every request with suspicion. It listens on `127.0.0.1` only, and refuses requests with a foreign `Host`, `Origin` or `Sec-Fetch-Site`. Changes also need the header `x-atlas: 1`. Paths are checked, and symbolic links that lead out of the vault are refused. The page has a strict content policy: no inline scripts, no remote scripts, and no remote images unless you allow them. Markdown is sanitised before it is shown. See `server/guard.ts` and `tests/server/guard.test.ts`.
 
+## At rest
+
+Atlas is open all day, so it must cost nothing while nobody uses it.
+
+- The brain draws only when something changes. After a touch it turns by itself for 20 seconds, at most 30 pictures a second, and then stops: no frames and no timers. It also stops while another window is in front, and at once when the page is hidden.
+- Leaving a view with a brain gives its WebGL context and buffers back. The points of the brain (0.6 MB) stay, because making them again costs more. The code of three.js stays in memory until the page loads again.
+- Views without a brain load neither three.js nor the skills. The small brain in the side panel is one still 2D picture, made when the panel is in sight.
+- A page tells the server when it is hidden (`PUT /api/looking`). The server follows the notes folder through the system. In case the system drops a change it also looks itself: every 30 seconds while someone watches, every 5 minutes otherwise, and right when someone comes back.
+- The Mac app drops a page that nobody saw for ten minutes and loads it again on return. The page can refuse with the event `atlas:let-go`, see `client/lib/letGo.ts`: it does while something is not saved, a dialog is open, a field holds words or a plugin runs.
+
+Measured in December 2026 with `node scripts/measure.ts` on an M2, in Chrome without a window, 1280 by 800 at double resolution, with the sample company. Percent of one processor core, over 20 seconds:
+
+| | Before: page + graphics | After: page + graphics | Frames a second |
+| --- | --- | --- | --- |
+| Brain, just opened | 12.9 + 12.9 | 8.4 + 7.0 | 60, now 30 |
+| Brain, left alone | 13.1 + 13.1 | 0 + 0 | 60, now 0 |
+| Today, a note, the company | about 0 | about 0 | 0 |
+
+The first load of Today went from 866 to 707 KB. The memory of the browser hardly changed: about 100 MB for graphics and 7 MB of JavaScript after a visit to the brain, before and after. Dropping the page is what frees memory. `tests/e2e/rest.spec.ts` keeps all this true.
+
 ## Adding to the API
 
 Add a route in `server/routes/`, throw `badRequest()`, `notFound()` or `conflict()` with a message people can read, and add a call to `client/lib/api.ts`. Shared shapes go in `shared/types.ts`.
@@ -67,6 +87,7 @@ npm test                         Unit and server tests
 npm run build && npm run test:e2e   Browser tests, in your installed Chrome
 node scripts/look.ts /today      A picture of one view, in shots/
 node scripts/look.ts /company --theme light --size 1100x800 --vault demo
+npm run build && node scripts/measure.ts   What Atlas costs while idle, in about four minutes
 ```
 
 `tests/helpers/server.ts` starts a real server with a temporary vault. `tests/helpers/browser.ts` has `withApp()` for longer checks in a real browser: it opens a throwaway vault, collects console errors and cleans up.
