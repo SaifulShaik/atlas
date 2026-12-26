@@ -1,4 +1,5 @@
 import type { BrainDots } from './dots.ts';
+import { findSpots } from './place.ts';
 
 export interface Brain {
   dots: BrainDots;
@@ -9,7 +10,7 @@ export interface Brain {
 let brain: Promise<Brain> | null = null;
 
 async function build(): Promise<Brain> {
-  const [{ weaveDots }, { findSpots }] = await Promise.all([import('./dots.ts'), import('./place.ts')]);
+  const { weaveDots } = await import('./dots.ts');
   const dots = weaveDots();
   return { dots, spots: findSpots(dots) };
 }
