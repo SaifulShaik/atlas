@@ -11,9 +11,10 @@ export const useWorkspaces = create<{ list: WorkspaceInfo[]; adding: boolean }>(
 
 export const KIND: Record<WorkspaceKind, string> = { business: 'Business', personal: 'Personal' };
 
-/** The view with all areas around the brain. Nobody calls a private life a company. */
 /** What the view of defects is called. At home nothing is a defect. */
 export const DEFECTS_VIEW: Record<WorkspaceKind, string> = { business: 'Defects', personal: 'Things to fix' };
+
+/** The view with all areas around the brain. Nobody calls a private life a company. */
 export const AREAS_VIEW: Record<WorkspaceKind, string> = { business: 'Company', personal: 'Areas' };
 
 export const useKind = (): WorkspaceKind => useVault((state) => state.info.kind);
