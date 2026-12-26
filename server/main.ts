@@ -4,10 +4,10 @@ import http from 'node:http';
 import nodePath from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { answerFor, type Way } from './answer.ts';
 import type { Ctx } from './context.ts';
 import { makeDemoVault } from './demo.ts';
-import { checkRequest, checkWorkspace, securityHeaders } from './guard.ts';
-import { HttpError, notFound, readBody, readJson, sendJson, type Req } from './http.ts';
+import { checkRequest } from './guard.ts';
 import { Phone, type PhoneOptions } from './phone/index.ts';
 import { openLink } from './phone/link.ts';
 import { PROJECT } from './project.ts';
@@ -54,56 +54,21 @@ export async function start(options: StartOptions): Promise<Running> {
   const router = makeRouter(desk, phone);
 
   let port = options.port ?? 0;
-  let page: (req: http.IncomingMessage, res: http.ServerResponse) => unknown = (req, res) =>
-    sendStatic(nodePath.join(PROJECT, 'dist/client'), desk.ctx.info.workspace, req, res);
-
-  const server = http.createServer(async (req, res) => {
-    const { ctx, leave } = desk.enter();
-    try {
-      securityHeaders(res, { dev, remoteImages: ctx.settings.value.remoteImages });
-      checkRequest(req, port);
-      const url = new URL(req.url ?? '/', `http://127.0.0.1:${port}`);
-      if (!url.pathname.startsWith('/api/')) {
-        if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'wrong_method', 'Only GET works here.');
-        await page(req, res);
-        return;
-      }
-      checkWorkspace(req, url, ctx.info.workspace);
-      const match = router.match(req.method ?? 'GET', url.pathname);
-      if (match === 'wrong-method') throw new HttpError(405, 'wrong_method', `${req.method} does not work for ${url.pathname}.`);
-      if (!match) throw notFound(`Nothing at ${url.pathname}.`);
-      const request: Req = {
-        raw: req,
-        method: req.method ?? 'GET',
-        url,
-        params: match.params,
-        json: () => readJson(req),
-        bytes: (limit) => readBody(req, limit),
-      };
-      const value = await match.handler(request, res, ctx);
-      if (!res.headersSent && !res.writableEnded) sendJson(res, 200, value);
-    } catch (error) {
-      if (res.headersSent) {
-        res.destroy();
-        return;
-      }
-      if (error instanceof HttpError) {
-        sendJson(res, error.status, { error: { code: error.code, message: error.message, details: error.details } });
-        return;
-      }
-      log(error instanceof Error ? (error.stack ?? error.message) : String(error));
-      const code = (error as NodeJS.ErrnoException | null)?.code;
-      const message =
-        code === 'EACCES' || code === 'EPERM'
-          ? 'Atlas is not allowed to change that file. Check its permissions.'
-          : code === 'ENOSPC'
-            ? 'The disk is full, so nothing was saved.'
-            : 'Something went wrong on the Atlas side. The details are in the terminal.';
-      sendJson(res, 500, { error: { code: 'internal', message } });
-    } finally {
-      leave();
-    }
-  });
+  let page: Way['page'] = (req, res, { info }) => sendStatic(nodePath.join(PROJECT, 'dist/client'), info.workspace, req, res);
+  const server = http.createServer(
+    answerFor({
+      desk,
+      router,
+      dev,
+      log,
+      home: () => `http://127.0.0.1:${port}`,
+      check: (req) => {
+        checkRequest(req, port);
+        return false;
+      },
+      page: (req, res, ctx) => page(req, res, ctx),
+    }),
+  );
 
   let closeDev: (() => Promise<void>) | undefined;
   if (dev) {
@@ -117,12 +82,12 @@ export async function start(options: StartOptions): Promise<Running> {
       appType: 'custom',
     });
     closeDev = () => vite.close();
-    page = (req, res) => {
+    page = (req, res, { info }) => {
       vite.middlewares(req, res, async () => {
         const html = await fs.readFile(nodePath.join(PROJECT, 'index.html'), 'utf8');
         res.setHeader('content-type', 'text/html; charset=utf-8');
         res.setHeader('cache-control', 'no-store');
-        res.end(await vite.transformIndexHtml(req.url ?? '/', forWorkspace(html, desk.ctx.info.workspace)));
+        res.end(await vite.transformIndexHtml(req.url ?? '/', forWorkspace(html, info.workspace)));
       });
     };
   }
