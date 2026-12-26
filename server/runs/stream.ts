@@ -36,11 +36,11 @@ function plainPattern(pattern: string): string {
 }
 
 /** One use of a tool as a short sentence, or null when there is nothing to tell. */
-export function describeTool(name: string, input: Loose, vault: string, skill: string): string | null {
-  const home = nodePath.resolve(skill);
+export function describeTool(name: string, input: Loose, vault: string, skill: string | null): string | null {
+  const home = skill === null ? null : nodePath.resolve(skill);
   const place = (path: string): { path: string; own: boolean } => {
     const full = nodePath.resolve(vault, path);
-    return full.startsWith(home + nodePath.sep) ? { path: nodePath.relative(home, full), own: false } : { path: nodePath.relative(vault, full), own: true };
+    return home !== null && full.startsWith(home + nodePath.sep) ? { path: nodePath.relative(home, full), own: false } : { path: nodePath.relative(vault, full), own: true };
   };
   if (name === 'Read') {
     const { path, own } = place(text(input.file_path));
@@ -61,20 +61,29 @@ export function describeTool(name: string, input: Loose, vault: string, skill: s
 
 /** Reads what Claude Code prints, line by line, and keeps what Atlas needs to know. */
 export class ClaudeStream {
-  answer: Answer | null = null;
+  /** The answer in the shape that was asked for. Nobody has checked its values yet. */
+  output: Loose | null = null;
   costUsd: number | null = null;
   /** Reason why there will be no draft, in plain words. */
   problem: string | null = null;
   readonly #tell: (step: string) => void;
   readonly #vault: string;
-  readonly #skill: string;
+  readonly #skill: string | null;
+  readonly #tools: readonly string[];
   #finished = false;
   #refused = 0;
 
-  constructor({ vault, skill, onStep }: { vault: string; skill: string; onStep: (step: string) => void }) {
+  constructor({ vault, skill, tools = TOOLS, onStep }: { vault: string; skill: string | null; tools?: readonly string[]; onStep: (step: string) => void }) {
     this.#vault = vault;
     this.#skill = skill;
+    this.#tools = tools;
     this.#tell = onStep;
+  }
+
+  /** The draft of a skill, or null when there is none. */
+  get answer(): Answer | null {
+    const { title, summary, content } = this.output ?? {};
+    return typeof content === 'string' && content.trim() ? { title: text(title), summary: text(summary), content } : null;
   }
 
   /** Returns false when waiting any longer is pointless. */
@@ -103,7 +112,7 @@ export class ClaudeStream {
 
   #system(event: Loose): boolean {
     if (event.subtype === 'init') {
-      const extra = list(event.tools).filter((tool) => !TOOLS.includes(text(tool)) && tool !== 'StructuredOutput');
+      const extra = list(event.tools).filter((tool) => !this.#tools.includes(text(tool)) && tool !== 'StructuredOutput');
       if (!extra.length) return true;
       this.problem = 'Claude Code offered more tools than Atlas allows, so Atlas stopped it before it began.';
       return false;
@@ -135,8 +144,8 @@ export class ClaudeStream {
   #result(event: Loose): void {
     this.#finished = true;
     if (typeof event.total_cost_usd === 'number') this.costUsd = event.total_cost_usd;
-    const { title, summary, content } = object(event.structured_output);
-    if (typeof content === 'string' && content.trim()) this.answer = { title: text(title), summary: text(summary), content };
+    const output = object(event.structured_output);
+    if (Object.keys(output).length) this.output = output;
     else if (event.is_error === true || event.subtype !== 'success') this.problem = resultProblem(event);
   }
 }
