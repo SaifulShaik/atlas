@@ -2,6 +2,7 @@ import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import nodePath from 'node:path';
 import { test as base, expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { start, type Running } from '../../server/main.ts';
 import { makeVault, type VaultKind } from '../helpers/browser.ts';
 
@@ -37,3 +38,22 @@ export const test = base.extend<{ vault: VaultKind; app: Running & { dir: string
 });
 
 export { expect };
+
+/** Holds back the answer to one request, after the server has written it. */
+export async function hold(page: Page, url: string): Promise<{ written: Promise<void>; release: () => void }> {
+  let release = (): void => {};
+  let ready = (): void => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  const written = new Promise<void>((resolve) => (ready = resolve));
+  await page.route(
+    url,
+    async (route) => {
+      const response = await route.fetch();
+      ready();
+      await released;
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
+  return { written, release };
+}

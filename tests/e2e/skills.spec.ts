@@ -1,7 +1,7 @@
 import * as fs from 'node:fs/promises';
 import type { Run } from '../../shared/types.ts';
 import { DRAFT, fakeClaude, type FakeClaude } from '../helpers/skills.ts';
-import { expect, test as base } from './fixtures.ts';
+import { expect, test as base, hold } from './fixtures.ts';
 
 const NOTE = 'The price is 20 a month.\n\nIt was 15 last year.\n\nWe look at it again in spring.\n';
 
@@ -203,4 +203,16 @@ test('without Claude Code the rest works, and the view says what to do', async (
   await expect(page.getByRole('alert')).toContainText('was not found on this computer');
   await expect(page.getByRole('link', { name: 'How to get it' })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Skills', exact: true }).getByRole('link')).not.toHaveCount(0);
+});
+
+test('a draft that is done while the list is on its way is not lost', async ({ page, app, claude }) => {
+  await claude.play({ kind: 'draft', pace: 400 });
+  const { id } = await app.ctx.runs.start({ skillId: 'price-check', notePath: null, instruction: 'Go', mode: 'new' });
+  const list = await hold(page, '**/api/runs');
+  await page.goto(`/review/${id}`);
+  await list.written;
+  await expect.poll(() => app.ctx.runs.list().find((run) => run.id === id)?.status).toBe('waiting');
+  await page.waitForTimeout(300);
+  list.release();
+  await expect(page.getByRole('button', { name: /^Save/ }).first()).toBeVisible();
 });

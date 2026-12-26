@@ -12,7 +12,23 @@ export function onServerEvent(listener: (event: ServerEvent) => void): () => voi
   return () => listeners.delete(listener);
 }
 
-export async function loadVault(): Promise<void> {
+/** What arrives while a list is on its way. The list can be older than this news, so the news counts again after it. */
+const missed = new Set<ServerEvent[]>();
+
+async function thenCatchUp(load: () => Promise<void>): Promise<void> {
+  const news: ServerEvent[] = [];
+  missed.add(news);
+  try {
+    await load();
+  } finally {
+    missed.delete(news);
+  }
+  news.forEach(apply);
+}
+
+export const loadVault = (): Promise<void> => thenCatchUp(readVault);
+
+async function readVault(): Promise<void> {
   try {
     const { vault, settings, notes, folders } = await api.vault();
     useVault.setState({ status: 'ready', error: null, info: vault, settings, notes: new Map(notes.map((note) => [note.path, note])), folders });
@@ -25,10 +41,15 @@ export async function loadVault(): Promise<void> {
   }
 }
 
-function handle(event: ServerEvent): void {
+function apply(event: ServerEvent): void {
   if (event.type === 'notes') applyNotes(event.changed, event.removed, event.folders);
   if (event.type === 'settings') useVault.setState(({ info }) => ({ settings: event.settings, info: { ...info, name: event.settings.name } }));
   if (event.type === 'run') putRun(event.run);
+}
+
+function handle(event: ServerEvent): void {
+  apply(event);
+  for (const news of missed) news.push(event);
   for (const listener of listeners) listener(event);
 }
 
@@ -42,7 +63,7 @@ export function connect(): () => void {
       useVault.setState({ online: true });
       // After a break we may have missed something, so load everything again.
       if (!first) void loadVault();
-      void loadRuns();
+      void thenCatchUp(loadRuns);
       first = false;
     }
     handle(event);

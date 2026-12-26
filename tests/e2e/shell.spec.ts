@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.ts';
+import { expect, hold, test } from './fixtures.ts';
 
 test('moves between views with the sidebar, the address and the back button', async ({ page }) => {
   await page.goto('/');
@@ -52,4 +52,14 @@ test('remembers a shortcut pressed while the notes still load', async ({ page })
   await expect(page).toHaveURL(/\/today$/);
   answer();
   await expect(page.getByRole('textbox', { name: 'Search all notes' })).toBeFocused();
+});
+
+test('a note that arrives while the list is on its way is not lost', async ({ page, app }) => {
+  const list = await hold(page, '**/api/vault');
+  await page.goto('/');
+  await list.written;
+  await app.ctx.notebook.create('Birch.md', 'New.\n');
+  await page.waitForTimeout(300);
+  list.release();
+  await expect(page.getByRole('treeitem', { name: /Birch/ })).toBeVisible();
 });
