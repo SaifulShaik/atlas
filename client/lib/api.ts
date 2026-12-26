@@ -16,6 +16,7 @@ import type {
   SkillMeta,
   StarterNote,
 } from '../../shared/types.ts';
+import { ofWorkspace, WORKSPACE } from './workspace.ts';
 
 /** A failed request. `message` can be shown to people as it is. */
 export class ApiFailure extends Error {
@@ -43,7 +44,7 @@ export interface RequestOptions {
 }
 
 export async function request<T>(method: string, path: string, { body, signal, keepalive }: RequestOptions = {}): Promise<T> {
-  const headers: Record<string, string> = { 'x-atlas': '1' };
+  const headers: Record<string, string> = { 'x-atlas': '1', 'x-atlas-workspace': WORKSPACE };
   const isBlob = body instanceof Blob;
   if (body !== undefined && !isBlob) headers['content-type'] = 'application/json';
   let response: Response;
@@ -70,8 +71,8 @@ export async function request<T>(method: string, path: string, { body, signal, k
 /** Makes a vault path safe to use inside an address. */
 export const encodePath = (path: string): string => path.split('/').map(encodeURIComponent).join('/');
 
-/** Address of a picture or other file in the vault. */
-export const fileUrl = (path: string): string => `/api/files/${encodePath(path)}`;
+/** Address of a picture or other file in the vault. `from` is the note that names it. */
+export const fileUrl = (path: string, from?: NotePath): string => ofWorkspace(`/api/files/${encodePath(path)}${from ? `?from=${encodeURIComponent(from)}` : ''}`);
 
 export type SettingsPatch = { [K in keyof Settings]?: Settings[K] extends unknown[] ? Settings[K] : Settings[K] extends object ? Partial<Settings[K]> : Settings[K] };
 

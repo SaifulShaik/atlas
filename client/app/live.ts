@@ -1,5 +1,6 @@
 import type { ServerEvent } from '../../shared/types.ts';
 import { api, messageOf } from '../lib/api.ts';
+import { ofWorkspace } from '../lib/workspace.ts';
 import { loadRuns, putRun } from '../store/runs.ts';
 import { applyNotes, useVault } from '../store/vault.ts';
 import { followTabs, useTabs } from '../store/tabs.ts';
@@ -58,7 +59,7 @@ export function connect(): () => void {
   let first = true;
   const tellLooking = (): void => void api.looking(!document.hidden).catch(() => {});
   document.addEventListener('visibilitychange', tellLooking);
-  const source = new EventSource('/api/events');
+  const source = new EventSource(ofWorkspace('/api/events'));
   source.onmessage = (message: MessageEvent<string>) => {
     const event = JSON.parse(message.data) as ServerEvent;
     if (event.type === 'hello') {

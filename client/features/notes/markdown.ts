@@ -117,7 +117,7 @@ export function vaultFile(target: string, from: NotePath | undefined): string {
     if (part === '..') parts.pop();
     else if (part && part !== '.') parts.push(part);
   }
-  return `${fileUrl(parts.join('/'))}${from ? `?from=${encodeURIComponent(from)}` : ''}`;
+  return fileUrl(parts.join('/'), from);
 }
 
 const isWeb = (address: string): boolean => /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(address);

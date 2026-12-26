@@ -1,3 +1,4 @@
+import { ofWorkspace } from '../../lib/workspace.ts';
 import runtime from './runtime.js?raw';
 
 /** How often Atlas knocks, and how many knocks may go without an answer. */
@@ -86,7 +87,7 @@ export function openRoom(code: string, { onCall, onTrouble, onEnd }: Wanted): Ro
   frame.sandbox.add('allow-scripts');
   frame.hidden = true;
   frame.title = 'Plugin';
-  frame.src = '/api/plugins/frame';
+  frame.src = ofWorkspace('/api/plugins/frame');
   // The frame has no address to name here. Only its own small script can listen, and it is the same for every plugin.
   frame.addEventListener('load', () => frame.contentWindow!.postMessage({ runtime, code }, '*', [port2]), { once: true });
   document.body.append(frame);
