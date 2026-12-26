@@ -1,4 +1,4 @@
-import { addDays, fromDay, toDay } from './dates.ts';
+import { addDays, daysBetween, fromDay, isDay, toDay } from './dates.ts';
 
 /** How often something is paid. */
 export type Every = 'week' | 'month' | 'quarter' | 'year';
@@ -39,3 +39,16 @@ export function wishFor(day: string, wish: number | null): number {
   const isLast = fromDay(addDays(day, 1)).getDate() === 1;
   return wish !== null && isLast && wish > own && wish <= 31 ? wish : own;
 }
+
+/** How many steps it takes until the day is not before `today`. */
+export function cyclesUntil(day: string, every: Every, today: string, wish: number | null = null): number {
+  if (!isDay(day) || day >= today) return 0;
+  let count = every === 'week' ? Math.floor(daysBetween(day, today) / 7) : Math.max(0, Math.floor(monthsBetween(day, today) / MONTHS[every]) - 1);
+  while (afterCycles(day, every, count, wish) < today) count++;
+  return count;
+}
+
+const monthsBetween = (from: string, to: string): number => {
+  const [a, b] = [fromDay(from), fromDay(to)];
+  return (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth();
+};
