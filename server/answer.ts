@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Ctx } from './context.ts';
 import { checkWorkspace, securityHeaders } from './guard.ts';
-import { HttpError, notFound, readBody, readJson, sendJson, type Req, type Router } from './http.ts';
+import { badRequest, HttpError, notFound, readBody, readJson, sendJson, type Req, type Router } from './http.ts';
 import type { Workspaces } from './workspaces.ts';
 
 /** One way into Atlas: the page on this computer, or a phone. */
@@ -26,6 +26,7 @@ export const answerFor =
     const { ctx, leave } = desk.enter();
     try {
       securityHeaders(res, { dev, remoteImages: ctx.settings.value.remoteImages });
+      if (!URL.canParse(req.url ?? '/', home())) throw badRequest('That address cannot be read.');
       const url = new URL(req.url ?? '/', home());
       if (await check(req, res, url, ctx)) return;
       if (!url.pathname.startsWith('/api/')) {

@@ -9,16 +9,15 @@ import { conflict, HttpError } from './http.ts';
  *  - Origin and Sec-Fetch-Site must say the request came from this page.
  *  - Changes also need a custom header, which other sites cannot send without permission.
  */
-export const checkRequest = (req: IncomingMessage, port: number): void => checkOrigin(req, ['127.0.0.1', 'localhost'].map((name) => `http://${name}:${port}`), 'Atlas only answers its own page on this computer.');
+export const checkRequest = (req: IncomingMessage, { pathname }: URL, port: number): void => checkOrigin(req, pathname, ['127.0.0.1', 'localhost'].map((name) => `http://${name}:${port}`), 'Atlas only answers its own page on this computer.');
 
-/** `homes` are the addresses this server has, such as "http://localhost:4317". */
-export function checkOrigin(req: IncomingMessage, homes: string[], words: string): void {
+/** `pathname` is the one that also finds the route. `homes` are the addresses this server has, such as "http://localhost:4317". */
+export function checkOrigin(req: IncomingMessage, pathname: string, homes: string[], words: string): void {
   const refuse = (): HttpError => new HttpError(403, 'forbidden', words);
 
   if (!homes.some((home) => home.endsWith(`//${(req.headers.host ?? '').toLowerCase()}`))) throw refuse();
 
-  const isApi = (req.url ?? '').startsWith('/api/');
-  if (!isApi) return;
+  if (!pathname.startsWith('/api/')) return;
 
   const { origin } = req.headers;
   if (origin !== undefined && !homes.includes(origin)) throw refuse();

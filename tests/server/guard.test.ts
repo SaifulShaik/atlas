@@ -46,6 +46,19 @@ describe('only the app itself may ask', () => {
   });
 });
 
+describe('addresses written in another way', () => {
+  // The route is found by the path alone, so the checks have to look at the same path.
+  it.each(['//x/api/vault', '/./api/vault', '/x/../api/vault', 'http://x/api/vault'])('does not let %s past the checks', async (path) => {
+    const host = `127.0.0.1:${app.port}`;
+    expect(await raw('GET', path, { host, origin: 'https://evil.example' })).toBe(403);
+    expect(await raw('POST', path.replace('vault', 'notes'), { host, 'content-type': 'application/json' }, '{"path":"B.md"}')).toBe(403);
+  });
+
+  it('answers an address that is none', async () => {
+    expect(await raw('GET', '//[', { host: `127.0.0.1:${app.port}` })).toBe(400);
+  });
+});
+
 describe('a page of another workspace', () => {
   const code = async (method: string, path: string, headers: Record<string, string>, body?: unknown): Promise<unknown> => {
     const { status, body: answer } = await app.api(method, path, body, headers);

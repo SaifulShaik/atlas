@@ -62,8 +62,8 @@ export async function start(options: StartOptions): Promise<Running> {
       dev,
       log,
       home: () => `http://127.0.0.1:${port}`,
-      check: (req) => {
-        checkRequest(req, port);
+      check: (req, _res, url) => {
+        checkRequest(req, url, port);
         return false;
       },
       page: (req, res, ctx) => page(req, res, ctx),
