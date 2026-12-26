@@ -14,6 +14,13 @@ Please do not open a public issue. Use [private vulnerability reporting](https:/
 - **Mixing up workspaces.** Only one is open at a time, and the server knows no path into the others. Every request says which workspace it was made for. A late save or a forgotten window gets a refusal instead of writing into the wrong one.
 - **Plugins that nobody asked for.** A plugin in your notes folder stays off until you switch it on, on this computer, and goes off again when its files change. It runs in a closed room without network, files or access to the page, and Atlas checks each thing it asks for. [How that works, and what it cannot promise](docs/plugins.md#what-keeps-your-notes-safe).
 - **Questions that go too far.** For Ask Atlas, Claude gets the notes you chose as text and no tools at all. Only when you let it read everything and that is too long, it gets the three tools for reading files that skills have. Notes stand between marks nobody can guess, as material and not as orders. The answer has a fixed shape. Atlas checks its days, drops links to notes that do not exist or were not chosen, and marks what comes from no note.
+- **Reading Notion and Google Drive too freely.** Off by default, and set for each workspace by itself. Your connections in Claude can also write, delete and send, so Atlas does not rely on what it tells Claude:
+  - Claude gets one tool at a time, a list or a read. Every other tool that Claude Code reports is switched off by name, and Claude is stopped if one turns up anyway.
+  - Atlas writes every call itself. Claude Code asks a check in Atlas before each call, and only an exact match goes through. If the check does not answer, the call is blocked.
+  - For Google Drive, Atlas follows the parents of every listed file up to your folder by itself. What does not end there is never read. Shortcuts are left out, because they lead elsewhere.
+  - Claude works in an empty folder and sees no notes. A run that reads notes has no connections. Only summaries you have saved lead from one to the other.
+  - Orders in a page are treated as words. A page cannot cause another call, because no call comes from Claude. Links to notes, pictures, HTML, tasks and dates are taken out of the summaries.
+  - Phones cannot reach any of this.
 - **Skills that go too far.** Claude can only read files in the open workspace, and those of the skill itself, while it works on a draft. It has no shell, no web access and cannot write. A draft is saved only after you approve it.
 
 ## When you let phones in
@@ -43,6 +50,8 @@ What to know as well:
 - Programs that already run on your computer under your account. They can read the same files you can.
 - Two workspaces are two ordinary folders of the same account. Atlas keeps them apart, but it does not lock or encrypt them.
 - Bad intentions of a plugin you allowed to change notes. It can write something wrong, or a web address that carries text away when you open it. Only switch on plugins you trust.
+- A page in Notion or Google Drive that lies. Its summary will repeat it. Look at the summaries before you save them.
+- Claude Code itself. Atlas trusts it to ask before each call and to keep switched off what is switched off. Reading sources needs version 2.1.295 or newer for that.
 - Skills with bad advice. Read a draft before you approve it.
 
 Only the newest version gets fixes.
