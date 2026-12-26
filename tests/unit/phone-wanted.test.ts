@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MOST, wantedReminders } from '../../server/phone/wanted.ts';
+import { MOST, ringAt, wantedReminders } from '../../server/phone/wanted.ts';
 import { DEFAULT_SETTINGS } from '../../server/settings.ts';
 import { DEFAULT_AREAS } from '../../shared/areas.ts';
 import { parseNote } from '../../shared/parse.ts';
@@ -43,4 +43,14 @@ describe('what the phone is told', () => {
     const many = Array.from({ length: MOST + 20 }, (_, i) => `- [ ] Task ${i} due:2026-03-09`).join('\n');
     expect(want({ 'A.md': many })).toHaveLength(MOST);
   });
+});
+
+describe('when it rings', () => {
+  const at = (time: string): Date => new Date(`2026-03-04T${time}:00`);
+  it('rings on the first day of warning', () => expect(ringAt({ from: '2026-03-17', date: '2026-03-20' }, '09:00', at('12:00'))).toBe('2026-03-17T09:00'));
+  it('rings at the next chance when that day has passed', () => {
+    expect(ringAt({ from: '2026-03-01', date: '2026-03-20' }, '09:00', at('08:59'))).toBe('2026-03-04T09:00');
+    expect(ringAt({ from: '2026-03-01', date: '2026-03-20' }, '09:00', at('09:00'))).toBe('2026-03-05T09:00');
+  });
+  it('never rings after the day itself', () => expect(ringAt({ from: '2026-03-01', date: '2026-03-04' }, '09:00', at('12:00'))).toBe('2026-03-04T09:00'));
 });

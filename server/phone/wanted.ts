@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { addDays, fromDay } from '../../shared/dates.ts';
+import { addDays, fromDay, toDay } from '../../shared/dates.ts';
 import { plainText } from '../../shared/parse.ts';
 import { inFolder } from '../../shared/paths.ts';
 import { readSubscriptions, upcomingReminders } from '../../shared/subscriptions.ts';
@@ -59,4 +59,12 @@ export function wantedReminders(notes: Iterable<NoteMeta>, { settings, workspace
     }
   }
   return list.sort((a, b) => a.from.localeCompare(b.from) || a.date.localeCompare(b.date) || a.title.localeCompare(b.title)).slice(0, MOST);
+}
+
+/** Local day and time to ring, such as "2026-03-04T09:00": the first chance from now on, and never after the day it is about. */
+export function ringAt({ from, date }: Pick<Wanted, 'from' | 'date'>, time: string, now: Date): string {
+  const today = toDay(now);
+  const passed = time <= now.toTimeString().slice(0, 5);
+  const next = from > today ? from : passed ? addDays(today, 1) : today;
+  return `${next < date ? next : date}T${time}`;
 }
