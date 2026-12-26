@@ -2,7 +2,7 @@
 
 A workspace for people who are building a company and have their head full. Your notes are plain Markdown files on your own computer. Atlas shows them as a brain, collects the tasks in them, helps you tidy up, and lets your Claude skills write drafts that wait for your yes.
 
-![The brain view: a dotted brain, with every note as a coloured point in the area it belongs to](docs/images/brain.png)
+![The brain view: a dotted brain, with every note as a coloured point in the area it belongs to, and red where something is wrong](docs/images/brain.png)
 
 ## Try it
 
