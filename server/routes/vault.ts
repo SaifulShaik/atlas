@@ -1,8 +1,9 @@
 import type { Bootstrap } from '../../shared/types.ts';
 import { badRequest, type Router } from '../http.ts';
+import type { Phone } from '../phone/index.ts';
 import type { Workspaces } from '../workspaces.ts';
 
-export default (router: Router, desk: Workspaces): Router =>
+export default (router: Router, desk: Workspaces, phone: Phone): Router =>
   router
     .get('/api/vault', (_req, _res, { info, settings, notebook }): Bootstrap => ({
       vault: info,
@@ -23,6 +24,8 @@ export default (router: Router, desk: Workspaces): Router =>
       info.name = value.name;
       notebook.regroup();
       events.send({ type: 'settings', settings: value });
+      // The days of warning may have changed.
+      phone.reminders.later();
       await desk.named(ctx);
       return value;
     });
