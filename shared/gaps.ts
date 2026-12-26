@@ -20,11 +20,13 @@ export interface Gap {
 }
 
 /** A question comes first and has at most a short hint after it: "Who is it for? One sentence." */
-const QUESTION = /^[^.!]*\?["'’”)\]]*(?:\s+[^?]{1,60})?$/;
+const QUESTION = /^[^.!]*\?["'’”)\]]*(?:\s+[^?]{1,40})?$/;
 
 /** Whether a line waits for words: a question, or "We stop if:". */
 export function waits(text: string): boolean {
   const plain = plainText(text).trim();
+  // "Who decides what? [[Who decides what]]" has its answer.
+  if (/\?[^?]*\[\[/.test(text)) return false;
   if (plain.length > 240 || !/\p{L}/u.test(plain)) return false;
   return QUESTION.test(plain) || /\p{L}["'’”)\]]*:$/u.test(plain);
 }
