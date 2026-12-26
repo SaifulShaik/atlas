@@ -11,6 +11,10 @@ export interface TestServer extends Running {
   write: (path: string, content: string) => Promise<void>;
 }
 
+/** Tests never look at the skills of the computer they run on. `fakeClaude()` puts invented ones in place. */
+process.env.ATLAS_CLAUDE_DIR ??= nodePath.join(os.tmpdir(), 'atlas-no-skills');
+process.env.ATLAS_CLAUDE ??= nodePath.join(os.tmpdir(), 'atlas-no-claude');
+
 /** Starts a real server on a free port with its own temporary vault. */
 export async function testServer(files: Record<string, string> = {}): Promise<TestServer> {
   const dir = await fs.mkdtemp(nodePath.join(os.tmpdir(), 'atlas-test-'));
