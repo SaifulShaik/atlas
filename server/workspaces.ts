@@ -20,6 +20,9 @@ export interface DeskOptions {
   log: (message: string) => void;
 }
 
+/** What others may want to know: another workspace is open, the open one has a new name or kind, or one is off the list. */
+export type DeskNews = { type: 'opened' } | { type: 'edited' } | { type: 'removed'; id: string };
+
 /** The folders of all workspaces but one, as the list knows them at that moment. */
 const allBut = (list: WorkspaceList, folder: string) => (): string[] => list.all.map((one) => one.folder).filter((other) => other !== folder);
 
@@ -60,6 +63,7 @@ export class Workspaces {
   /** Done when nothing is left of the vault that was open before. */
   #cleared: Promise<void> = Promise.resolve();
   #turn: Promise<unknown> = Promise.resolve();
+  readonly #listeners = new Set<(news: DeskNews) => void>();
 
   private constructor(options: DeskOptions, open: OpenVault) {
     this.#options = options;
@@ -109,6 +113,14 @@ export class Workspaces {
 
   get ctx(): Ctx {
     return this.#open.ctx;
+  }
+
+  onNews(listener: (news: DeskNews) => void): void {
+    this.#listeners.add(listener);
+  }
+
+  #say(news: DeskNews): void {
+    for (const listener of this.#listeners) listener(news);
   }
 
   /** Gives a request the open vault. It keeps that one to the end, also when another one opens meanwhile. */
@@ -165,6 +177,7 @@ export class Workspaces {
       }
       const before = this.#open;
       this.#open = next;
+      this.#say({ type: 'opened' });
       before.ctx.events.leave();
       this.#cleared = this.#clear(before);
       await list.change(() => ({ last: id })).catch((error: unknown) => this.#options.log(`The list of workspaces could not be saved. ${plain(error)}`));
@@ -214,6 +227,7 @@ export class Workspaces {
         info.name = name;
         info.kind = kind;
         if (settings.value.name !== name) events.send({ type: 'settings', settings: await settings.update({ name }) });
+        this.#say({ type: 'edited' });
       }
       await this.#tell();
     });
@@ -238,6 +252,7 @@ export class Workspaces {
       if (id === this.ctx.info.workspace) throw conflict('open', 'This workspace is open. Open another one first.');
       if (!list.find(id)) return;
       await list.change(({ workspaces }) => ({ workspaces: workspaces.filter((one) => one.id !== id) }));
+      this.#say({ type: 'removed', id });
       await this.#tell();
     });
   }
