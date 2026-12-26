@@ -2,6 +2,7 @@ import { useState, type ChangeEvent } from 'react';
 import { EVERY } from '../../../shared/cycles.ts';
 import type { Subscription } from '../../../shared/subscriptions.ts';
 import { messageOf } from '../../lib/api.ts';
+import { ON_PHONE } from '../../lib/phone.ts';
 import { addSubscription, editSubscription } from '../../store/subscriptions.ts';
 import { tell } from '../../store/tidy.ts';
 import { useKind } from '../../store/workspaces.ts';
@@ -58,7 +59,8 @@ export function SubscriptionForm({ sub, currency, onClose }: { sub?: Subscriptio
         }}
       >
         <h2>{title}</h2>
-        <TextField label="Name" autoFocus autoComplete="off" {...field('name')} />
+        {/* A new name moves the file. */}
+        <TextField label="Name" autoFocus={!(sub && ON_PHONE)} readOnly={!!sub && ON_PHONE} hint={sub && ON_PHONE ? 'You can change the name on your computer.' : undefined} autoComplete="off" {...field('name')} />
         <div className={css.fields}>
           <TextField label="Price" inputMode="decimal" autoComplete="off" {...field('price')} />
           <TextField label="Currency" autoComplete="off" placeholder="EUR" {...field('currency')} />

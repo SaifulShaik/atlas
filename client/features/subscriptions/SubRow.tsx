@@ -3,6 +3,7 @@ import { daysBetween } from '../../../shared/dates.ts';
 import { money } from '../../../shared/money.ts';
 import { lastCancelDay, nextPayment, priceText, type Subscription } from '../../../shared/subscriptions.ts';
 import { cx } from '../../lib/cx.ts';
+import { ON_PHONE } from '../../lib/phone.ts';
 import { dueLabel, shortDay } from '../../lib/time.ts';
 import { cancelSubscription, markPaid, setUnused, useAgain } from '../../store/subscriptions.ts';
 import { openNote } from '../../store/tabs.ts';
@@ -63,7 +64,7 @@ export function SubRow({ sub, now, onEdit }: { sub: Subscription; now: string; o
               '-',
               !ended && { label: sub.unused ? 'It is used' : 'Nobody uses it', run: () => void tell(setUnused(sub, !sub.unused)) },
               !ended && { label: 'I cancelled it', run: () => void tell(cancelSubscription(sub)) },
-              { label: 'Move to the trash', run: () => void tell(trashQuietly(sub.path)) },
+              !ON_PHONE && { label: 'Move to the trash', run: () => void tell(trashQuietly(sub.path)) },
             ]}
           >
             <IconButton label={`More for ${sub.title}`} icon={MoreHorizontal} size="small" />
