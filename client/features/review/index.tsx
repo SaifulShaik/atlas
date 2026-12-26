@@ -9,6 +9,7 @@ import { useUi } from '../../store/ui.ts';
 import { A, Button, Empty } from '../../ui/index.ts';
 import { DraftView } from './DraftView.tsx';
 import { isActive } from './draft.ts';
+import { LearnedView } from './Learned.tsx';
 import { Queue, type Groups } from './Queue.tsx';
 import css from './review.module.css';
 import { Over, Working } from './Working.tsx';
@@ -104,6 +105,8 @@ export default function ReviewView() {
           <Empty title="Everything is decided" actions={findSkill}>
             Drafts wait here as soon as a skill has made one.
           </Empty>
+        ) : chosen.status === 'waiting' && chosen.learn ? (
+          <LearnedView key={chosen.id} run={chosen} heading={heading} others={groups.waiting.length - 1} onDecided={() => next(chosen)} />
         ) : chosen.status === 'waiting' ? (
           <DraftView key={`${chosen.id} ${chosen.mode} ${chosen.draft?.baseRev}`} run={chosen} heading={heading} problem={problem?.id === chosen.id ? problem.text : null} onProblem={(text) => setProblem(text === null ? null : { id: chosen.id, text })} others={groups.waiting.length - 1} onDecided={() => next(chosen)} />
         ) : isActive(chosen) ? (

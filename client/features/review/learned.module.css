@@ -1,0 +1,109 @@
+.count,
+.quiet {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.list {
+  border-top: 1px solid var(--line);
+}
+
+.summary {
+  display: flex;
+  gap: var(--s3);
+  padding: var(--s4) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.summary > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s1) var(--s4);
+  flex: 1;
+  min-width: 0;
+}
+
+.summary > div > * {
+  grid-column: 1 / -1;
+}
+
+.summary h2 {
+  font-size: var(--fs-ui);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.summary p:not(.quiet) {
+  max-width: 42rem;
+  color: var(--text-2);
+}
+
+.summary a[target] {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  width: fit-content;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.summary a[target]:hover {
+  color: var(--text);
+}
+
+.summary summary,
+.failed summary {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  width: fit-content;
+  border-radius: var(--r-sm);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+:is(.summary, .failed) summary::-webkit-details-marker {
+  display: none;
+}
+
+:is(.summary, .failed) summary:hover {
+  color: var(--text);
+}
+
+:is(.summary, .failed) details[open] > summary svg,
+.failed[open] > summary svg {
+  rotate: 90deg;
+}
+
+.summary details[open] {
+  padding-bottom: var(--s3);
+}
+
+.summary details[open] > :last-child {
+  margin-top: var(--s3);
+}
+
+.failed ul {
+  padding: var(--s2) 0 0 1.25rem;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+/* Closed, the two ways to more stand side by side. */
+.summary > div:has(> details:not([open])) > details {
+  grid-column: 1;
+}
+
+.summary > div:has(> details:not([open])) > a {
+  grid-column: 2;
+}
+
+@media (max-width: 47.5rem) {
+  .summary summary,
+  .summary a[target],
+  .failed summary {
+    min-height: 2.5rem;
+  }
+}
