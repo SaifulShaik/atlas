@@ -58,7 +58,7 @@
 .toasts {
   position: fixed;
   z-index: var(--z-toast);
-  inset: auto 0 var(--s5);
+  inset: auto 0 calc(var(--s5) + env(safe-area-inset-bottom));
   display: grid;
   justify-items: center;
   gap: var(--s2);
