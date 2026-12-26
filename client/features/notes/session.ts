@@ -6,6 +6,7 @@ import type { NoteMeta, NotePath } from '../../../shared/types.ts';
 import { titleOf } from '../../../shared/paths.ts';
 import { currentRoute, useRoute } from '../../app/router.ts';
 import { api, ApiFailure, messageOf } from '../../lib/api.ts';
+import { keepPageWhile } from '../../lib/letGo.ts';
 import { load, store } from '../../lib/storage.ts';
 import { timeAgo } from '../../lib/time.ts';
 import { unsaved } from '../../store/actions.ts';
@@ -333,6 +334,7 @@ addEventListener('beforeunload', (event) => {
   const lost = [...sessions.values()].some(({ info, path }) => /^(?:failed|conflict|gone)$/.test(info.getState().status.kind) && !isKept(path));
   if (lost) event.preventDefault();
 });
+keepPageWhile(() => [...sessions.values()].some(({ info }) => info.getState().status.kind !== 'saved'));
 addEventListener('pagehide', () => {
   for (const session of sessions.values()) session.leave();
 });
