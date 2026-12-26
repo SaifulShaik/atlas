@@ -43,6 +43,8 @@ For your own notes, run `npm start`. They live in `~/Atlas`. After that, `npm st
 
 **Keeps business and private life apart.** Each has a workspace with its own folder, and only one is open at a time. [How that works](docs/guide.md#business-and-private-life).
 
+**Reaches your phone, if you want it to.** On a Mac, payments and dated tasks can go into Apple Reminders, which rings on your iPhone. You can also open Atlas itself on a phone in the same Wi-Fi, after connecting it once with a code. Both are off until you switch them on. [How that works](docs/guide.md#your-phone).
+
 **Can be extended.** [Write a plugin](docs/plugins.md) with a page or a command of its own. Plugins run in a closed room, and only after you switch them on.
 
 ![The company view: the brain in the middle, with progress and next tasks of all eight areas around it](docs/images/company.png)
@@ -52,7 +54,8 @@ For your own notes, run `npm start`. They live in `~/Atlas`. After that, `npm st
 ## Your notes stay yours
 
 - Everything is a text file in a normal folder. You can open the same folder in Obsidian or any editor at the same time.
-- There is no account, no cloud and no tracking. Atlas only answers to your own computer.
+- There is no Atlas account, no Atlas cloud and no tracking. Atlas only answers to your own computer, and to phones you have connected if you switch that on.
+- If you use Apple Reminders, the titles and amounts of those reminders go through iCloud.
 - When you ask Atlas or run a skill, the notes Claude reads are sent to Anthropic through your own Claude Code account, and count towards its limits.
 
 [What Atlas protects you from, and what it cannot](SECURITY.md)
