@@ -102,6 +102,14 @@ export const api = {
     request<NoteMeta>('POST', '/api/tasks', { body: { path: task.path, line: task.line, text: task.text, ...change } }),
   upload: (file: File) => request<{ path: string }>('POST', `/api/files?name=${encodeURIComponent(file.name)}`, { body: file }),
 
+  /** Adds up to 500 notes. A taken name gets a number. `modified` keeps the age of a note. */
+  importNotes: (notes: { path: NotePath; content: string; modified?: number }[]) => request<NoteMeta[]>('POST', '/api/import', { body: { notes } }),
+  /** Moves notes and files to the trash, without a ticket for each. */
+  trashAll: (paths: string[]) => request<null>('POST', '/api/trash', { body: { paths } }),
+  /** Loose ends that were left on purpose. */
+  leftEnds: () => request<{ left: string[] }>('GET', '/api/tidy'),
+  leaveEnds: (change: { add?: string[]; remove?: string[] }) => request<{ left: string[] }>('POST', '/api/tidy', { body: change }),
+
   starterNotes: () => request<StarterNote[]>('GET', '/api/setup'),
   /** Only for a vault without notes. Answers with the note to open first. */
   setUp: (choices: SetupRequest) => request<{ open: NotePath | null }>('POST', '/api/setup', { body: choices }),
