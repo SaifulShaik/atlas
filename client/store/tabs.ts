@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { NotePath } from '../../shared/types.ts';
-import { currentRoute, go } from '../app/router.ts';
+import { currentRoute, go, useRoute } from '../app/router.ts';
 import { load, store } from '../lib/storage.ts';
 
 /**
@@ -40,12 +40,29 @@ export function closeTab(path: NotePath): void {
   if (route.view === 'note' && route.path === path) go(neighbour ? { view: 'note', path: neighbour } : { view: 'brain' });
 }
 
+/**
+ * True once someone pressed a key or a button after going to the current place. A note that is still
+ * loading then must not take the focus. Watched here, because the note view itself loads later.
+ */
+let acted = false;
+export const hasActed = (): boolean => acted;
+for (const kind of ['keydown', 'pointerdown']) addEventListener(kind, () => void (acted = true), true);
+useRoute.subscribe(() => void (acted = false));
+
+/** Told about new paths before the tabs and the address follow. The editor uses it to keep undo and unsaved text. */
+export const onMoved = new Set<(moved: Record<NotePath, NotePath>) => void>();
+
 /** Keeps tabs and the address right after notes move or disappear. */
 export function followTabs(moved: Record<NotePath, NotePath>, removed: NotePath[] = []): void {
+  for (const tell of onMoved) tell(moved);
   const { tabs, last } = useTabs.getState();
   const next = [...new Set(tabs.map((path) => moved[path] ?? path))].filter((path) => !removed.includes(path) || Object.values(moved).includes(path));
   const newLast = last && (moved[last] ?? last);
   useTabs.setState({ tabs: next, last: newLast && next.includes(newLast) ? newLast : (next.at(-1) ?? null) });
   const route = currentRoute();
-  if (route.view === 'note' && moved[route.path]) go({ view: 'note', path: moved[route.path]!, line: route.line }, { replace: true });
+  if (route.view !== 'note' || !moved[route.path]) return;
+  // The same note under a new name is not a new place.
+  const before = acted;
+  go({ view: 'note', path: moved[route.path]!, line: route.line }, { replace: true });
+  acted = before;
 }
