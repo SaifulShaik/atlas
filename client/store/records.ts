@@ -18,6 +18,8 @@ export const marksOf = lastOf((state, day): ReadonlyMap<NotePath, 'subscription'
   return new Map([...subs.map(({ path }) => [path, 'subscription'] as const), ...soon.map(({ path }) => [path, 'soon'] as const), ...defects.map(({ path }) => [path, 'defect'] as const)]);
 });
 
+export const useOpenDefects = (): number => useVault((state) => defectsOf(state).filter(isOpen).length);
+
 export type Redness = Partial<Record<BrainRegion, number>>;
 
 const NONE: Redness = {};

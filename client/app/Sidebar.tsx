@@ -1,11 +1,12 @@
-import { Brain, ChevronDown, Hammer, Inbox, ListTodo, MoonStar, Network, PanelLeft, Plus, Puzzle, Repeat, Search, Settings2, SquarePen, Stamp, SunMedium, Unplug, type LucideIcon } from 'lucide-react';
+import { Brain, ChevronDown, Hammer, Inbox, ListTodo, MoonStar, Network, PanelLeft, Plus, Puzzle, Repeat, Search, Settings2, SquarePen, Stamp, SunMedium, TriangleAlert, Unplug, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, type FocusEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { inboxNotes, isTemplate, useVault, type VaultState } from '../store/vault.ts';
+import { useOpenDefects } from '../store/records.ts';
 import { useRuns, waitingRuns } from '../store/runs.ts';
 import { openCapture, openPalette, toggleSidebar, useUi } from '../store/ui.ts';
 import { updateSettings } from '../store/actions.ts';
-import { AREAS_VIEW, KIND, loadWorkspaces, openAddWorkspace, OVER, switchTo, useKind, useWorkspaces } from '../store/workspaces.ts';
+import { AREAS_VIEW, DEFECTS_VIEW, KIND, loadWorkspaces, openAddWorkspace, OVER, switchTo, useKind, useWorkspaces } from '../store/workspaces.ts';
 import Explorer from '../features/explorer/index.tsx';
 import { usePlugins } from '../features/plugins/host.ts';
 import { today } from '../lib/time.ts';
@@ -115,6 +116,7 @@ export function Sidebar() {
   const due = useVault(dueCount);
   const inbox = useVault((state) => inboxNotes(state).length);
   const waiting = useRuns((state) => waitingRuns(state).length);
+  const defects = useOpenDefects();
   const drawer = useDrawerFocus();
 
   return (
@@ -144,6 +146,7 @@ export function Sidebar() {
           <Item to={{ view: 'review' }} icon={Stamp} label="Waiting for you" count={waiting} meaning={plural(waiting, 'draft to approve', 'drafts to approve')} />
         </ul>
         <ul className={css.more}>
+          <Item to={{ view: 'defects' }} icon={TriangleAlert} label={DEFECTS_VIEW[kind]} count={defects} meaning={kind === 'personal' ? plural(defects, 'thing to fix', 'things to fix') : plural(defects, 'open defect', 'open defects')} />
           <Item to={{ view: 'subscriptions' }} icon={Repeat} label="Subscriptions" />
           <PluginItems />
         </ul>
