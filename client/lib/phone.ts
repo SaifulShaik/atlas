@@ -5,4 +5,4 @@
 export const ON_PHONE = typeof document !== 'undefined' && document.querySelector<HTMLMetaElement>('meta[name="atlas-phone"]')?.content === 'yes';
 
 /** Views that need the computer. */
-export const ONLY_ON_COMPUTER: ReadonlySet<string> = new Set(['tidy', 'skills', 'review', 'settings', 'plugin']);
+export const ONLY_ON_COMPUTER: ReadonlySet<string> = new Set(['tidy', 'ask', 'skills', 'review', 'settings', 'plugin']);
