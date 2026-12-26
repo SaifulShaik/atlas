@@ -47,3 +47,14 @@ export function latestPlan(notes: Iterable<NoteMeta>, settings: Pick<Settings, '
 
 /** What the last plan wanted before `start` and nobody ticked. A new plan can take it along. */
 export const leftOver = (plan: PlanNote | null, start: string): Task[] => (plan ? plan.note.tasks.filter((task) => !task.done && (task.due === null || task.due < start)) : []);
+
+const OPEN = /^(\s*(?:[-*+]|\d+[.)])\s+)\[ \](\s+.*)$/;
+
+/**
+ * A task line that goes on in another note. "[>]" is no open task any more, so nothing is due twice.
+ * Returns null when the line is not an open task.
+ */
+export function movedLine(line: string, to: string): string | null {
+  const match = OPEN.exec(line);
+  return match && `${match[1]}[>]${match[2]!.trimEnd()} (goes on in [[${to}]])`;
+}
