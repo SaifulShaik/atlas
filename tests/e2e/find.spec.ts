@@ -35,6 +35,7 @@ test.describe('palette', () => {
     await expect(chosen(page)).toContainText('Acme Foods');
     await page.keyboard.press('ControlOrMeta+Enter');
     await expect(page).toHaveURL(/Acme%20Foods\.md$/);
+    await expect(page.getByRole('tab')).toHaveCount(2);
   });
 
   test('moves with the arrows, wraps, and gives the focus back', async ({ page }) => {
