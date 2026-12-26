@@ -3,7 +3,7 @@ import { DEFAULT_SETTINGS } from '../../server/settings.ts';
 import { DEFAULT_AREAS, PERSONAL_AREAS } from '../../shared/areas.ts';
 import { parseNote } from '../../shared/parse.ts';
 import { changeProps } from '../../shared/records.ts';
-import { lastCancelDay, nextPayment, paidChange, priceText, readSubscriptions, subscriptionFolder, totalsOf, upcomingReminders, type Subscription } from '../../shared/subscriptions.ts';
+import { lastCancelDay, nextPayment, paidChange, priceChange, priceText, readSubscriptions, subscriptionFolder, totalsOf, upcomingReminders, type Subscription } from '../../shared/subscriptions.ts';
 
 const today = '2026-03-04';
 const parse = (path: string, content: string) => parseNote({ path, content, created: 0, modified: 0, rev: '', areas: DEFAULT_AREAS });
@@ -91,6 +91,12 @@ describe('marking as paid', () => {
   it('turns a trial into a real one', () => {
     expect(paidChange(read(`every: month\nnext: ${today}\nstatus: trial`), today)).toMatchObject({ status: 'active', next: '2026-04-04' });
   });
+});
+
+it('keeps the old price when it changes, but not in another currency', () => {
+  const sub = read('price: 10\ncurrency: EUR\nevery: month');
+  expect(priceChange(sub, { price: 12 }, today)).toEqual({ price: 12, 'old price': 10, 'price since': today });
+  for (const change of [{ price: 10 }, { price: 12, currency: 'USD' }, { owner: 'Ana' }]) expect(priceChange(sub, change, today)).toEqual(change);
 });
 
 describe('totals', () => {

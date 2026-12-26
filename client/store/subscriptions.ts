@@ -1,7 +1,7 @@
 import { dirname, join, safeTitle, titleOf } from '../../shared/paths.ts';
 import { changeProps, type Change } from '../../shared/records.ts';
 import type { ListRow } from '../../shared/subscription-list.ts';
-import { paidChange, subscriptionFolder, type Subscription } from '../../shared/subscriptions.ts';
+import { paidChange, priceChange, subscriptionFolder, type Subscription } from '../../shared/subscriptions.ts';
 import type { NotePath } from '../../shared/types.ts';
 import { api, ApiFailure } from '../lib/api.ts';
 import { dueLabel, today } from '../lib/time.ts';
@@ -39,7 +39,7 @@ export async function addSubscription(name: string, props: Change): Promise<Done
 
 /** Saves what the form says. A new name renames the note, and links to it follow. */
 export async function editSubscription(sub: Subscription, name: string, props: Change): Promise<Done> {
-  const undoProps = await editProps(sub.path, props);
+  const undoProps = await editProps(sub.path, priceChange(sub, props, today()));
   if (safeTitle(name) === sub.title) return { message: `Saved "${sub.title}".`, path: sub.path, undo: undoProps };
   const moved = await fileNote(sub.path, dirname(sub.path), name);
   return { message: `Saved "${titleOf(moved.path!)}".`, path: moved.path, undo: undoAll([undoProps, moved.undo]) };

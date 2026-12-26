@@ -213,6 +213,10 @@ export function paidChange({ next, every, payDay, cancelBy }: Subscription, toda
   };
 }
 
+/** Keeps the old price when a new one is written, so that a rise can be seen. */
+export const priceChange = (sub: Subscription, change: Change, today: string): Change =>
+  typeof change.price === 'number' && sub.price !== null && change.price !== sub.price && (change.currency ?? sub.currency) === sub.currency ? { ...change, 'old price': sub.price, 'price since': today } : change;
+
 /** Areas that look after money, in the order to try them. */
 const MONEY = /\b(?:money|financ\w*|operations|bills?|accounts|admin\w*)\b/i;
 
