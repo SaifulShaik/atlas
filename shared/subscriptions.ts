@@ -2,6 +2,7 @@ import type { AreaId, NoteMeta, NotePath, Settings } from './types.ts';
 import { afterCycles, cyclesUntil, readEvery, wishFor, type Every } from './cycles.ts';
 import { addDays } from './dates.ts';
 import { money, readAmount, readCurrency } from './money.ts';
+import { inFolder, join, topFolder } from './paths.ts';
 import { countOf, dayOf, flagOf, isOfType, textOf, type Change } from './records.ts';
 
 export type SubscriptionStatus = 'active' | 'trial' | 'cancelled';
@@ -208,4 +209,24 @@ export function paidChange({ next, every, payDay, cancelBy }: Subscription, toda
     'cancel by': cancelBy === null ? undefined : afterCycles(cancelBy, every, steps),
     'last paid': today,
   };
+}
+
+/** Areas that look after money, in the order to try them. */
+const MONEY = /\b(?:money|financ\w*|operations|bills?|accounts|admin\w*)\b/i;
+
+/**
+ * Where a new one goes: to the others, or else into the area for money. That is Operations or Money, whatever it
+ * is called now, or one that says it is about money. Without any the inbox takes it, and once it is sorted the
+ * next ones follow it.
+ */
+export function subscriptionFolder(subs: Subscription[], { areas, folders }: Pick<Settings, 'areas' | 'folders'>): string {
+  const counts = new Map<string, number>();
+  for (const { path } of subs) {
+    const folder = path.slice(0, path.lastIndexOf('/'));
+    if (topFolder(path) && !inFolder(path, folders.inbox)) counts.set(folder, (counts.get(folder) ?? 0) + 1);
+  }
+  const [most] = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  if (most) return most[0];
+  const area = areas.find(({ id }) => id === 'operations' || id === 'money') ?? areas.find(({ name }) => MONEY.test(name)) ?? areas.find(({ purpose }) => MONEY.test(purpose));
+  return area ? join(area.folder, 'Subscriptions') : folders.inbox;
 }
