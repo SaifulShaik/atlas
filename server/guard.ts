@@ -9,17 +9,19 @@ import { conflict, HttpError } from './http.ts';
  *  - Origin and Sec-Fetch-Site must say the request came from this page.
  *  - Changes also need a custom header, which other sites cannot send without permission.
  */
-export function checkRequest(req: IncomingMessage, port: number): void {
-  const hosts = [`127.0.0.1:${port}`, `localhost:${port}`];
-  const refuse = (): HttpError => new HttpError(403, 'forbidden', 'Atlas only answers its own page on this computer.');
+export const checkRequest = (req: IncomingMessage, port: number): void => checkOrigin(req, ['127.0.0.1', 'localhost'].map((name) => `http://${name}:${port}`), 'Atlas only answers its own page on this computer.');
 
-  if (!hosts.includes((req.headers.host ?? '').toLowerCase())) throw refuse();
+/** `homes` are the addresses this server has, such as "http://localhost:4317". */
+export function checkOrigin(req: IncomingMessage, homes: string[], words: string): void {
+  const refuse = (): HttpError => new HttpError(403, 'forbidden', words);
+
+  if (!homes.some((home) => home.endsWith(`//${(req.headers.host ?? '').toLowerCase()}`))) throw refuse();
 
   const isApi = (req.url ?? '').startsWith('/api/');
   if (!isApi) return;
 
   const { origin } = req.headers;
-  if (origin !== undefined && !hosts.some((host) => origin === `http://${host}`)) throw refuse();
+  if (origin !== undefined && !homes.includes(origin)) throw refuse();
 
   const site = req.headers['sec-fetch-site'];
   if (site !== undefined && site !== 'same-origin' && site !== 'none') throw refuse();
