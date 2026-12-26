@@ -1,0 +1,55 @@
+.stage {
+  position: relative;
+  overflow: hidden;
+  outline-offset: -3px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.interactive {
+  cursor: grab;
+  touch-action: none;
+}
+
+.interactive:active {
+  cursor: grabbing;
+}
+
+.stage > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: appear 300ms var(--ease);
+}
+
+.names {
+  position: absolute;
+  inset: 0;
+  font-size: var(--fs-xs);
+  line-height: 1.25rem;
+  pointer-events: none;
+}
+
+.names > span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: var(--bg);
+  color: var(--text-2);
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.names > [data-chosen] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
