@@ -48,6 +48,7 @@ Every note has a `rev`, a hash of its content. A save sends the `rev` it started
 - Nothing is deleted for good. Notes move to `.atlas/trash` and every delete offers Undo.
 - Nothing is overwritten. A taken name is an error, or gets a number.
 - Skills can only suggest. A draft waits in `.atlas` until someone approves it.
+- Plugins run in a sandboxed worker, and only after a yes that is kept outside the vault. Every call is checked in `client/features/plugins/calls.ts`. See [plugins.md](plugins.md).
 
 ## Security
 

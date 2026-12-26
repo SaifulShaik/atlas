@@ -98,6 +98,12 @@ Atlas makes areas out of your fullest folders. It adds a hidden folder called `.
 
 Links, tags, properties and tasks work as you know them. Anything that needs an Obsidian plugin shows up as plain text.
 
+## Plugins
+
+Plugins add commands and pages. Open Settings, then Plugins, and add an example: *Board* shows your tasks in three columns, *Forgotten notes* opens a note you have not touched for a long time. A plugin stays off until you switch it on, and Atlas tells you before what it may do.
+
+With a little JavaScript you can [write your own](plugins.md) in about ten minutes.
+
 ## Where things are
 
 | What | Where |
