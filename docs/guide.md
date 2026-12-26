@@ -18,6 +18,8 @@ A new workspace starts with about 45 notes. You do not have to read them. Open *
 
 Each area has a home note with questions to answer, a list to set it up and a small weekly routine. If you do not know what to do next, open an area and take the first open task.
 
+**Company** shows all areas around the brain: how far each one is, what is late and what comes next. Choose an area to see its set-up steps, tasks, notes, playbooks and skills, and press `Escape` to go back. The line at the top takes a new thought. Below the brain you find what waits for you, the last seven days and a log of what happened.
+
 To see what a workspace looks like after a year, run `npm run demo`. It opens an invented company that looks after tower clocks. Play with it as you like, because changes are not kept.
 
 ## A day
