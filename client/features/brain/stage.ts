@@ -676,6 +676,8 @@ export class Stage {
     for (const watcher of this.watchers) watcher.disconnect();
     this.labels.clear();
     this.painter.dispose();
+    // Gives the memory of the picture back now, not when the browser gets round to it.
+    this.canvas.width = this.canvas.height = 0;
     this.canvas.remove();
   }
 }
