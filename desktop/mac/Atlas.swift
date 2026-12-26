@@ -12,7 +12,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
   private var troubles = ""
   private var quitting = false
   /// Answers what the server asks about reminders and the network.
-  private lazy var line = Line(store: Reminders(), send: { [hold] in try? hold.fileHandleForWriting.write(contentsOf: $0) })
+  private lazy var line: Line = Line(store: Reminders(), follow: { [weak self] in self?.network.follow($0) }, send: { [hold] in try? hold.fileHandleForWriting.write(contentsOf: $0) })
+  private lazy var network: NetworkWatch = NetworkWatch { [weak self] in self?.line.tell("network") }
   private var titleWatch: NSKeyValueObservation?
   /// Counts while nobody can see the window.
   private var unseen: Timer?
@@ -65,6 +66,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     // A port of its own, so the page finds its open tabs again. If it is taken, the server tries the next one.
     env["PORT"] = env["PORT"] ?? "4327"
     env["ATLAS_APP_LINK"] = line.secret
+    // Made here, because the line asks for it from another queue.
+    _ = network
     let out = Pipe()
     let err = Pipe()
     server.executableURL = URL(fileURLWithPath: node)
