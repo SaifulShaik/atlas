@@ -2,7 +2,7 @@ import AppKit
 import WebKit
 
 /// The window of Atlas. It starts the server that comes inside the app, shows its page, and stops it on quit.
-final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate {
+final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
   private var window: NSWindow!
   private var web: WKWebView!
   private let server = Process()
@@ -189,9 +189,23 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
 
   /// Atlas stays in the window. Everything else opens where it belongs, such as the browser.
   func webView(_ web: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-    guard let url = action.request.url, action.targetFrame?.isMainFrame == true, !isHome(url) else { return decisionHandler(.allow) }
+    guard let url = action.request.url, action.targetFrame?.isMainFrame == true, !isHome(url) else { return decisionHandler(action.shouldPerformDownload && action.request.url.map(isHome) == true ? .download : .allow) }
     openOutside(url)
     decisionHandler(.cancel)
+  }
+
+  /// Files of Atlas, such as the one for calendars, are saved where the person says.
+  func webView(_ web: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) { download.delegate = self }
+
+  func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String, completionHandler: @escaping (URL?) -> Void) {
+    let panel = NSSavePanel()
+    panel.nameFieldStringValue = suggestedFilename
+    panel.beginSheetModal(for: window) { answer in
+      guard answer == .OK, let url = panel.url else { return completionHandler(nil) }
+      // The panel has asked about replacing it.
+      try? FileManager.default.removeItem(at: url)
+      completionHandler(url)
+    }
   }
 
   func webView(_ web: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
