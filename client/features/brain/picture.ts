@@ -9,6 +9,8 @@ export interface Colors {
   ink: Rgb;
   paper: Rgb;
   accent: Rgb;
+  /** What is wrong. */
+  defect: Rgb;
   /** The eight area colours, then grey for notes without an area. */
   areas: Rgb[];
 }
@@ -77,6 +79,7 @@ export function readColors(element: Element): Colors {
     ink: color('--text'),
     paper,
     accent: color('--accent'),
+    defect: color('--defect'),
     areas: [...Array.from({ length: 8 }, (_, i) => color(`--area-${i}`)), color('--area-none')],
   };
 }
