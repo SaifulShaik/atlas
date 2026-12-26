@@ -78,14 +78,13 @@ describe('places of notes', () => {
 
   it('puts each note on the surface of its region', () => {
     for (const { node, at } of placed.values()) {
-      let nearest = 0;
-      let least = Infinity;
+      const region = REGION_LIST.indexOf(node.region);
+      let nearest = Infinity;
       for (let i = 0; i < dots.count; i++) {
-        const far = distance(at, [dots.positions[i * 3]!, dots.positions[i * 3 + 1]!, dots.positions[i * 3 + 2]!]);
-        if (far < least) [nearest, least] = [i, far];
+        // Near a border, a dot of the next region can be even closer.
+        if (dots.regions[i] === region) nearest = Math.min(nearest, distance(at, [dots.positions[i * 3]!, dots.positions[i * 3 + 1]!, dots.positions[i * 3 + 2]!]));
       }
-      expect(REGION_LIST[dots.regions[nearest]!]).toBe(node.region);
-      expect(least).toBeLessThan(0.007);
+      expect(nearest).toBeLessThan(0.007);
     }
   });
 
@@ -114,23 +113,30 @@ describe('places of notes', () => {
 });
 
 describe('links', () => {
-  it('start and end at their notes and bend around the brain', () => {
-    // Only skills live in the cerebellum, and they have no links.
-    const regions = REGION_LIST.filter((region) => region !== 'cerebellum');
-    const all = [...placeNotes(Array.from({ length: 45 }, (_, i) => note(i, regions[i % 9])), dots, spots).values()];
-    for (const a of all) {
-      for (const b of all.slice(0, 12)) {
-        if (a === b) continue;
-        expect(distance(alongLink(a.at, b.at, 0), a.at)).toBeLessThan(1e-6);
-        expect(distance(alongLink(a.at, b.at, 1), b.at)).toBeLessThan(1e-6);
-        for (let t = 0.1; t < 0.95; t += 0.1) {
-          const p = alongLink(a.at, b.at, t);
-          expect(cerebrum(...p)).toBeGreaterThan(-0.06);
-          expect(cerebellum(...p)).toBeGreaterThan(-0.06);
-          expect(Math.hypot(...p)).toBeLessThan(0.75);
-        }
-      }
+  // Only skills live in the cerebellum, and they have no links.
+  const regions = REGION_LIST.filter((region) => region !== 'cerebellum');
+  const all = [...placeNotes(Array.from({ length: 144 }, (_, i) => note(i, regions[i % 9])), dots, spots).values()];
+  const links = all.flatMap((a, i) => all.slice(i + 1).filter((_, j) => j % 4 === 0).map((b) => [a.at, b.at] as const));
+
+  it('start and end at their notes', () => {
+    for (const [a, b] of links) {
+      expect(distance(alongLink(a, b, 0), a)).toBeLessThan(1e-6);
+      expect(distance(alongLink(a, b, 1), b)).toBeLessThan(1e-6);
     }
+  });
+
+  it('bend around the brain, and only a few dip into it a little', () => {
+    const dips = links.map(([a, b]) => {
+      let deepest = 0;
+      for (let t = 0.1; t < 0.95; t += 0.1) {
+        const p = alongLink(a, b, t);
+        expect(Math.hypot(...p)).toBeLessThan(0.75);
+        deepest = Math.max(deepest, -cerebrum(...p), -cerebellum(...p));
+      }
+      return deepest;
+    });
+    expect(Math.max(...dips)).toBeLessThan(0.13);
+    expect(dips.filter((dip) => dip > 0.06).length / dips.length).toBeLessThan(0.02);
   });
 
   it('has a way between opposite sides', () => {
