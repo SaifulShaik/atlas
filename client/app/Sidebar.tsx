@@ -1,7 +1,8 @@
 import { Brain, ChevronDown, Hammer, Inbox, ListTodo, MoonStar, Network, PanelLeft, Search, Settings2, SquarePen, Stamp, SunMedium, Unplug, type LucideIcon } from 'lucide-react';
+import { useEffect, useRef, type FocusEvent } from 'react';
 import { inboxNotes, isTemplate, useVault, type VaultState } from '../store/vault.ts';
 import { useRuns, waitingRuns } from '../store/runs.ts';
-import { openCapture, openPalette, toggleSidebar } from '../store/ui.ts';
+import { openCapture, openPalette, toggleSidebar, useUi } from '../store/ui.ts';
 import { updateSettings } from '../store/actions.ts';
 import Explorer from '../features/explorer/index.tsx';
 import { today } from '../lib/time.ts';
@@ -52,6 +53,26 @@ function Item({ to, icon: Icon, label, count, meaning }: ItemProps) {
 
 const plural = (count: number, one: string, many: string): string | undefined => (count ? `${count} ${count === 1 ? one : many}` : undefined);
 
+/** On small screens the sidebar covers the view, so the focus goes into it and comes back. */
+function useDrawerFocus() {
+  const drawerOpen = useUi((state) => state.drawerOpen);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const before = document.activeElement;
+    box.current?.focus({ preventScroll: true });
+    return () => {
+      const lost = document.activeElement === document.body || box.current?.contains(document.activeElement);
+      if (lost && before instanceof HTMLElement && before.isConnected) before.focus();
+    };
+  }, [drawerOpen]);
+  const onBlur = (event: FocusEvent): void => {
+    // Tab moved past the end. Menus and dialogs of the sidebar live elsewhere and do not count.
+    if (drawerOpen && event.relatedTarget?.closest(`main, .${css.bar}`)) useUi.setState({ drawerOpen: false });
+  };
+  return { ref: box, onBlur, tabIndex: drawerOpen ? -1 : undefined };
+}
+
 export function Sidebar() {
   const name = useVault((state) => state.info.name);
   const demo = useVault((state) => state.info.demo);
@@ -60,9 +81,10 @@ export function Sidebar() {
   const inbox = useVault((state) => inboxNotes(state).length);
   const waiting = useRuns((state) => waitingRuns(state).length);
   const light = document.documentElement.dataset.theme === 'light';
+  const drawer = useDrawerFocus();
 
   return (
-    <div className={css.sidebar} id="sidebar">
+    <div className={css.sidebar} id="sidebar" {...drawer}>
       <div className={css.top}>
         <div className={css.brand}>
           <Menu

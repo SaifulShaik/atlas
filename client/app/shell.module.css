@@ -32,7 +32,7 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  overflow: hidden;
+  overflow: hidden auto;
   border-right: 1px solid var(--line);
   background: var(--panel);
 }
@@ -147,11 +147,10 @@
 }
 
 .tree {
-  flex: 1;
+  display: flex;
+  flex: 1 0 12rem;
   min-height: 0;
-  margin-top: var(--s4);
-  padding: 0 var(--s2) var(--s4);
-  overflow-y: auto;
+  margin-top: var(--s3);
 }
 
 .foot {
