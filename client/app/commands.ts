@@ -21,6 +21,7 @@ import {
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import { APPLE, isWriting, matchesKeys } from '../lib/keys.ts';
+import { ON_PHONE, ONLY_ON_COMPUTER } from '../lib/phone.ts';
 import { createNote, openDaily, updateSettings } from '../store/actions.ts';
 import { openCapture, openPalette, toggleSidebar, toggleSidePanel, useUi } from '../store/ui.ts';
 import { useVault } from '../store/vault.ts';
@@ -67,7 +68,7 @@ const base: Command[] = [
   { id: 'theme-dark', title: 'Use the dark theme', group: 'Look', icon: MoonStar, when: () => resolvedTheme() === 'light', run: () => updateSettings({ theme: 'dark' }) },
 ];
 
-const useCommandStore = create<{ commands: Command[] }>()(() => ({ commands: base }));
+const useCommandStore = create<{ commands: Command[] }>()(() => ({ commands: ON_PHONE ? base.filter(({ id }) => !ONLY_ON_COMPUTER.has(id.replace('go-', '')) && !id.startsWith('theme-')) : base }));
 
 /** Adds commands to the palette and their shortcuts. Returns a function that removes them. */
 export function addCommands(commands: Command[]): () => void {
