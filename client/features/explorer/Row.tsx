@@ -1,6 +1,7 @@
 import { ChevronRight, Ellipsis, Plus } from 'lucide-react';
 import { memo, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { cx } from '../../lib/cx.ts';
+import { ON_PHONE } from '../../lib/phone.ts';
 import { Dot, IconButton } from '../../ui/index.ts';
 import css from './explorer.module.css';
 import type { TreeRow } from './tree.ts';
@@ -44,7 +45,7 @@ export const Row = memo(function Row({ row, index, top, active, current, target,
       aria-label={canAdd ? `${node.name}, ${countLabel(node.count)}` : node.name}
       aria-expanded={row.open ?? undefined}
       aria-current={current ? 'page' : undefined}
-      draggable={!node.fixed && node.kind !== 'area'}
+      draggable={!ON_PHONE && !node.fixed && node.kind !== 'area'}
       className={cx(css.row, css[node.kind], current && css.current, target && css.target, dragged && css.dragged)}
     >
       {isFolder && <ChevronRight className={css.chevron} size={13} strokeWidth={2} aria-hidden />}

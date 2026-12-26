@@ -4,6 +4,7 @@ import { makeArea, MAX_AREAS } from '../../../shared/areas.ts';
 import { dirname, join } from '../../../shared/paths.ts';
 import { go, useRoute } from '../../app/router.ts';
 import { APPLE } from '../../lib/keys.ts';
+import { ON_PHONE } from '../../lib/phone.ts';
 import { load, store } from '../../lib/storage.ts';
 import { createNote, moveNote, showInBrain, trashNote } from '../../store/actions.ts';
 import { changeAreas } from '../../store/areas.ts';
@@ -177,33 +178,38 @@ export default function Explorer() {
     } else setFolders([node.id], !row.open);
   };
 
+  const openArea = (node: TreeNode): MenuEntry[] => {
+    const area = settings.areas.find(({ id }) => areaKey(id) === node.id);
+    return area ? [{ label: 'Open the area', icon: Network, run: () => go({ view: 'company', area: area.id }) }] : [];
+  };
+
   const entriesFor = ({ node }: TreeRow): MenuEntry[] => {
     if (node.kind === 'more') return [];
     if (node.kind === 'note') {
       return [
         { label: 'Open in a new tab', icon: SquareArrowOutUpRight, run: () => openNote(node.path, { newTab: true }) },
         '-',
-        { label: 'Rename', icon: PencilLine, keys: 'F2', run: () => startNaming(node.id, 'rename') },
-        { label: 'Move to…', icon: FolderInput, run: () => setMoving(node) },
-        '-',
+        !ON_PHONE && { label: 'Rename', icon: PencilLine, keys: 'F2', run: () => startNaming(node.id, 'rename') },
+        !ON_PHONE && { label: 'Move to…', icon: FolderInput, run: () => setMoving(node) },
+        !ON_PHONE && '-',
         !isTemplate(node.path, settings) && { label: 'Show in the brain', icon: Brain, run: () => showInBrain(node.path) },
         { label: 'Copy link', icon: Copy, run: () => copyLink(node.path) },
-        '-',
-        { label: 'Move to the trash', icon: Trash2, keys: TRASH_KEYS, danger: true, run: () => trash(node) },
+        !ON_PHONE && '-',
+        !ON_PHONE && { label: 'Move to the trash', icon: Trash2, keys: TRASH_KEYS, danger: true, run: () => trash(node) },
       ];
     }
     const add: MenuEntry[] = node.holdsFiles
       ? []
       : [
           { label: 'New note', icon: FilePlus2, run: () => startNaming(node.id, 'note') },
-          { label: 'New folder', icon: FolderPlus, run: () => startNaming(node.id, 'folder') },
-          '-',
+          !ON_PHONE && { label: 'New folder', icon: FolderPlus, run: () => startNaming(node.id, 'folder') },
+          !ON_PHONE && '-',
         ];
+    if (ON_PHONE) return [...add, ...openArea(node)];
     if (node.fixed) return [...add, { label: 'Change this folder', icon: Settings2, run: () => go({ view: 'settings', section: 'notes' }) }];
     const rename: MenuEntry = { label: 'Rename', icon: PencilLine, keys: 'F2', run: () => startNaming(node.id, 'rename') };
     if (node.kind === 'area') {
-      const area = settings.areas.find(({ id }) => areaKey(id) === node.id)!;
-      return [...add, { label: 'Open the area', icon: Network, run: () => go({ view: 'company', area: area.id }) }, rename, { label: 'Change the areas', icon: Settings2, run: () => go({ view: 'settings', section: 'areas' }) }];
+      return [...add, ...openArea(node), rename, { label: 'Change the areas', icon: Settings2, run: () => go({ view: 'settings', section: 'areas' }) }];
     }
     return [
       ...add,
@@ -262,7 +268,7 @@ export default function Explorer() {
 
     if (key === 'F10' && event.shiftKey) openMenu(row, target.getBoundingClientRect());
     else if (key === 'Delete' || (key === 'Backspace' && mod)) {
-      if (row.kind === 'node') void trash(row.node);
+      if (row.kind === 'node' && !ON_PHONE) void trash(row.node);
     } else if ((key === 'Enter' || (key === ' ' && !typing)) && !onButton) activate(row, mod);
     else if (mod) return;
     else if (key === 'ArrowDown') goTo(active + 1);
@@ -277,7 +283,7 @@ export default function Explorer() {
       else if (row.open) setFolders([row.key], false);
       else if (row.parent >= 0) goTo(row.parent);
     } else if (key === 'F2') {
-      if (row.kind === 'node' && (row.node.kind === 'area' || isMovable(row.node))) startNaming(row.key, 'rename');
+      if (!ON_PHONE && row.kind === 'node' && (row.node.kind === 'area' || isMovable(row.node))) startNaming(row.key, 'rename');
     } else if (key === '*') setFolders(rows.filter((other) => other.parent === row.parent && other.open === false).map((other) => other.key), true);
     else if (key.length === 1 && !(key === ' ' && onButton)) {
       typed.current = { text: typing + key, at: now };
@@ -339,14 +345,14 @@ export default function Explorer() {
           align="end"
           entries={[
             { label: 'New note in the inbox', icon: FilePlus2, run: () => startNaming(tree.find((node) => node.path === settings.folders.inbox)?.id ?? TOP.id, 'note') },
-            { label: 'New folder', icon: FolderPlus, run: () => startNaming(TOP.id, 'folder') },
+            !ON_PHONE && { label: 'New folder', icon: FolderPlus, run: () => startNaming(TOP.id, 'folder') },
             '-',
             { heading: 'Sort notes' },
             pickSort('name', 'By name'),
             pickSort('edited', 'By last edited'),
             '-',
             { label: 'Close all folders', icon: ListCollapse, disabled: !open.size, run: () => (setOpen(new Set()), stay()) },
-            { label: 'Change the areas', icon: Settings2, run: () => go({ view: 'settings', section: 'areas' }) },
+            !ON_PHONE && { label: 'Change the areas', icon: Settings2, run: () => go({ view: 'settings', section: 'areas' }) },
           ]}
         >
           <IconButton label="Sort and more" icon={Ellipsis} size="small" />
