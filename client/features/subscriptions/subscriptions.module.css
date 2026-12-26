@@ -1,0 +1,30 @@
+.form {
+  display: grid;
+  gap: var(--s4);
+  padding: var(--s5);
+}
+
+.form h2 {
+  font-size: var(--fs-lg);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: var(--s3);
+  align-items: start;
+}
+
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s2);
+}
+
+.end p {
+  flex: 1 1 15rem;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
