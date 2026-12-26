@@ -85,6 +85,24 @@
   color: var(--text);
 }
 
+.about {
+  max-width: 42rem;
+  margin-bottom: var(--s2);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.left {
+  margin-top: var(--s2);
+  font-size: var(--fs-sm);
+}
+
+.left button {
+  color: var(--text-2);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 @media (max-width: 40rem) {
   .line {
     grid-template-columns: minmax(0, 1fr) auto;
