@@ -39,7 +39,7 @@ export function Header({ session, path, panelOpen, onPanel, onRename, onProperty
                 Run this playbook
               </Button>
             ) : (
-              <Button variant="quiet" size="small" icon={Hammer} className={css.skill} onClick={() => openRun({ notePath: path })}>
+              <Button variant="quiet" size="small" icon={Hammer} className={css.skill} aria-label="Use a skill" onClick={() => openRun({ notePath: path })}>
                 <span>Use a skill</span>
               </Button>
             )}
