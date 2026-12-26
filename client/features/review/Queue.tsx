@@ -5,7 +5,7 @@ import { areaOfPath } from '../../../shared/areas.ts';
 import { cx } from '../../lib/cx.ts';
 import { useSettings } from '../../store/vault.ts';
 import { AreaDot, Button, Row, Rows, TimeAgo } from '../../ui/index.ts';
-import { runTitle, statusText } from './draft.ts';
+import { learnedText, runTitle, statusText } from './draft.ts';
 import css from './review.module.css';
 
 const PAGE = 40;
@@ -13,7 +13,7 @@ const PAGE = 40;
 function RunRow({ run, runs, chosen }: { run: Run; runs: Run[]; chosen: boolean }) {
   const { areas } = useSettings();
   const path = run.savedPath ?? run.draft?.path ?? run.notePath;
-  const detail = run.status === 'running' ? (run.steps.at(-1)?.text ?? 'Starting') : run.status === 'waiting' ? run.skillName : statusText(run, runs);
+  const detail = run.status === 'running' ? (run.steps.at(-1)?.text ?? 'Starting') : run.learn && ['waiting', 'approved'].includes(run.status) ? learnedText(run.learn) : run.status === 'waiting' ? run.skillName : statusText(run, runs);
   return (
     <Row
       to={{ view: 'review', id: run.id }}
