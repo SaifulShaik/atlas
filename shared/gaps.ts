@@ -122,3 +122,19 @@ function textBefore(lines: Line[], at: number): string {
   for (let i = at - 1; i >= 0; i--) if (lines[i]!.text) return lines[i]!.text;
   return '';
 }
+
+/** Puts answers into the open parts, by their id. Every line that has words in it stays as it was. */
+export function fillGaps(source: string, answers: Map<number, string>, options: GapOptions = {}): string {
+  const end = source.includes('\r\n') ? '\r\n' : '\n';
+  const lines = source.replaceAll('\r\n', '\n').split('\n');
+  // From the bottom up, so the lines above keep their numbers.
+  for (const { id, line, how, indent } of findGaps(source, options).reverse()) {
+    const answer = answers.get(id)?.replaceAll('\r', '').trim().split('\n');
+    if (!answer?.[0]) continue;
+    const moved = answer.map((text) => (text.trim() ? indent + text.trimEnd() : indent.trimEnd()));
+    if (how === 'in') lines.splice(line - 1, 1, `${lines[line - 1]!.trimEnd()} ${answer[0]}`, ...moved.slice(1));
+    else if (how === 'under') lines.splice(line, 0, ...moved.map((text, i) => (i === 0 ? `${indent}- ${text.trim()}` : `  ${text}`)));
+    else lines.splice(line, 0, '', ...moved, ...(blank(lines[line]) ? [] : ['']));
+  }
+  return lines.join(end);
+}
