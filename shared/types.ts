@@ -289,6 +289,15 @@ export interface TaskLine {
   line: string;
 }
 
+/** A note with something open in it: questions without an answer, or the steps of a playbook. */
+export interface OpenNote {
+  path: NotePath;
+  playbook: boolean;
+  /** How many parts are open, and the first of them in the words of the note. */
+  open: number;
+  first: string[];
+}
+
 export interface Draft {
   title: string;
   /** What Claude did, in a sentence or two. */
