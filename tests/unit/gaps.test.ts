@@ -43,6 +43,8 @@ describe('open parts of a note', () => {
 it('knows a question with a hint from one with an answer', () => {
   for (const text of ['Who is it for?', 'What do we decide? One sentence with a question mark.', 'Is it "right"?', 'We stop if:']) expect(waits(text), text).toBe(true);
   for (const text of ['We are for small towns.', 'Who decides? [[Who decides what]]', 'I asked them. Why? They would not say anything about it to me at all.', '12:', '2031-03-04:', 'Would they pay? Four said yes and two wanted to ask their board first.']) expect(waits(text), text).toBe(false);
+  expect(waits('"Something with bells?" No, and I still see why.')).toBe(false);
+  expect(waits('"Who is it for?"')).toBe(true);
 });
 
 describe('in a playbook', () => {

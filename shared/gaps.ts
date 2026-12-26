@@ -27,6 +27,8 @@ export function waits(text: string): boolean {
   const plain = plainText(text).trim();
   // "Who decides what? [[Who decides what]]" has its answer.
   if (/\?[^?]*\[\[/.test(text)) return false;
+  // '"Something with bells?" No, and I still see why.' says what somebody asked, and the answer.
+  if (/\?["'’”]\s+\S/.test(plain)) return false;
   if (plain.length > 240 || !/\p{L}/u.test(plain)) return false;
   return QUESTION.test(plain) || /\p{L}["'’”)\]]*:$/u.test(plain);
 }
