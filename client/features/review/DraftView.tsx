@@ -127,6 +127,7 @@ export function DraftView({ run, heading, problem, others, onProblem, onDecided 
             {draft.summary && <p className={css.summary}>{draft.summary}</p>}
           </About>
           {problem && <Problem>{problem}</Problem>}
+          {!!draft.moves?.length && <p className={css.quiet}>{plural(draft.moves.length, 'open task')} of the last plan {draft.moves.length === 1 ? 'goes' : 'go'} on in this one. When you save it, {draft.moves.length === 1 ? 'it is' : 'they are'} marked as moved there.</p>}
           {!edit && (
             <div className={css.place}>
               <TextField label="Name" value={mine.title} maxLength={120} error={titleError} onChange={(event) => change({ title: event.target.value })} />
