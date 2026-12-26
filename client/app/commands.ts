@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useEffect } from 'react';
 import { create } from 'zustand';
-import { isTyping, matchesKeys } from '../lib/keys.ts';
+import { APPLE, isTyping, matchesKeys } from '../lib/keys.ts';
 import { createNote, openDaily, updateSettings } from '../store/actions.ts';
 import { openCapture, openPalette, toggleSidebar, toggleSidePanel, useUi } from '../store/ui.ts';
 import { useVault } from '../store/vault.ts';
@@ -30,7 +30,7 @@ export interface Command {
   title: string;
   group: 'Go to' | 'Note' | 'Do' | 'Look' | 'Plugins';
   icon?: LucideIcon;
-  /** Shortcut such as "mod+k". "alt+…" shortcuts are ignored while typing. */
+  /** Shortcut such as "mod+k". On a Mac, "alt+…" is ignored while typing, because it types letters such as "∂". */
   keys?: string;
   /** Other shortcuts that do the same, for people who know them from another app. */
   alsoKeys?: string[];
@@ -86,7 +86,7 @@ export function listenForKeys(): () => void {
     const typing = isTyping(event.target);
     for (const command of allCommands()) {
       const keys = [command.keys, ...(command.alsoKeys ?? [])].find((wanted) => wanted && matchesKeys(event, wanted));
-      if (!keys || (typing && keys.startsWith('alt+'))) continue;
+      if (!keys || (APPLE && typing && keys.startsWith('alt+'))) continue;
       event.preventDefault();
       if (useVault.getState().status === 'ready') void command.run();
       else early = command;
