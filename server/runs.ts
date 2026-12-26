@@ -74,6 +74,16 @@ export class RunQueue {
     return [...this.#runs.values()].sort((a, b) => b.createdAt - a.createdAt);
   }
 
+  /** Runs that work or wait for their turn. */
+  active(): Run[] {
+    return this.list().filter(isActive);
+  }
+
+  async stopAll(): Promise<void> {
+    // One that ends by itself in this moment needs no stopping.
+    await Promise.all(this.active().map(({ id }) => this.stop(id).catch(() => {})));
+  }
+
   async close(): Promise<void> {
     this.#closed = true;
     process.off('exit', this.#stopAll);
@@ -89,7 +99,7 @@ export class RunQueue {
     if (instruction.length > MAX_REQUEST) throw badRequest('Use 20,000 characters or fewer. Put longer texts in a note and choose that note.');
     const revised = request.revises ? this.#get(request.revises) : null;
     const checkQueue = (): void => {
-      if (this.list().filter(isActive).length >= this.#limits.waiting) throw conflict('too_many', 'Enough runs are waiting already. Let some of them finish first.');
+      if (this.active().length >= this.#limits.waiting) throw conflict('too_many', 'Enough runs are waiting already. Let some of them finish first.');
       if (revised && (revised.status !== 'waiting' || !revised.draft || this.#deciding.has(revised.id))) throw conflict('decided', 'That draft is no longer waiting for you.');
     };
     checkQueue();

@@ -47,6 +47,17 @@ const alive = (pid: number): boolean => {
   }
 };
 
+it('stops everything that works or waits', async () => {
+  await claude.play({ kind: 'hang' });
+  const runs = [await begin(), await begin(), await begin()];
+  await eventually(async () => expect(await claude.calls()).toHaveLength(2));
+  expect(server.ctx.runs.active()).toHaveLength(3);
+  await server.ctx.runs.stopAll();
+  expect(server.ctx.runs.active()).toEqual([]);
+  for (const { id } of runs) expect((await run(id)).status).toBe('stopped');
+  for (const { pid } of await claude.calls()) await eventually(() => expect(alive(pid)).toBe(false));
+});
+
 describe('a run', () => {
   it('makes a draft, and saves it only after a yes', async () => {
     await claude.play({ kind: 'draft', cost: 0.034, reads: [{ name: 'Read', input: { file_path: 'Strategy/Pricing.md' } }, { name: 'Grep', input: { pattern: 'churn|leav' } }] });
