@@ -12,7 +12,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'dark',
   areas: DEFAULT_AREAS,
   folders: { inbox: 'Inbox', daily: 'Daily', templates: 'Templates', files: 'Files' },
-  brain: { spin: true, labels: 'few', showSkills: true },
+  brain: { spin: true, labels: 'few', showSkills: true, showDefects: true },
   editor: { spellcheck: true, wide: false },
   remoteImages: false,
   skills: { model: '', starred: [], areas: {} },
@@ -54,6 +54,7 @@ export function readSettings(input: unknown, base: Settings = DEFAULT_SETTINGS):
       spin: flag(brain.spin, base.brain.spin),
       labels: pick(brain.labels, ['none', 'few', 'all'], base.brain.labels),
       showSkills: flag(brain.showSkills, base.brain.showSkills),
+      showDefects: flag(brain.showDefects, base.brain.showDefects),
     },
     editor: {
       spellcheck: flag(editor.spellcheck, base.editor.spellcheck),

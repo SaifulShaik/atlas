@@ -109,7 +109,8 @@ export interface Settings {
   theme: Theme;
   areas: Area[];
   folders: { inbox: string; daily: string; templates: string; files: string };
-  brain: { spin: boolean; labels: 'none' | 'few' | 'all'; showSkills: boolean };
+  /** `showDefects` colours an area red by what is wrong in it. */
+  brain: { spin: boolean; labels: 'none' | 'few' | 'all'; showSkills: boolean; showDefects: boolean };
   editor: { spellcheck: boolean; wide: boolean };
   /** Remote images can reveal when you open a note, so they are off by default. */
   remoteImages: boolean;
