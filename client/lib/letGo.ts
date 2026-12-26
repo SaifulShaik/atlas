@@ -18,4 +18,8 @@ export const isBusy = (): boolean =>
   !!document.querySelector('dialog[open]') ||
   [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(FIELDS)].some((field) => field.value.trim() !== '' && (field === document.activeElement || !field.closest('[data-saves]')));
 
+/** A field outside of notes and settings holds words that would be lost. What only searches does not count. */
+export const holdsWords = (): boolean =>
+  [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(`:is(${FIELDS}):not([type=search])`)].some((field) => field.value.trim() !== '' && !field.closest('[data-saves]'));
+
 keepPageWhile(isBusy);
