@@ -35,8 +35,10 @@ export default function BrainCanvas({ label, className, ...props }: BrainCanvasP
 
   // "application" lets screen readers pass the arrow keys on.
   const live = props.interactive !== false;
+  // The names of the red regions, for tests and for style sheets.
+  const red = Object.keys(props.red ?? {}).sort().join(' ') || undefined;
   return (
-    <div ref={host} role={live ? 'application' : 'img'} aria-label={label} tabIndex={live ? 0 : undefined} className={cx(css.stage, live && css.interactive, className)}>
+    <div ref={host} role={live ? 'application' : 'img'} aria-label={label} tabIndex={live ? 0 : undefined} data-red={red} className={cx(css.stage, live && css.interactive, className)}>
       <div ref={names} className={css.names} aria-hidden />
     </div>
   );

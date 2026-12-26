@@ -39,6 +39,8 @@ export interface BrainCanvasProps {
   highlight?: BrainRegion | null;
   /** Colour step of each region's area, for regions that have no notes yet. */
   hues?: Partial<Record<BrainRegion, number>>;
+  /** How much is wrong in a region, from 0 to 1. Its dots turn red by as much. Keep the object the same while nothing changed. */
+  red?: Partial<Record<BrainRegion, number>>;
   /** Only these notes stay bright, for example the hits of a search. */
   matches?: ReadonlySet<string> | null;
   labels?: 'none' | 'few' | 'all';

@@ -1,7 +1,7 @@
 import { makeFlat } from './flat.ts';
 import { Labels, type LabelSource } from './labels.ts';
 import type { Brain } from './load.ts';
-import { mix, readColors, type Painter, type Picture } from './picture.ts';
+import { readColors, regionColor, type Painter, type Picture } from './picture.ts';
 import { placesOf } from './place.ts';
 import { makeScene } from './scene.ts';
 import { REGION_LIST, type Point } from './shape.ts';
@@ -164,7 +164,7 @@ export class Stage {
     if (fresh) this.replaceData(props.data);
     const chosen = props.focus ? (this.places.get(props.focus) ?? -1) : -1;
     const newChoice = chosen !== this.picture.chosen;
-    if (fresh || newChoice || before.highlight !== props.highlight || before.matches !== props.matches) {
+    if (fresh || newChoice || before.highlight !== props.highlight || before.matches !== props.matches || before.red !== props.red) {
       this.picture.chosen = chosen;
       this.aim();
     }
@@ -259,7 +259,7 @@ export class Stage {
     REGION_LIST.forEach((region, i) => {
       const lit = region === highlight;
       const area = this.props.hues?.[region] ?? this.nodes.find((node) => node.region === region)?.hue;
-      const color = lit && area != null ? mix(colors.ink, colors.areas[area]!, colors.light ? 0.75 : 0.5) : colors.ink;
+      const color = regionColor(colors, lit && area != null ? colors.areas[area]! : null, this.props.red?.[region] ?? 0);
       const strength = highlight ? (lit ? 1.15 : QUIET_REGION) : chosen >= 0 || matches ? 0.62 : 1;
       this.regionAims.set([...color, strength], i * 4);
     });

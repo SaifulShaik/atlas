@@ -63,6 +63,12 @@ export type MakePainter = (canvas: HTMLCanvasElement, dots: BrainDots) => Painte
 
 export const mix = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
+/** Colour of the dots of a region. `lit` is the colour of its area while it glows, `red` how much is wrong there, from 0 to 1. */
+export function regionColor({ ink, defect, light }: Colors, lit: Rgb | null, red: number): Rgb {
+  const base = lit ? mix(ink, lit, light ? 0.75 : 0.5) : ink;
+  return red > 0 ? mix(base, defect, Math.min(1, red)) : base;
+}
+
 const parse = (context: CanvasRenderingContext2D, color: string): Rgb => {
   context.fillStyle = '#808080';
   context.fillStyle = color;
