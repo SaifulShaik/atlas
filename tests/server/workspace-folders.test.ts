@@ -2,7 +2,7 @@ import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import nodePath from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { relationOf } from '../../server/workspaces/folders.ts';
+import { oddPlace, readFolder, relationOf } from '../../server/workspaces/folders.ts';
 
 let root: string;
 const at = (...parts: string[]): string => nodePath.join(root, ...parts);
@@ -41,5 +41,33 @@ describe('how two folders lie to each other', () => {
     expect(await relationOf(at('Gone', 'In'), at('Gone'))).toBe('inside');
     expect(await relationOf(root, at('Gone', 'In'))).toBe('around');
     expect(await relationOf(at('Gone too'), at('Gone'))).toBeNull();
+  });
+});
+
+describe('folders that make no good workspace', () => {
+  it('needs a whole path', () => {
+    expect(readFolder(' ~/Atlas Personal ')).toBe(nodePath.join(os.homedir(), 'Atlas Personal'));
+    expect(readFolder(at('Work', '..', 'New'))).toBe(at('New'));
+    for (const folder of ['', '   ', null, 7, 'Atlas', './Atlas', '../Atlas', '~someone/Atlas', `${root}\0/x`, `/${'a'.repeat(1001)}`]) expect(() => readFolder(folder), String(folder)).toThrow();
+  });
+
+  it('refuses the home folder, a disk, hidden folders and the settings of Atlas', async () => {
+    expect(await oddPlace(os.homedir())).toContain('everything');
+    expect(await oddPlace(nodePath.dirname(os.homedir()))).toContain('everything');
+    expect(await oddPlace(nodePath.parse(root).root)).not.toBeNull();
+    expect(await oddPlace(nodePath.join(os.homedir(), '.ssh'))).toContain('hidden');
+    expect(await oddPlace(at('.claude', 'skills'))).toContain('hidden');
+    expect(await oddPlace(at('Work'))).toBeNull();
+    const before = process.env.ATLAS_CONFIG;
+    process.env.ATLAS_CONFIG = at('Settings');
+    expect(await oddPlace(at('Settings', 'plugins'))).toContain('its own list');
+    expect(await oddPlace(root)).toContain('its own list');
+    if (before === undefined) delete process.env.ATLAS_CONFIG;
+    else process.env.ATLAS_CONFIG = before;
+  });
+
+  it('looks where a link leads', async () => {
+    await fs.symlink(os.homedir(), at('Innocent'), 'junction');
+    expect(await oddPlace(at('Innocent'))).toContain('everything');
   });
 });
