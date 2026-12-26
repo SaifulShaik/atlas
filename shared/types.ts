@@ -272,17 +272,29 @@ export interface Run extends RunRequest {
 
 /* ---------- Plugins ---------- */
 
+/** What a plugin may do beyond adding commands and a page. "write" includes "read". */
+export type PluginRight = 'read' | 'write';
+
 export interface PluginInfo {
+  /** Also the name of its folder. */
   id: string;
   name: string;
   version: string;
   description: string;
   author: string | null;
+  /** What it asks for in its manifest. */
+  may: PluginRight[];
+  /** Hash of its files. It is part of the consent, so a changed plugin has to be switched on again. */
+  rev: string;
+  /** Switched on for this folder on this computer, and not changed since. */
   enabled: boolean;
-  /** Reason the plugin cannot be loaded, in plain language. */
+  /** It was on, and then its files changed. */
+  changed: boolean;
+  /** Reason the plugin cannot be used, in plain language. */
   problem: string | null;
-  hasStyles: boolean;
 }
+
+export type PluginExample = Pick<PluginInfo, 'id' | 'name' | 'description'>;
 
 /* ---------- Live updates ---------- */
 
