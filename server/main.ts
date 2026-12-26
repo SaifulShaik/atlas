@@ -8,6 +8,7 @@ import type { Ctx } from './context.ts';
 import { makeDemoVault } from './demo.ts';
 import { checkRequest, checkWorkspace, securityHeaders } from './guard.ts';
 import { HttpError, notFound, readBody, readJson, sendJson, type Req } from './http.ts';
+import { Phone, type PhoneOptions } from './phone/index.ts';
 import { PROJECT } from './project.ts';
 import { makeRouter } from './routes/index.ts';
 import { forWorkspace, sendStatic } from './static.ts';
@@ -28,6 +29,8 @@ export interface StartOptions {
   port?: number;
   dev?: boolean;
   demo?: boolean;
+  /** How to reach a phone. Without it nothing is asked of the Mac, and all switches are still off. */
+  phone?: PhoneOptions;
   /** Turn off to skip reporting unexpected errors, for tests. */
   log?: (message: string) => void;
 }
@@ -46,7 +49,8 @@ export async function start(options: StartOptions): Promise<Running> {
   const packageFile = await fs.readFile(nodePath.join(PROJECT, 'package.json'), 'utf8');
   const { version } = JSON.parse(packageFile) as { version: string };
   const desk = await Workspaces.start({ folder: options.vaultDir, usual: options.usual ?? expand(USUAL), list, version, demo, log });
-  const router = makeRouter(desk);
+  const phone = await Phone.open(desk, options.phone);
+  const router = makeRouter(desk, phone);
 
   let port = options.port ?? 0;
   let page: (req: http.IncomingMessage, res: http.ServerResponse) => unknown = (req, res) =>
@@ -130,6 +134,7 @@ export async function start(options: StartOptions): Promise<Running> {
       resolve();
     });
   }).catch(async (error: unknown) => {
+    await phone.close();
     await desk.close();
     await closeDev?.();
     throw error;
@@ -143,6 +148,7 @@ export async function start(options: StartOptions): Promise<Running> {
       return desk.ctx;
     },
     close: async () => {
+      await phone.close();
       await desk.close();
       await closeDev?.();
       server.closeAllConnections();
