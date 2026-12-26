@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import { plainName } from '../../../shared/skills.ts';
 import { loadSkills, useRuns } from '../../store/runs.ts';
 import { useSettings } from '../../store/vault.ts';
 import type { BrainNode } from './types.ts';
@@ -18,7 +19,7 @@ export function useSkillNodes(): BrainNode[] {
     if (showSkills) void loadSkills();
   }, [showSkills]);
   return useMemo(
-    () => (showSkills && skills?.length ? skills.map(({ id, name }) => ({ id: PREFIX + id, title: name, area: null, region: 'cerebellum', hue: null, degree: 0, created: 0 })) : NONE),
+    () => (showSkills && skills?.length ? skills.map(({ id, name }) => ({ id: PREFIX + id, title: plainName(name), area: null, region: 'cerebellum', hue: null, degree: 0, created: 0 })) : NONE),
     [showSkills, skills],
   );
 }

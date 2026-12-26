@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Area, NotePath } from '../../../shared/types.ts';
+import { plainName, shortDescription } from '../../../shared/skills.ts';
 import { changeTask } from '../../store/actions.ts';
 import { useRuns } from '../../store/runs.ts';
 import { openNote } from '../../store/tabs.ts';
@@ -140,9 +141,9 @@ export function SkillPanel({ id, onClose }: { id: string; onClose: () => void })
   const skill = useRuns((state) => state.skills?.find((one) => one.id === id));
   if (!skill) return null;
   return (
-    <Panel title={skill.name} label="Chosen skill" onClose={onClose}>
+    <Panel title={plainName(skill.name)} label="Chosen skill" onClose={onClose}>
       <p className={css.facts}>Skill{skill.plugin && <span>From {skill.plugin}</span>}</p>
-      <p className={css.excerpt}>{skill.description}</p>
+      <p className={css.excerpt}>{shortDescription(skill.description)}</p>
       <Button variant="primary" className={css.main} onClick={() => openRun({ skillId: id })}>
         Use this skill
       </Button>
