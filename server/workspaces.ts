@@ -194,6 +194,38 @@ export class Workspaces {
     });
   }
 
+  /** Changes the name or the kind. The files stay where they are. */
+  edit(id: string, input: { name?: unknown; kind?: unknown }): Promise<void> {
+    return this.#next(async () => {
+      const list = await this.#list();
+      const one = list.find(id);
+      if (!one) throw notFound('That workspace is not on the list any more.');
+      const name = input.name === undefined ? one.name : cleanName(input.name);
+      const kind = input.kind === undefined ? one.kind : readKind(input.kind);
+      if (!name) throw badRequest('Give the workspace a name.');
+      if (!kind) throw badRequest('Say if it is for business or personal.');
+      await list.change(({ workspaces }) => ({ workspaces: workspaces.map((other) => (other.id === id ? { ...other, name, kind } : other)) }));
+      const { info, settings, events } = this.ctx;
+      if (id === info.workspace) {
+        info.name = name;
+        info.kind = kind;
+        if (settings.value.name !== name) events.send({ type: 'settings', settings: await settings.update({ name }) });
+      }
+      await this.#tell();
+    });
+  }
+
+  /** Takes a workspace off the list. Its folder and everything in it stays. */
+  remove(id: string): Promise<void> {
+    return this.#next(async () => {
+      const list = await this.#list();
+      if (id === this.ctx.info.workspace) throw conflict('open', 'This workspace is open. Open another one first.');
+      if (!list.find(id)) return;
+      await list.change(({ workspaces }) => ({ workspaces: workspaces.filter((one) => one.id !== id) }));
+      await this.#tell();
+    });
+  }
+
   /** The list as pages show it. Alone there is none. */
   async all(): Promise<WorkspaceInfo[]> {
     const { list } = this.#options;

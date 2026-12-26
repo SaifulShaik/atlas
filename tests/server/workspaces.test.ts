@@ -181,6 +181,46 @@ describe('adding a workspace', () => {
   });
 });
 
+describe('changing the list', () => {
+  it('renames a closed workspace without touching its folder', async () => {
+    await both();
+    const id = idOf(desk.at('Private'));
+    expect((await desk.api('PUT', `/api/workspaces/${id}`, { name: 'Ada' })).status).toBe(200);
+    expect((await desk.list()).workspaces[1]).toMatchObject({ id, name: 'Ada', kind: 'personal' });
+    expect(await fs.readdir(desk.at('Private'))).toEqual(['Health']);
+    await desk.open('Private');
+    expect(desk.app.ctx.settings.value.name).toBe('Ada');
+  });
+
+  it('renames the open one everywhere, and can change its kind', async () => {
+    await both();
+    await desk.api('PUT', `/api/workspaces/${idOf(desk.at('Business'))}`, { name: 'Kitewright Labs', kind: 'personal' });
+    expect((await desk.api('GET', '/api/vault')).body).toMatchObject({ vault: { name: 'Kitewright Labs', kind: 'personal' }, settings: { name: 'Kitewright Labs' } });
+    expect(JSON.parse(await fs.readFile(desk.at('Business/.atlas/settings.json'), 'utf8')).name).toBe('Kitewright Labs');
+  });
+
+  it('refuses a name or a kind that is none', async () => {
+    await both();
+    const id = idOf(desk.at('Private'));
+    for (const change of [{ name: '' }, { name: 5 }, { kind: 'both' }]) expect((await desk.api('PUT', `/api/workspaces/${id}`, change)).status).toBe(400);
+    expect((await desk.api('PUT', '/api/workspaces/nothing', { name: 'x' })).status).toBe(404);
+  });
+
+  it('takes one off the list and leaves its files', async () => {
+    await both();
+    expect((await desk.api('DELETE', `/api/workspaces/${idOf(desk.at('Private'))}`)).status).toBe(200);
+    expect((await desk.list()).workspaces.map(({ name }) => name)).toEqual(['Kitewright']);
+    expect(await fs.readFile(desk.at('Private/Health/Doctor.md'), 'utf8')).toBe('Blood test');
+  });
+
+  it('keeps the open one', async () => {
+    await both();
+    const { status, body } = await desk.api('DELETE', `/api/workspaces/${idOf(desk.at('Business'))}`);
+    expect([status, body.error.code]).toEqual([409, 'open']);
+    expect((await desk.list()).workspaces).toHaveLength(2);
+  });
+});
+
 describe('switching', () => {
   const paths = async (workspace?: string): Promise<string[]> => (await desk.api('GET', '/api/vault', undefined, workspace)).body.notes.map(({ path }: { path: string }) => path);
 
