@@ -3,6 +3,7 @@ import * as fs from 'node:fs/promises';
 import type { Area, Settings, WorkspaceKind } from '../shared/types.ts';
 import { DEFAULT_AREAS, MAX_AREAS, REGIONS, guessAreas, slug, startAreas } from '../shared/areas.ts';
 import { topFolder } from '../shared/paths.ts';
+import { REMIND_DAYS } from '../shared/subscriptions.ts';
 import { badRequest } from './http.ts';
 import type { Vault } from './vault.ts';
 
@@ -14,6 +15,7 @@ export const DEFAULT_SETTINGS: Settings = {
   folders: { inbox: 'Inbox', daily: 'Daily', templates: 'Templates', files: 'Files' },
   brain: { spin: true, labels: 'few', showSkills: true, showDefects: true },
   editor: { spellcheck: true, wide: false },
+  reminders: { days: REMIND_DAYS },
   remoteImages: false,
   skills: { model: '', starred: [], areas: {} },
 };
@@ -25,6 +27,7 @@ const text = (value: unknown, fallback: string, max = 200): string =>
 const flag = (value: unknown, fallback: boolean): boolean => (typeof value === 'boolean' ? value : fallback);
 const pick = <T extends string>(value: unknown, options: readonly T[], fallback: T): T =>
   options.includes(value as T) ? (value as T) : fallback;
+const days = (value: unknown, fallback: number): number => (Number.isInteger(value) && Number(value) >= 0 && Number(value) <= 90 ? Number(value) : fallback);
 const strings = (value: unknown): string[] =>
   Array.isArray(value) ? [...new Set(value.filter((item): item is string => typeof item === 'string'))].slice(0, 2000) : [];
 const folder = (value: unknown, fallback: string): string => {
@@ -38,6 +41,7 @@ export function readSettings(input: unknown, base: Settings = DEFAULT_SETTINGS):
   const folders = object(from.folders);
   const brain = object(from.brain);
   const editor = object(from.editor);
+  const reminders = object(from.reminders);
   const skills = object(from.skills);
   return {
     version: 1,
@@ -60,6 +64,7 @@ export function readSettings(input: unknown, base: Settings = DEFAULT_SETTINGS):
       spellcheck: flag(editor.spellcheck, base.editor.spellcheck),
       wide: flag(editor.wide, base.editor.wide),
     },
+    reminders: { days: days(reminders.days, base.reminders.days) },
     remoteImages: flag(from.remoteImages, base.remoteImages),
     skills: {
       model: typeof skills.model === 'string' && /^[\w.:[\]-]{0,80}$/.test(skills.model) ? skills.model : base.skills.model,

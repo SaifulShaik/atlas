@@ -32,6 +32,7 @@ export const useVault = create<VaultState>()(() => ({
     folders: { inbox: 'Inbox', daily: 'Daily', templates: 'Templates', files: 'Files' },
     brain: { spin: true, labels: 'few', showSkills: true, showDefects: true },
     editor: { spellcheck: true, wide: false },
+    reminders: { days: 3 },
     remoteImages: false,
     skills: { model: '', starred: [], areas: {} },
   },

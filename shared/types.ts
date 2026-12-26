@@ -112,6 +112,8 @@ export interface Settings {
   /** `showDefects` colours an area red by what is wrong in it. */
   brain: { spin: boolean; labels: 'none' | 'few' | 'all'; showSkills: boolean; showDefects: boolean };
   editor: { spellcheck: boolean; wide: boolean };
+  /** Days of warning before a payment. A subscription can have its own number. */
+  reminders: { days: number };
   /** Remote images can reveal when you open a note, so they are off by default. */
   remoteImages: boolean;
   skills: {
