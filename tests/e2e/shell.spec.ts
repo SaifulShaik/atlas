@@ -38,3 +38,18 @@ test('uses a drawer on small screens', async ({ page }) => {
   await expect(page).toHaveURL(/\/company$/);
   await expect(page.getByRole('navigation', { name: 'Views' })).toBeHidden();
 });
+
+test('remembers a shortcut pressed while the notes still load', async ({ page }) => {
+  let answer = (): void => {};
+  const asked = new Promise<void>((resolve) => (answer = resolve));
+  await page.route('**/api/vault', async (route) => {
+    await asked;
+    await route.continue();
+  });
+  await page.goto('/today');
+  await expect(page.getByLabel('Opening your notes')).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+Shift+f');
+  await expect(page).toHaveURL(/\/today$/);
+  answer();
+  await expect(page.getByRole('textbox', { name: 'Search all notes' })).toBeFocused();
+});

@@ -32,6 +32,8 @@ export interface Command {
   icon?: LucideIcon;
   /** Shortcut such as "mod+k". "alt+…" shortcuts are ignored while typing. */
   keys?: string;
+  /** Other shortcuts that do the same, for people who know them from another app. */
+  alsoKeys?: string[];
   /** More words people may search for. */
   words?: string;
   /** Hides the command when it makes no sense right now. */
@@ -42,8 +44,8 @@ export interface Command {
 const resolvedTheme = (): string => document.documentElement.dataset.theme ?? 'dark';
 
 const base: Command[] = [
-  { id: 'find', title: 'Find a note or command', group: 'Do', icon: Search, keys: 'mod+k', run: () => openPalette('all') },
-  { id: 'commands', title: 'Show all commands', group: 'Do', icon: Search, keys: 'mod+shift+p', run: () => openPalette('commands') },
+  { id: 'find', title: 'Find a note or command', group: 'Do', icon: Search, keys: 'mod+k', alsoKeys: ['mod+o'], run: () => openPalette('all') },
+  { id: 'commands', title: 'Show all commands', group: 'Do', icon: Search, keys: 'mod+shift+p', alsoKeys: ['mod+p'], run: () => openPalette('commands') },
   { id: 'capture', title: 'Capture a thought', group: 'Do', icon: SquarePen, keys: 'mod+j', words: 'quick add inbox jot', run: () => openCapture() },
   { id: 'new-note', title: 'Create a note', group: 'Note', icon: FilePlus2, keys: 'alt+n', words: 'new', run: () => createNote(useVault.getState().settings.folders.inbox) },
   { id: 'daily', title: "Open today's note", group: 'Note', icon: CalendarDays, keys: 'alt+d', words: 'daily journal', run: () => openDaily() },
@@ -76,19 +78,31 @@ export const useCommands = (): Command[] => useCommandStore((state) => state.com
 export const allCommands = (): Command[] => useCommandStore.getState().commands.filter((command) => command.when?.() ?? true);
 export const commandKeys = (id: string): string | undefined => useCommandStore.getState().commands.find((command) => command.id === id)?.keys;
 
-/** Listens for shortcuts everywhere in the app. */
+/** Listens for shortcuts everywhere in the app. One that comes while the notes still load waits for them. */
 export function listenForKeys(): () => void {
+  let early: Command | null = null;
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.defaultPrevented || event.isComposing || useUi.getState().dialog) return;
     const typing = isTyping(event.target);
     for (const command of allCommands()) {
-      if (!command.keys || !matchesKeys(event, command.keys)) continue;
-      if (typing && command.keys.startsWith('alt+')) continue;
+      const keys = [command.keys, ...(command.alsoKeys ?? [])].find((wanted) => wanted && matchesKeys(event, wanted));
+      if (!keys || (typing && keys.startsWith('alt+'))) continue;
       event.preventDefault();
-      void command.run();
+      if (useVault.getState().status === 'ready') void command.run();
+      else early = command;
       return;
     }
   };
+  const stop = useVault.subscribe(({ status, info }) => {
+    if (!early || status !== 'ready') return;
+    const command = early;
+    early = null;
+    // A new workspace starts with the welcome screen, which has no shortcuts.
+    if (!info.firstRun) void command.run();
+  });
   addEventListener('keydown', onKeyDown);
-  return () => removeEventListener('keydown', onKeyDown);
+  return () => {
+    stop();
+    removeEventListener('keydown', onKeyDown);
+  };
 }

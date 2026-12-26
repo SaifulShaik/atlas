@@ -1,5 +1,6 @@
 import { Menu as MenuIcon, PanelLeft, Search, SquarePen } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import Palette from '../features/palette/index.tsx';
 import { startPlugins } from '../features/plugins/host.ts';
 import { cx } from '../lib/cx.ts';
 import { openCapture, openPalette, toggleSidebar, useUi } from '../store/ui.ts';
@@ -15,7 +16,6 @@ import { Sidebar } from './Sidebar.tsx';
 import { useTheme } from './theme.ts';
 import { renderView } from './views.tsx';
 
-const Palette = lazy(() => import('../features/palette/index.tsx'));
 const Capture = lazy(() => import('../features/capture/index.tsx'));
 const RunDialog = lazy(() => import('../features/skills/RunDialog.tsx'));
 const LinkPreview = lazy(() => import('../features/notes/LinkPreview.tsx'));
@@ -29,7 +29,6 @@ function Shell() {
   const { sidebarOpen, drawerOpen, palette, capture, run } = useUi();
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
-  useEffect(listenForKeys, []);
   const title = route.view === 'note' ? route.path.replace(/^.*\/|\.md$/g, '') : TITLES[route.view]!;
 
   useEffect(() => {
@@ -76,8 +75,9 @@ function Shell() {
           </ErrorBoundary>
         </section>
       </main>
+      {/* Not next to parts that load later: they would hold it back, and the first letters would be lost. */}
+      {palette && <Palette />}
       <Suspense fallback={null}>
-        {palette && <Palette />}
         {capture && <Capture />}
         {run && <RunDialog />}
         <LinkPreview />
@@ -89,8 +89,10 @@ function Shell() {
 export function App() {
   const { status, error, info } = useVault();
   const [welcomed, setWelcomed] = useState(false);
+  const welcome = info.firstRun && !welcomed;
   useTheme();
   useEffect(connect, []);
+  useEffect(() => (welcome ? undefined : listenForKeys()), [welcome]);
   useEffect(() => {
     if (status === 'ready') startPlugins();
   }, [status]);
@@ -113,7 +115,7 @@ export function App() {
   }
   return (
     <>
-      {info.firstRun && !welcomed ? (
+      {welcome ? (
         <Suspense fallback={null}>
           <Welcome onDone={() => setWelcomed(true)} />
         </Suspense>
