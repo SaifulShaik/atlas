@@ -66,6 +66,8 @@
   --accent-tint: #2b140c;
   --on-accent: #140602;
 
+  /* What is wrong in the brain. Red without orange, so that it is neither the accent nor Marketing. Always with a word or a shape. */
+  --defect: #d90f1c;
   --danger: #ff7a85;
   --warn: #e0ae45;
   --ok: #57bd8c;
@@ -105,6 +107,7 @@
   --accent-tint: #fbe5dc;
   --on-accent: #ffffff;
 
+  --defect: #9a0b14;
   --danger: #b4233a;
   --warn: #8a5a00;
   --ok: #1a7048;
