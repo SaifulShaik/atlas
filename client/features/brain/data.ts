@@ -27,9 +27,25 @@ export function toBrainData(notes: Map<NotePath, NoteMeta>, graph: Graph, settin
   return { nodes, edges };
 }
 
+const sameNode = (a: BrainNode, b: BrainNode | undefined): boolean =>
+  !!b && a.id === b.id && a.title === b.title && a.region === b.region && a.hue === b.hue && a.degree === b.degree && a.created === b.created;
+
+let latest: BrainData = { nodes: [], edges: [] };
+
+/** Most edits change neither notes nor links. Keeping the old object then saves all the work that follows from it. */
+export function steady(next: BrainData): BrainData {
+  const same =
+    next.nodes.length === latest.nodes.length &&
+    next.edges.length === latest.edges.length &&
+    next.nodes.every((node, i) => sameNode(node, latest.nodes[i])) &&
+    next.edges.every(([from, to], i) => from === latest.edges[i]![0] && to === latest.edges[i]![1]);
+  if (!same) latest = next;
+  return latest;
+}
+
 export function useBrainData(): BrainData {
   const notes = useNotes();
   const graph = useGraph();
   const settings = useSettings();
-  return useMemo(() => toBrainData(notes, graph, settings), [notes, graph, settings]);
+  return useMemo(() => steady(toBrainData(notes, graph, settings)), [notes, graph, settings]);
 }

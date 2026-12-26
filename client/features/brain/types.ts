@@ -37,6 +37,10 @@ export interface BrainCanvasProps {
   focus?: NotePath | null;
   /** One region glows and the rest dims. */
   highlight?: BrainRegion | null;
+  /** Colour step of each region's area, for regions that have no notes yet. */
+  hues?: Partial<Record<BrainRegion, number>>;
+  /** Only these notes stay bright, for example the hits of a search. */
+  matches?: ReadonlySet<string> | null;
   labels?: 'none' | 'few' | 'all';
   /** Slowly turns while nobody touches it. Always still with reduced motion. */
   spin?: boolean;
@@ -44,6 +48,10 @@ export interface BrainCanvasProps {
   interactive?: boolean;
   /** Moves the brain off centre, as a share of the size: { x: 0.1, y: 0 }. */
   offset?: { x: number; y: number };
+  /** CSS pixels at the edges that something else covers. The brain stays in the middle of the rest and fits into it. */
+  inset?: { top?: number; right?: number; bottom?: number };
+  /** A new value turns the brain back to its first view. */
+  resetKey?: number;
   onHover?: (node: BrainNode | null, at: { x: number; y: number } | null) => void;
   onSelect?: (node: BrainNode | null) => void;
   /** Double click or Enter. */
