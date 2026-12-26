@@ -123,7 +123,7 @@ export function BrainSettings() {
           onChange={(value) => void updateSettings({ brain: { labels: value } })}
         />
       </div>
-      <Switch label="Turn slowly" hint="Only while nobody touches it. It stays still when your computer asks for less motion." checked={spin} onChange={(on) => void updateSettings({ brain: { spin: on } })} />
+      <Switch label="Let the brain turn by itself" hint="For a few moments after you open or touch it. Then it rests, so your computer stays cool. It never turns when your computer asks for less motion." checked={spin} onChange={(on) => void updateSettings({ brain: { spin: on } })} />
       <Switch label="Show skills" hint="As points in the cerebellum, at the back." checked={showSkills} onChange={(on) => void updateSettings({ brain: { showSkills: on } })} />
     </>
   );

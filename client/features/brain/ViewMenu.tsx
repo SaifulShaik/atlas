@@ -23,7 +23,7 @@ export function ViewMenu({ onReset }: { onReset: () => void }) {
           { heading: 'Names' },
           ...NAMES.map(([value, label]) => ({ label, checked: labels === value, run: () => updateSettings({ brain: { labels: value } }) })),
           '-',
-          { label: 'Turn slowly', checked: spin, run: () => updateSettings({ brain: { spin: !spin } }) },
+          { label: 'Turn by itself', checked: spin, run: () => updateSettings({ brain: { spin: !spin } }) },
           { label: 'Show skills', checked: showSkills, run: () => updateSettings({ brain: { showSkills: !showSkills } }) },
           '-',
           { label: 'Reset the view', run: onReset },

@@ -112,11 +112,11 @@ test('remembers how the brain should look', async ({ page }) => {
     await page.getByRole('menuitemradio', { name }).click();
   };
   await choose('All names that fit');
-  await choose('Turn slowly');
+  await choose('Turn by itself');
   await page.reload();
   await page.getByRole('button', { name: 'Brain options' }).click();
   await expect(page.getByRole('menuitemradio', { name: 'All names that fit' })).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByRole('menuitemradio', { name: 'Turn slowly' })).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByRole('menuitemradio', { name: 'Turn by itself' })).toHaveAttribute('aria-checked', 'false');
 });
 
 test.describe('without any notes', () => {
