@@ -1,5 +1,6 @@
 import { Menu as MenuIcon, PanelLeft, Search, SquarePen } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import Capture from '../features/capture/index.tsx';
 import Palette from '../features/palette/index.tsx';
 import { startPlugins } from '../features/plugins/host.ts';
 import { cx } from '../lib/cx.ts';
@@ -16,7 +17,6 @@ import { Sidebar } from './Sidebar.tsx';
 import { useTheme } from './theme.ts';
 import { renderView } from './views.tsx';
 
-const Capture = lazy(() => import('../features/capture/index.tsx'));
 const RunDialog = lazy(() => import('../features/skills/RunDialog.tsx'));
 const LinkPreview = lazy(() => import('../features/notes/LinkPreview.tsx'));
 const Welcome = lazy(() => import('../features/welcome/index.tsx'));
@@ -77,8 +77,8 @@ function Shell() {
       </main>
       {/* Not next to parts that load later: they would hold it back, and the first letters would be lost. */}
       {palette && <Palette />}
+      {capture && <Capture />}
       <Suspense fallback={null}>
-        {capture && <Capture />}
         {run && <RunDialog />}
         <LinkPreview />
       </Suspense>

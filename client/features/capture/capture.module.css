@@ -1,0 +1,199 @@
+.window {
+  overflow: hidden auto;
+}
+
+.over {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.inside {
+  display: grid;
+}
+
+.text {
+  width: 100%;
+  min-height: 7.5rem;
+  max-height: 46dvh;
+  padding: var(--s4) var(--s5);
+  border: 0;
+  outline: none;
+  background: none;
+  font-size: var(--fs-md);
+  line-height: 1.55;
+  resize: none;
+  field-sizing: content;
+}
+
+/* The whole window belongs to this field, and the caret shows where typing goes. */
+.text:focus-visible {
+  outline: none;
+}
+
+.text::placeholder {
+  color: var(--text-3);
+}
+
+.hints:not(:empty) {
+  display: grid;
+  gap: var(--s3);
+  padding: 0 var(--s5) var(--s3);
+}
+
+.inside > [role='alert'] {
+  margin: 0 var(--s5) var(--s3);
+}
+
+.pieces {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pieces li {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 1.875rem;
+  border-top: 1px solid var(--line);
+}
+
+.pieces li > .when {
+  flex: none;
+  margin-left: auto;
+}
+
+.when,
+.more,
+.pieces li.more {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.box {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 1px solid var(--line-control);
+  border-radius: var(--r-sm);
+}
+
+.split {
+  display: grid;
+  gap: var(--s2);
+}
+
+.idea {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+  min-height: var(--control);
+  margin: 0 calc(-1 * var(--s2));
+  padding: 0 var(--s2);
+  border-radius: var(--r-md);
+  color: var(--text-2);
+  text-align: left;
+}
+
+.idea:hover {
+  background: var(--hover);
+}
+
+.idea strong {
+  color: var(--text);
+  font-weight: 550;
+}
+
+.idea > span:not(.why) {
+  flex: none;
+}
+
+.why {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.tab {
+  flex: none;
+  margin-left: auto;
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  color: var(--text-3);
+  font: inherit;
+  font-size: var(--fs-xs);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+  padding: var(--s2) var(--s3);
+  border-top: 1px solid var(--line);
+}
+
+.place,
+.today {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+  max-width: 14rem;
+  height: var(--control);
+  padding: 0 var(--s2);
+  border-radius: var(--r-md);
+}
+
+.place:hover {
+  background: var(--hover);
+}
+
+.place svg,
+.today svg {
+  flex: none;
+  color: var(--text-2);
+}
+
+.asTask {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  height: var(--control);
+  padding: 0 var(--s2);
+  color: var(--text-2);
+}
+
+.asTask input {
+  accent-color: var(--accent);
+}
+
+.gap {
+  flex: 1;
+}
+
+.save {
+  margin-left: auto;
+}
+
+.save span {
+  color: inherit;
+}
+
+.pile {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s4) var(--s5);
+}
+
+.pileHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pileHead h2 {
+  font-size: var(--fs-md);
+}
