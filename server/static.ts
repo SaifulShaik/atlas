@@ -16,8 +16,11 @@ const TYPES: Record<string, string> = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
+/** Tells the page which workspace it is for. Ids are plain letters and digits. */
+export const forWorkspace = (html: string, id: string): string => html.replace('name="atlas-workspace" content=""', `name="atlas-workspace" content="${id}"`);
+
 /** Sends the built app. Every address without a file ending gets the app itself, which picks the view. */
-export async function sendStatic(root: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
+export async function sendStatic(root: string, workspace: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
   let pathname: string;
   try {
     pathname = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname);
@@ -31,6 +34,13 @@ export async function sendStatic(root: string, req: IncomingMessage, res: Server
   const stat = file.startsWith(root + nodePath.sep) ? await fs.stat(file).catch(() => null) : null;
   if (!stat?.isFile()) {
     res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Not found');
+    return;
+  }
+  if (isPage) {
+    const html = Buffer.from(forWorkspace(await fs.readFile(file, 'utf8'), workspace));
+    // Never from a cache: the back button would bring a page of a workspace that is closed.
+    res.writeHead(200, { 'content-type': TYPES['.html'], 'content-length': html.length, 'cache-control': 'no-store' });
+    res.end(req.method === 'HEAD' ? undefined : html);
     return;
   }
   res.writeHead(200, {

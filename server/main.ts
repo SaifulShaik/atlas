@@ -12,7 +12,7 @@ import { HttpError, notFound, readBody, readJson, sendJson, type Req } from './h
 import { openVault } from './open.ts';
 import { PROJECT } from './project.ts';
 import { makeRouter } from './routes/index.ts';
-import { sendStatic } from './static.ts';
+import { forWorkspace, sendStatic } from './static.ts';
 
 export { PROJECT };
 
@@ -43,7 +43,7 @@ export async function start(options: StartOptions): Promise<Running> {
 
   let port = options.port ?? 0;
   let page: (req: http.IncomingMessage, res: http.ServerResponse) => unknown = (req, res) =>
-    sendStatic(nodePath.join(PROJECT, 'dist/client'), req, res);
+    sendStatic(nodePath.join(PROJECT, 'dist/client'), ctx.info.workspace, req, res);
 
   const server = http.createServer(async (req, res) => {
     try {
@@ -105,7 +105,8 @@ export async function start(options: StartOptions): Promise<Running> {
       vite.middlewares(req, res, async () => {
         const html = await fs.readFile(nodePath.join(PROJECT, 'index.html'), 'utf8');
         res.setHeader('content-type', 'text/html; charset=utf-8');
-        res.end(await vite.transformIndexHtml(req.url ?? '/', html));
+        res.setHeader('cache-control', 'no-store');
+        res.end(await vite.transformIndexHtml(req.url ?? '/', forWorkspace(html, ctx.info.workspace)));
       });
     };
   }
