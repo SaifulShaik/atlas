@@ -146,6 +146,9 @@
 /* ---------- Options ---------- */
 
 .menu {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
   position: absolute;
   z-index: 1;
   right: calc(var(--open) + var(--s3));

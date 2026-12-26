@@ -15,7 +15,7 @@ import { AreaPanel, NotePanel, SkillPanel } from './Panel.tsx';
 import { Search, useNoteSearch } from './Search.tsx';
 import { isSkill, skillId, useSkillNodes } from './skills.ts';
 import { useSize } from './useSize.ts';
-import { ViewMenu } from './ViewMenu.tsx';
+import { ViewMenu, type Only } from './ViewMenu.tsx';
 
 const BrainCanvas = lazy(() => import('./BrainCanvas.tsx'));
 
@@ -35,6 +35,7 @@ export default function BrainView() {
   const [near, setNear] = useState<BrainRegion | null>(null);
   const [kept, setKept] = useState<AreaId | null>(null);
   const [resetKey, setResetKey] = useState(0);
+  const [only, setOnly] = useState<Only>(null);
   const [query, setQuery] = useState('');
   const red = useRedness();
   const hits = useNoteSearch(useDeferredValue(query), notes.nodes);
@@ -43,7 +44,10 @@ export default function BrainView() {
 
   const data = useMemo(() => (skills.length ? { nodes: [...notes.nodes, ...skills], edges: notes.edges } : notes), [notes, skills]);
   const hues = useMemo(() => Object.fromEntries(areas.map((area) => [area.region, area.hue])), [areas]);
-  const matches = useMemo(() => hits && new Set(hits.map(({ item }) => item.id)), [hits]);
+  const matches = useMemo(() => {
+    if (hits) return new Set(hits.map(({ item }) => item.id));
+    return only && new Set(notes.nodes.filter(({ mark }) => mark && (mark === 'defect') === (only === 'defects')).map(({ id }) => id));
+  }, [hits, only, notes]);
 
   const wanted = route.view === 'brain' ? route.note : undefined;
   const chosen = wanted && data.nodes.some((node) => node.id === wanted) ? wanted : null;
@@ -56,7 +60,8 @@ export default function BrainView() {
   const close = (): void => {
     if (query) setQuery('');
     else if (chosen) choose(null);
-    else setKept(null);
+    else if (kept) setKept(null);
+    else setOnly(null);
   };
 
   useEffect(() => {
@@ -106,7 +111,7 @@ export default function BrainView() {
         </div>
       )}
       <Areas kept={kept} onKeep={(id) => (setKept(id), id && chosen && choose(null))} onNear={setNear} />
-      <ViewMenu onReset={() => setResetKey((key) => key + 1)} />
+      <ViewMenu only={only} onOnly={setOnly} onReset={() => setResetKey((key) => key + 1)} />
       {chosen && isSkill(chosen) ? (
         <SkillPanel key="skill" id={skillId(chosen)} onClose={() => choose(null)} />
       ) : chosen ? (
