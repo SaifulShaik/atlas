@@ -1,0 +1,337 @@
+/*
+ * Names line up with the names of the views above. The dot of an area sits under their icons,
+ * and a thin line leads from the dot down past everything inside.
+ */
+.explorer {
+  --row: 1.75rem;
+  --label: 2.3125rem;
+  --indent: 0.875rem;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--row);
+  margin-bottom: 0.125rem;
+  padding: 0 0.75rem 0 1.125rem;
+}
+
+.head h2 {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+
+.scroller {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+}
+
+.tree {
+  position: relative;
+  margin: 0 var(--s2) var(--s4);
+}
+
+.probe {
+  position: absolute;
+  width: 0;
+  height: var(--row);
+}
+
+.row {
+  position: absolute;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  height: var(--row);
+  padding: 0 0.625rem 0 calc(var(--label) + max(0, var(--level) - 2) * var(--indent));
+  border-radius: var(--r-md);
+  color: var(--text-2);
+  cursor: pointer;
+  user-select: none;
+}
+
+/* The line under an area's dot. */
+.row:not([aria-level='1'])::before,
+.row::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 1.125rem;
+  border-left: 1px solid var(--line);
+  pointer-events: none;
+}
+
+/* Lines under the arrows of the folders around this one. */
+.row::after {
+  left: 1.6875rem;
+  width: calc(max(0, var(--level) - 2) * var(--indent));
+  border: 0;
+  background: repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px var(--indent));
+}
+
+.row:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.row:focus-visible {
+  outline-offset: -2px;
+}
+
+.row > :global([aria-hidden]):not(.chevron) {
+  position: absolute;
+  left: 0.90625rem;
+}
+
+.area {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.chevron {
+  position: absolute;
+  left: calc(var(--label) + max(0, var(--level) - 2) * var(--indent) - 1.0625rem);
+  color: var(--text-3);
+  transition: rotate var(--fast);
+}
+
+.row[aria-level='1'] > .chevron {
+  left: 0.0625rem;
+}
+
+.row[aria-expanded='true'] > .chevron {
+  rotate: 90deg;
+}
+
+.name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.count {
+  margin-left: auto;
+  padding-left: var(--s2);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: none;
+  flex: none;
+  margin-right: -0.5rem;
+  margin-left: auto;
+}
+
+.row:is(:hover, :focus, :focus-within) > .actions {
+  display: flex;
+}
+
+.row:is(:hover, :focus, :focus-within) > .count {
+  display: none;
+}
+
+.current,
+.current:hover {
+  background: var(--accent-tint);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.target,
+.target:hover {
+  background: var(--accent-tint);
+  border-radius: 0;
+  color: var(--text);
+}
+
+.dragged {
+  opacity: 0.45;
+}
+
+.empty,
+.empty:hover {
+  color: var(--text-3);
+}
+
+.add {
+  flex: none;
+  color: var(--text-2);
+  text-decoration: underline;
+  text-decoration-color: var(--text-3);
+  text-underline-offset: 0.18em;
+}
+
+.empty:hover .add {
+  color: var(--text);
+}
+
+.naming,
+.naming:hover {
+  z-index: 1;
+  padding-right: 0;
+  background: none;
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  height: 1.5rem;
+  margin-left: -0.4375rem;
+  padding: 0 0.375rem;
+  border: 1px solid var(--line-control);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  color: var(--text);
+  font-weight: 400;
+}
+
+.input:focus-visible {
+  border-color: transparent;
+  outline-offset: -1px;
+}
+
+.input[aria-invalid='true'] {
+  outline-color: var(--danger);
+}
+
+.problem {
+  position: absolute;
+  top: calc(100% + 1px);
+  right: 0;
+  left: calc(var(--label) - 0.4375rem);
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  color: var(--danger);
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+}
+
+/* Follows the pointer while a row is dragged. */
+.ghost {
+  position: fixed;
+  top: -10rem;
+  left: 0;
+  max-width: 16rem;
+  padding: 0.3rem 0.625rem;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.picker {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s4) var(--s2) var(--s2);
+}
+
+.picker > :not(.places) {
+  margin: 0 var(--s2);
+}
+
+.picker > .input {
+  width: auto;
+  height: var(--control);
+  padding: 0 0.625rem;
+  border-radius: var(--r-md);
+}
+
+.picker h2 {
+  overflow-wrap: anywhere;
+}
+
+.places {
+  max-height: min(24rem, 50dvh);
+  overflow-y: auto;
+}
+
+.place {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: var(--control);
+  padding: 0 var(--s2);
+  border-radius: var(--r-md);
+  cursor: pointer;
+}
+
+.place[aria-selected='true'] {
+  background: var(--pressed);
+}
+
+.around {
+  flex: none;
+  max-width: 45%;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.none {
+  padding-bottom: var(--s3);
+  color: var(--text-2);
+}
+
+@media (max-width: 47.5rem) {
+  .explorer {
+    --row: 2.5rem;
+  }
+
+  .input {
+    height: 2.25rem;
+  }
+
+  .place {
+    min-height: 2.5rem;
+  }
+}
+
+/* Without a pointer that hovers, the menu button is always there. */
+@media (max-width: 47.5rem), (hover: none) {
+  .row > .actions {
+    display: flex;
+    margin-left: 0;
+  }
+
+  .row > .count,
+  .row:is(:hover, :focus, :focus-within) > .count {
+    display: block;
+  }
+
+  .row > .name {
+    flex: 1;
+  }
+
+  .actions [data-act='new'] {
+    display: none;
+  }
+
+  .row > .actions button {
+    width: 2.5rem;
+    min-height: 2.5rem;
+  }
+}
