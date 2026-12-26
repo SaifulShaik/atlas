@@ -51,7 +51,7 @@ function draw(canvas: HTMLCanvasElement, brain: Brain, data: BrainData, path: No
   context.scale(ratio, ratio);
 
   const colors = readColors(canvas);
-  const regions = new Float32Array(REGION_LIST.length * 4).fill(0.8);
+  const regions = new Float32Array(REGION_LIST.flatMap(() => [...colors.ink, 0.8]));
   const view = new View();
   view.resize(clientWidth, clientHeight);
   // Halfway between the usual view and the side the note is on: it is in sight and the brain still looks like one.

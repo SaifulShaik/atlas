@@ -12,7 +12,14 @@ const STEPS = 10;
 /** Draws the dots without WebGL. `every` leaves some out, for small pictures. */
 export function drawDots(context: CanvasRenderingContext2D, view: View, dots: BrainDots, { colors, regions }: Pick<Picture, 'colors' | 'regions'>, every = 1): void {
   const size = 1.75 * dotRadius(view.scale);
-  const steps = Array.from({ length: STEPS }, () => new Path2D());
+  // One set of steps for each colour. Most of the time every region has the colour of the ink.
+  const paths = new Map<string, Path2D[]>();
+  const stepsOf = Array.from({ length: regions.length / 4 }, (_, region) => {
+    const color = regions.subarray(region * 4, region * 4 + 3).join(' ');
+    const steps = paths.get(color) ?? Array.from({ length: STEPS }, () => new Path2D());
+    paths.set(color, steps);
+    return steps;
+  });
   const { positions, normals, rise } = dots;
   const { eye, light, at } = view;
   for (let i = 0; i < dots.count; i += every) {
@@ -28,12 +35,15 @@ export function drawDots(context: CanvasRenderingContext2D, view: View, dots: Br
     const step = Math.round(Math.min(1, tone * (0.42 + 0.58 * rise[i]!) * seen * regions[dots.regions[i]! * 4 + 3]!) * STEPS);
     if (!step) continue;
     view.project(x, y, z);
-    steps[step - 1]!.rect(at.x - size / 2, at.y - size / 2, size, size);
+    stepsOf[dots.regions[i]!]![step - 1]!.rect(at.x - size / 2, at.y - size / 2, size, size);
   }
-  steps.forEach((path, i) => {
-    context.fillStyle = css(colors.ink, (i + 1) / STEPS);
-    context.fill(path);
-  });
+  for (const [color, steps] of paths) {
+    const [r = 0, g = 0, b = 0] = color.split(' ').map(Number);
+    steps.forEach((path, i) => {
+      context.fillStyle = css([r, g, b], (i + 1) / STEPS);
+      context.fill(path);
+    });
+  }
 }
 
 /** Draws one link. `alpha` is its strength in plain sight. */
