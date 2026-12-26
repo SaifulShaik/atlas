@@ -83,7 +83,9 @@ export interface ClaudeTask {
   /** The vault. Claude cannot read outside of it. */
   cwd: string;
   /** One more folder it may read: the skill's own. */
-  extra: string;
+  extra: string | null;
+  /** Tools it may use, out of `TOOLS`. None at all when everything it needs is in the prompt. */
+  tools?: string[];
   model: string;
   /** In US dollars. Claude Code stops by itself when it is reached. */
   budget: number;
@@ -91,17 +93,17 @@ export interface ClaudeTask {
 
 export const TOOLS = ['Glob', 'Grep', 'Read'];
 
-export function claudeArgs({ rules, answer, extra, model, budget }: Omit<ClaudeTask, 'prompt' | 'cwd'>): string[] {
+export function claudeArgs({ rules, answer, extra, tools = TOOLS, model, budget }: Omit<ClaudeTask, 'prompt' | 'cwd'>): string[] {
   return [
     '-p',
     '--restricted',
     '--strict-mcp-config',
     '--no-session-persistence',
-    ...['--tools', TOOLS.join(',')],
+    ...['--tools', tools.join(',')],
     // Earlier drafts and the trash are no material, and the other two can hold secrets.
     ...['--disallowedTools', `Read(./${APP_DIR}/**)`, 'Read(./.git/**)', 'Read(**/.env*)'],
     ...['--permission-prompts', 'none'],
-    ...['--add-dir', extra],
+    ...(extra === null ? [] : ['--add-dir', extra]),
     ...['--max-budget-usd', String(budget)],
     ...['--output-format', 'stream-json', '--verbose', '--include-partial-messages'],
     ...['--json-schema', JSON.stringify(answer)],
