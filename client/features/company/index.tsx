@@ -4,6 +4,7 @@ import type { AreaId } from '../../../shared/types.ts';
 import { go, useRoute } from '../../app/router.ts';
 import { cx } from '../../lib/cx.ts';
 import { useToday } from '../../lib/useToday.ts';
+import { useRedness } from '../../store/records.ts';
 import { openNote } from '../../store/tabs.ts';
 import { useRuns } from '../../store/runs.ts';
 import { useUi } from '../../store/ui.ts';
@@ -37,6 +38,7 @@ export default function CompanyView() {
   const settings = useSettings();
   const runs = useRuns((state) => state.runs);
   const data = useBrainData();
+  const red = useRedness();
   const today = useToday();
   const sidebarOpen = useUi((state) => state.sidebarOpen);
   const wanted = useRoute(({ route }) => (route.view === 'company' ? route.area : undefined));
@@ -158,6 +160,7 @@ export default function CompanyView() {
               label={`Brain of ${kind === 'personal' ? 'your areas' : 'the company'}. The areas follow as a list. The arrow keys turn it.`}
               highlight={chosen?.area.region ?? null}
               hues={hues}
+              red={red}
               labels="none"
               spin={false}
               interactive={!narrow}
