@@ -4,6 +4,7 @@ import nodePath from 'node:path';
 import { test as base, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { start, type Running } from '../../server/main.ts';
+import { WorkspaceList } from '../../server/workspaces/list.ts';
 import { makeVault, type VaultKind } from '../helpers/browser.ts';
 
 // Tests never look at the skills of the computer they run on. `fakeClaude()` puts invented ones in place.
@@ -17,15 +18,19 @@ process.env.ATLAS_CONFIG ??= nodePath.join(os.tmpdir(), 'atlas-test-config');
  * Change the vault with `test.use({ vault: { 'Inbox/A.md': 'text' } })`.
  * Tests use the finished build. Set ATLAS_DEV=1 to test the source files instead.
  */
-export const test = base.extend<{ vault: VaultKind; app: Running & { dir: string; read: (path: string) => Promise<string> } }>({
+export const test = base.extend<{ vault: VaultKind; listed: boolean; app: Running & { dir: string; aside: string; read: (path: string) => Promise<string> } }>({
   vault: ['sample', { option: true }],
-  app: async ({ vault }, use) => {
+  /** Gives the server a list of workspaces of its own. Folders for more of them go into `app.aside`. */
+  listed: [false, { option: true }],
+  app: async ({ vault, listed }, use) => {
     const dir = await makeVault(vault);
+    const aside = await fs.realpath(await fs.mkdtemp(nodePath.join(os.tmpdir(), 'atlas-aside-')));
     process.env.ATLAS_STILL = '1';
-    const app = await start({ vaultDir: dir, dev: process.env.ATLAS_DEV === '1' });
-    await use({ ...app, dir, read: (path) => fs.readFile(`${dir}/${path}`, 'utf8') });
+    const list = listed ? await WorkspaceList.open(nodePath.join(aside, 'config')) : undefined;
+    const app = await start({ vaultDir: dir, list, dev: process.env.ATLAS_DEV === '1' });
+    await use({ ...app, dir, aside, read: (path) => fs.readFile(`${dir}/${path}`, 'utf8') });
     await app.close();
-    await fs.rm(dir, { recursive: true, force: true });
+    for (const folder of [dir, aside]) await fs.rm(folder, { recursive: true, force: true });
   },
   baseURL: async ({ app }, use) => use(app.url),
   // A test also fails when the page reports an error nobody expected.
