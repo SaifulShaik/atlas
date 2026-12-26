@@ -26,3 +26,16 @@ export function readAmount(text: string): Amount | null {
   const value = Number(`${whole.replace(/[.,]/g, '')}.${part || 0}`);
   return Number.isFinite(value) && value < 1e9 ? { value, currency } : null;
 }
+
+/** "£1,392" or "€12.50". Without a currency only the number. */
+export function money(value: number, currency: string | null): string {
+  const cents = Math.round(value * 100);
+  const digits = { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 };
+  const amount = cents / 100;
+  if (!currency) return amount.toLocaleString('en-GB', digits);
+  try {
+    return amount.toLocaleString('en-GB', { style: 'currency', currency, ...digits });
+  } catch {
+    return `${currency} ${amount.toLocaleString('en-GB', digits)}`;
+  }
+}
