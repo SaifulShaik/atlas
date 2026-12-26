@@ -1,5 +1,5 @@
 import { FilePlus2, Play } from 'lucide-react';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { AreaFacts } from '../../../shared/company.ts';
 import type { Run } from '../../../shared/types.ts';
 import { cx } from '../../lib/cx.ts';
@@ -13,21 +13,10 @@ import { A, Button, NoteLink, TimeAgo } from '../../ui/index.ts';
 import { runTitle } from '../review/draft.ts';
 import { listSkills, playbookSkill } from '../skills/library.ts';
 import css from './company.module.css';
+import { Part } from './Part.tsx';
 import { TaskLine } from './TaskLine.tsx';
 
 const FEW = 4;
-
-function Part({ title, side, children }: { title: string; side?: ReactNode; children: ReactNode }) {
-  return (
-    <section className={css.part} aria-label={title}>
-      <h4>
-        {title}
-        {side && <span className={css.count}>{side}</span>}
-      </h4>
-      {children}
-    </section>
-  );
-}
 
 const firstPlan = (purpose: string): string => `${purpose ? `${purpose}\n\n` : ''}## Set up\n\n- [ ] Write down what this area should reach this quarter\n`;
 
