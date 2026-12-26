@@ -49,7 +49,7 @@ export function notionConnector(): Connector {
         else others++;
       }
       const next = asText(data.nextCursor);
-      return next && results.length === LIMIT && lists++ < MAX_LISTS ? [listCall(String(input.source), next)] : [];
+      return next && results.length > 0 && lists++ < MAX_LISTS ? [listCall(String(input.source), next)] : [];
     },
     items: () => [...found.values()],
     skipped: () => others,
