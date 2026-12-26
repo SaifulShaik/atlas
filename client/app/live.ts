@@ -1,5 +1,6 @@
 import type { ServerEvent } from '../../shared/types.ts';
 import { api, messageOf } from '../lib/api.ts';
+import { ON_PHONE } from '../lib/phone.ts';
 import { ofWorkspace } from '../lib/workspace.ts';
 import { loadRuns, putRun } from '../store/runs.ts';
 import { applyNotes, useVault } from '../store/vault.ts';
@@ -69,8 +70,10 @@ export function connect(): () => void {
       useVault.setState({ online: true });
       // After a break we may have missed something, so load everything again.
       if (!first) void loadVault();
-      void thenCatchUp(loadRuns);
-      void loadWorkspaces();
+      if (!ON_PHONE) {
+        void thenCatchUp(loadRuns);
+        void loadWorkspaces();
+      }
       first = false;
       // The server takes a new page for one that is looked at.
       if (document.hidden) tellLooking();

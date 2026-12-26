@@ -5,6 +5,7 @@ import Palette from '../features/palette/index.tsx';
 import { startPlugins, usePlugins } from '../features/plugins/host.ts';
 import { useWorkspaceCommands } from '../features/workspaces/commands.ts';
 import { cx } from '../lib/cx.ts';
+import { ON_PHONE } from '../lib/phone.ts';
 import { openCapture, openPalette, toggleSidebar, useUi } from '../store/ui.ts';
 import { useVault } from '../store/vault.ts';
 import { AREAS_VIEW, DEFECTS_VIEW, greet, useWorkspaces } from '../store/workspaces.ts';
@@ -101,7 +102,7 @@ export function App() {
   useEffect(() => (welcome ? undefined : listenForKeys()), [welcome]);
   useEffect(() => {
     if (status !== 'ready') return;
-    startPlugins();
+    if (!ON_PHONE) startPlugins();
     greet();
   }, [status]);
 

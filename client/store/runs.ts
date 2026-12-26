@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { ClaudeStatus, Run, SkillMeta } from '../../shared/types.ts';
 import { api, messageOf } from '../lib/api.ts';
+import { ON_PHONE } from '../lib/phone.ts';
 
 interface RunsState {
   /** Newest first. */
@@ -27,6 +28,7 @@ let listing: Promise<void> | null = null;
 
 /** Only the skills, once. Asking how Claude Code is starts a program twice, and a picture of the skills does not need that. */
 export function loadSkillList(force = false): Promise<void> {
+  if (ON_PHONE) return Promise.resolve();
   if (listing && !force) return listing;
   const mine = api.skills().then((skills) => useRuns.setState({ skills }));
   mine.catch(() => {
@@ -39,6 +41,7 @@ let loading: Promise<void> | null = null;
 
 /** Loads the skills and the state of Claude Code once. Call again with `force` after skills were installed. */
 export function loadSkills(force = false): Promise<void> {
+  if (ON_PHONE) return Promise.resolve();
   if (loading && !force) return loading;
   loading = Promise.all([api.claude(), loadSkillList(force)]).then(
     ([claude]) => useRuns.setState({ claude, error: null }),
