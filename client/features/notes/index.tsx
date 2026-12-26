@@ -96,7 +96,7 @@ function Note({ session, path }: { session: Session; path: NotePath }) {
 
   return (
     <div className={css.body}>
-      <div className={css.note} id="note" role="tabpanel" aria-label={titleOf(path)}>
+      <div className={css.note} id="note" data-saves role="tabpanel" aria-label={titleOf(path)}>
         <Header session={session} path={path} panelOpen={panelOpen} onPanel={toggleSidePanel} onRename={rename} onProperty={addProperty} />
         <div data-scroller className={css.scroll}>
           <div data-bars className={css.bars} />

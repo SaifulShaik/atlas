@@ -39,7 +39,7 @@ export default function SettingsView() {
             ))}
           </ul>
         </nav>
-        <section key={open} className={css.section} aria-labelledby="settings-section">
+        <section key={open} className={css.section} data-saves aria-labelledby="settings-section">
           <h2 id="settings-section">{name}</h2>
           <Suspense fallback={<Skeleton lines={3} />}>
             <View />
