@@ -315,6 +315,33 @@ export interface PluginInfo {
 
 export type PluginExample = Pick<PluginInfo, 'id' | 'name' | 'description'>;
 
+/* ---------- The phone ---------- */
+
+/** Reminders that Atlas puts into the Reminders app of the Mac, for the open workspace. */
+export interface PhoneReminders {
+  /** False in a browser: only the Mac app can write reminders. */
+  able: boolean;
+  on: boolean;
+  /** Dated tasks as well as subscriptions. */
+  tasks: boolean;
+  /** Time of day to ring, as HH:MM. */
+  time: string;
+  /** How many there are for the next weeks. */
+  count: number;
+  /** Name of the list in the Reminders app. */
+  list: string;
+  /** The account that holds the list, such as "iCloud". Null until Atlas has looked. */
+  account: string | null;
+  /** When the list was last right, in milliseconds since 1970. */
+  checkedAt: number | null;
+  /** What went wrong, in plain words. */
+  problem: string | null;
+}
+
+export interface PhoneStatus {
+  reminders: PhoneReminders;
+}
+
 /* ---------- Live updates ---------- */
 
 export type ServerEvent =
@@ -324,6 +351,7 @@ export type ServerEvent =
   | { type: 'run'; run: Run }
   | { type: 'plugins'; plugins: PluginInfo[] }
   | { type: 'workspaces'; workspaces: WorkspaceInfo[] }
+  | { type: 'phone'; phone: PhoneStatus }
   /** Another workspace was opened, so this page has nothing to show any more. The last thing it hears. */
   | { type: 'closed' };
 
