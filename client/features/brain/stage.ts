@@ -77,6 +77,8 @@ export class Stage {
   private last = 0;
   private dirty = true;
   private seen = true;
+  /** Someone works in another window. */
+  private behind = false;
   private turn: { from: { yaw: number; pitch: number }; to: { yaw: number; pitch: number }; start: number } | null = null;
   private speed = { yaw: 0, pitch: 0 };
   private zoomAim = 1;
@@ -364,9 +366,9 @@ export class Stage {
     return Math.max(0, Math.min(this.restEnds, pulses ? this.nextPulse : Infinity) - now) + 1;
   }
 
-  /** True for a short time after the last touch. Only then does anything move by itself. */
+  /** True for a short time after the last touch, in the window someone works in. Only then does anything move by itself. */
   private lively(now: number): boolean {
-    return !!this.props.spin && now - this.touchedAt < REST + SHOW;
+    return !!this.props.spin && !this.behind && now - this.touchedAt < REST + SHOW;
   }
 
   private readonly names: LabelSource = {
@@ -579,6 +581,16 @@ export class Stage {
 
     canvas.addEventListener('webglcontextrestored', () => this.wake(), { signal });
     document.addEventListener('visibilitychange', () => this.wake(), { signal });
+    for (const name of ['blur', 'focus'] as const) {
+      window.addEventListener(
+        name,
+        () => {
+          this.behind = name === 'blur';
+          this.wake();
+        },
+        { signal },
+      );
+    }
     this.calm.addEventListener('change', () => this.wake(), { signal });
     const size = new ResizeObserver(() => this.resize());
     size.observe(host);
