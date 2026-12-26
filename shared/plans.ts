@@ -44,3 +44,6 @@ export function latestPlan(notes: Iterable<NoteMeta>, settings: Pick<Settings, '
   }
   return latest;
 }
+
+/** What the last plan wanted before `start` and nobody ticked. A new plan can take it along. */
+export const leftOver = (plan: PlanNote | null, start: string): Task[] => (plan ? plan.note.tasks.filter((task) => !task.done && (task.due === null || task.due < start)) : []);
