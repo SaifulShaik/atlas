@@ -14,6 +14,7 @@ import { runTitle } from '../review/draft.ts';
 import { listSkills, playbookSkill } from '../skills/library.ts';
 import css from './company.module.css';
 import { Part } from './Part.tsx';
+import { NextPayments, OpenDefects } from './Records.tsx';
 import { TaskLine } from './TaskLine.tsx';
 
 const FEW = 4;
@@ -78,6 +79,8 @@ export function Details({ facts, drafts, today }: { facts: AreaFacts; drafts: Ru
         </Part>
       )}
 
+      <OpenDefects area={area.id} />
+
       {tasks.length > 0 && (
         <Part title="Open tasks" side={tasks.length}>
           <ul>
@@ -92,6 +95,8 @@ export function Details({ facts, drafts, today }: { facts: AreaFacts; drafts: Ru
           )}
         </Part>
       )}
+
+      <NextPayments area={area.id} today={today} />
 
       {others.length > 0 && (
         <Part title="Changed last">
