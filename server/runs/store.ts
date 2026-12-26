@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import nodePath from 'node:path';
-import type { Draft, Run, RunStatus } from '../../shared/types.ts';
+import type { Ask, AskKind, Draft, Run, RunStatus } from '../../shared/types.ts';
 
 const ID = /^[\w-]{1,64}$/;
 const STATUSES: RunStatus[] = ['queued', 'running', 'waiting', 'approved', 'rejected', 'failed', 'stopped'];
@@ -18,6 +18,25 @@ function readDraft(input: unknown): Draft | null {
   return { title: text(from.title), summary: text(from.summary), content: from.content, path: from.path, before: textOrNull(from.before), baseRev: textOrNull(from.baseRev) };
 }
 
+const KINDS: AskKind[] = ['week', 'month', 'fill', 'question'];
+
+function readAsk(input: unknown): Ask | null {
+  if (!input || typeof input !== 'object') return null;
+  const from = input as Loose;
+  const kind = KINDS.find((one) => one === from.kind);
+  if (!kind) return null;
+  const scope = (from.scope && typeof from.scope === 'object' ? from.scope : {}) as Loose;
+  const carried = Array.isArray(from.carried) ? (from.carried as Loose[]) : [];
+  return {
+    kind,
+    scope: { area: textOrNull(scope.area), notes: Array.isArray(scope.notes) ? scope.notes.filter((path): path is string => typeof path === 'string') : [] },
+    strong: from.strong === true,
+    start: textOrNull(from.start),
+    hours: numberOrNull(from.hours),
+    carried: carried.filter((one) => one && typeof one.path === 'string' && typeof one.line === 'string').map(({ path, line }) => ({ path: path as string, line: line as string })),
+  };
+}
+
 /** Accepts only files that look like a run. Someone may have edited them, or the vault came from someone else. */
 export function readRun(input: unknown): Run | null {
   if (!input || typeof input !== 'object') return null;
@@ -30,7 +49,7 @@ export function readRun(input: unknown): Run | null {
   const steps = Array.isArray(from.steps) ? (from.steps as Loose[]) : [];
   return {
     id: from.id,
-    ask: null,
+    ask: readAsk(from.ask),
     skillId: text(from.skillId),
     skillName: text(from.skillName) || text(from.skillId),
     notePath: textOrNull(from.notePath),
