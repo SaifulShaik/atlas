@@ -15,9 +15,9 @@ export interface TestServer extends Running {
 process.env.ATLAS_CLAUDE_DIR ??= nodePath.join(os.tmpdir(), 'atlas-no-skills');
 process.env.ATLAS_CLAUDE ??= nodePath.join(os.tmpdir(), 'atlas-no-claude');
 
-/** Starts a real server on a free port with its own temporary vault. */
-export async function testServer(files: Record<string, string> = {}): Promise<TestServer> {
-  const dir = await fs.mkdtemp(nodePath.join(os.tmpdir(), 'atlas-test-'));
+/** Starts a real server on a free port with its own temporary vault, or with the one in `folder`. */
+export async function testServer(files: Record<string, string> = {}, folder?: string): Promise<TestServer> {
+  const dir = folder ?? (await fs.mkdtemp(nodePath.join(os.tmpdir(), 'atlas-test-')));
   const write = async (path: string, content: string): Promise<void> => {
     await fs.mkdir(nodePath.dirname(nodePath.join(dir, path)), { recursive: true });
     await fs.writeFile(nodePath.join(dir, path), content);

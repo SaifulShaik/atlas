@@ -62,6 +62,20 @@ describe('stays inside the vault', () => {
     expect(await fs.readdir(outside)).toEqual(['x.md']);
     await fs.rm(outside, { recursive: true });
   });
+
+  it.each(['.atlas', '.atlas/runs', '.atlas/settings.json', '.atlas/tidy.json'])('does not open a vault where %s is a link', async (name) => {
+    const dir = await fs.mkdtemp(nodePath.join(os.tmpdir(), 'atlas-links-'));
+    const vault = nodePath.join(dir, 'vault');
+    const other = nodePath.join(dir, 'other');
+    await fs.mkdir(nodePath.dirname(nodePath.join(vault, name)), { recursive: true });
+    await fs.mkdir(other);
+    await fs.writeFile(nodePath.join(other, 'settings.json'), '{"mine":true}');
+    await fs.symlink(name.endsWith('.json') ? nodePath.join(other, 'settings.json') : other, nodePath.join(vault, name));
+    await expect(testServer({}, vault)).rejects.toThrow(/is a link to another place/);
+    expect(await fs.readFile(nodePath.join(other, 'settings.json'), 'utf8')).toBe('{"mine":true}');
+    expect(await fs.readdir(other)).toEqual(['settings.json']);
+    await fs.rm(dir, { recursive: true });
+  });
 });
 
 describe('answers', () => {

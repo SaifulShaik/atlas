@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import type { Area, Settings } from '../shared/types.ts';
 import { DEFAULT_AREAS, MAX_AREAS, REGIONS, guessAreas, slug } from '../shared/areas.ts';
@@ -141,8 +142,13 @@ export class SettingsStore {
   }
 
   async #write(): Promise<void> {
-    const temporary = `${this.#file}.tmp`;
-    await fs.writeFile(temporary, `${JSON.stringify(this.value, null, 2)}\n`);
-    await fs.rename(temporary, this.#file);
+    const temporary = `${this.#file}.${randomUUID()}.tmp`;
+    try {
+      await fs.writeFile(temporary, `${JSON.stringify(this.value, null, 2)}\n`, { flag: 'wx' });
+      await fs.rename(temporary, this.#file);
+    } catch (error) {
+      await fs.rm(temporary, { force: true });
+      throw error;
+    }
   }
 }

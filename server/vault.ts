@@ -54,6 +54,19 @@ export function cleanNewPath(input: unknown): string {
   return path;
 }
 
+/**
+ * A vault can come from somebody else. If its hidden folder or something in it were a link, Atlas would
+ * write its own files wherever that link leads, for example over the settings of another program.
+ */
+async function refuseLinks(root: string): Promise<void> {
+  const own = nodePath.join(root, APP_DIR);
+  const inside = (await fs.readdir(own).catch(() => [])).map((name) => nodePath.join(own, name));
+  for (const path of [own, ...inside]) {
+    const stat = await fs.lstat(path).catch(() => null);
+    if (stat?.isSymbolicLink()) throw new Error(`"${nodePath.relative(root, path)}" in this notes folder is a link to another place. Atlas keeps its own files there and does not follow links. Remove the link, then start Atlas again.`);
+  }
+}
+
 export class Vault {
   /** Real path on disk, with symbolic links resolved. */
   readonly root: string;
@@ -66,6 +79,7 @@ export class Vault {
     await fs.mkdir(dir, { recursive: true });
     const root = await fs.realpath(dir);
     await fs.access(root, constants.R_OK | constants.W_OK);
+    await refuseLinks(root);
     await fs.mkdir(nodePath.join(root, APP_DIR), { recursive: true });
     return new Vault(root);
   }
