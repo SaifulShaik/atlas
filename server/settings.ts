@@ -16,7 +16,6 @@ export const DEFAULT_SETTINGS: Settings = {
   editor: { spellcheck: true, wide: false },
   remoteImages: false,
   skills: { model: '', starred: [], areas: {} },
-  plugins: { enabled: [] },
 };
 
 type Loose = Record<string, unknown>;
@@ -69,7 +68,6 @@ export function readSettings(input: unknown, base: Settings = DEFAULT_SETTINGS):
           ? Object.fromEntries(Object.entries(object(skills.areas)).filter((pair): pair is [string, string] => typeof pair[1] === 'string'))
           : base.skills.areas,
     },
-    plugins: { enabled: 'plugins' in from ? strings(object(from.plugins).enabled) : base.plugins.enabled },
   };
 }
 

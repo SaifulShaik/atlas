@@ -120,7 +120,6 @@ export interface Settings {
     /** Skill id to area id, for skills the sorter put in the wrong place. */
     areas: Record<string, AreaId>;
   };
-  plugins: { enabled: string[] };
 }
 
 export interface VaultInfo {

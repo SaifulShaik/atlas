@@ -31,7 +31,6 @@ export const useVault = create<VaultState>()(() => ({
     editor: { spellcheck: true, wide: false },
     remoteImages: false,
     skills: { model: '', starred: [], areas: {} },
-    plugins: { enabled: [] },
   },
   notes: new Map(),
   folders: [],
