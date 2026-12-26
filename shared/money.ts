@@ -39,3 +39,12 @@ export function money(value: number, currency: string | null): string {
     return `${currency} ${amount.toLocaleString('en-GB', digits)}`;
   }
 }
+
+/** Finds something that is most likely the number of a payment card. Atlas must never keep one. */
+export function hasCardNumber(text: string): boolean {
+  return [...text.matchAll(/(?<!\d)\d(?:[ -]?\d){12,18}(?!\d)/g)].some(([found]) => {
+    const digits = [...found.replace(/\D/g, '')].reverse().map(Number);
+    const sum = digits.reduce((all, digit, i) => all + (i % 2 ? (digit > 4 ? digit * 2 - 9 : digit * 2) : digit), 0);
+    return sum % 10 === 0;
+  });
+}
