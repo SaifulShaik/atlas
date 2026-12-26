@@ -21,12 +21,19 @@ export const marksOf = lastOf((state, day): ReadonlyMap<NotePath, 'subscription'
 export type Redness = Partial<Record<BrainRegion, number>>;
 
 const NONE: Redness = {};
+let latest = NONE;
+
+/** The same object as before while nothing changed, so that an edit elsewhere does not touch the brain. */
+function steady(next: Redness): Redness {
+  if (JSON.stringify(next) !== JSON.stringify(latest)) latest = next;
+  return latest;
+}
 
 const rednessIn = lastOf((state): Redness => {
   const { settings } = state;
   if (!settings.brain.showDefects) return NONE;
   const red = Array.from(rednessOf(defectsOf(state)), ([id, strength]) => [settings.areas.find((area) => area.id === id)?.region ?? 'brainstem', strength]);
-  return red.length ? (Object.fromEntries(red) as Redness) : NONE;
+  return steady(Object.fromEntries(red) as Redness);
 });
 
 /** How red each region of the brain is. Empty while nothing is wrong, or when it should not show. */
