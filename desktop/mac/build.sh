@@ -37,6 +37,8 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>CFBundleVersion</key><string>$version</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSRemindersFullAccessUsageDescription</key><string>Atlas puts your payments and dated tasks into a list of its own, so that your iPhone reminds you. It touches no other reminders.</string>
+  <key>NSRemindersUsageDescription</key><string>Atlas puts your payments and dated tasks into a list of its own, so that your iPhone reminds you. It touches no other reminders.</string>
   <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict></plist>
 PLIST
