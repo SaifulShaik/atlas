@@ -45,8 +45,9 @@ export async function askForChanges(run: Run, instruction: string): Promise<bool
 
 /** Starts a failed run again with the same input. */
 export async function tryAgain(run: Run): Promise<void> {
-  const { skillId, notePath, instruction, mode, revises } = run;
-  const next = await attempt(() => api.startRun({ skillId, notePath, instruction, mode, ...(revises ? { revises } : {}) }));
+  const { skillId, notePath, instruction, mode, revises, ask } = run;
+  const again = ask && { ...ask, carry: ask.carried.length > 0 };
+  const next = await attempt(() => api.startRun({ skillId, notePath, instruction, mode, ask: again, ...(revises ? { revises } : {}) }));
   if (!next) return;
   putRun(next);
   go({ view: 'review', id: next.id });
