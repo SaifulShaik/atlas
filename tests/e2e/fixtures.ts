@@ -1,7 +1,13 @@
 import * as fs from 'node:fs/promises';
+import os from 'node:os';
+import nodePath from 'node:path';
 import { test as base, expect } from '@playwright/test';
 import { start, type Running } from '../../server/main.ts';
 import { makeVault, type VaultKind } from '../helpers/browser.ts';
+
+// Tests never look at the skills of the computer they run on. `fakeClaude()` puts invented ones in place.
+process.env.ATLAS_CLAUDE_DIR ??= nodePath.join(os.tmpdir(), 'atlas-no-skills');
+process.env.ATLAS_CLAUDE ??= nodePath.join(os.tmpdir(), 'atlas-no-claude');
 
 /**
  * Gives each test its own server and vault.
