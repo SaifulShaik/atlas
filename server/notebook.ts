@@ -91,6 +91,8 @@ export class Notebook {
     const written = meta.props.created;
     const created = written instanceof Date || typeof written === 'string' ? new Date(written).getTime() : NaN;
     if (Number.isFinite(created)) meta.created = Math.min(created, meta.modified);
+    // Saving replaces the file, and most systems then forget when the note was written.
+    else meta.created = Math.min(meta.created, this.#entries.get(path)?.meta.created ?? Infinity);
     this.#entries.set(path, { meta, content: disk.content, size: Buffer.byteLength(disk.content), modified: disk.modified });
     return meta;
   }

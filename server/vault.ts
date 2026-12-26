@@ -144,10 +144,17 @@ export class Vault {
     if (bytes.length > MAX_NOTE) throw new HttpError(413, 'too_big', 'A note can be up to 5 MB.');
     const full = await this.locate(path);
     await fs.mkdir(nodePath.dirname(full), { recursive: true });
-    const mode = await fs.stat(full).then((stat) => stat.mode & 0o777, () => 0o644);
+    const old = await fs.stat(full).catch(() => null);
     const temporary = nodePath.join(nodePath.dirname(full), `.${randomUUID()}.tmp`);
     try {
-      await fs.writeFile(temporary, bytes, { mode, flag: 'wx' });
+      await fs.writeFile(temporary, bytes, { mode: old ? old.mode & 0o777 : 0o644, flag: 'wx' });
+      if (old && process.platform === 'darwin') {
+        // The new file takes over the day the note was first written. A Mac moves that day back together with an older edit time.
+        // Some disks cannot do this. The text matters more than its date.
+        const now = new Date();
+        await fs.utimes(temporary, old.birthtime, old.birthtime).catch(() => {});
+        await fs.utimes(temporary, now, now).catch(() => {});
+      }
       await fs.rename(temporary, full);
     } catch (error) {
       await fs.rm(temporary, { force: true });

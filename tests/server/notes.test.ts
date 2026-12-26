@@ -27,6 +27,18 @@ describe('reading and saving', () => {
     expect(await app.read('A.md')).toBe('two');
   });
 
+  it('keeps the day a note was written when it is saved', async () => {
+    app = await testServer({ 'A.md': 'one' });
+    const day = new Date('2024-05-06T12:00:00Z');
+    await fs.utimes(nodePath.join(app.dir, 'A.md'), day, day);
+    await eventually(async () => expect((await app.api<NoteFile>('GET', '/api/notes/A.md')).body.meta.created).toBe(day.getTime()));
+    const { rev } = (await app.api<NoteFile>('GET', '/api/notes/A.md')).body.meta;
+    const { body } = await app.api<NoteMeta>('PUT', '/api/notes/A.md', { content: 'two', baseRev: rev });
+    expect(body.created).toBe(day.getTime());
+    expect(body.modified).toBeGreaterThan(day.getTime());
+    if (process.platform === 'darwin') expect((await fs.stat(nodePath.join(app.dir, 'A.md'))).birthtimeMs).toBe(day.getTime());
+  });
+
   it('creates notes, numbers taken names and explains bad ones', async () => {
     app = await testServer({ 'Inbox/Idea.md': 'x' });
     expect((await app.api('POST', '/api/notes', { path: 'Inbox/Idea.md' })).status).toBe(409);
