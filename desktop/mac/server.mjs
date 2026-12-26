@@ -7,7 +7,11 @@ process.stdin.on('end', () => {
   setTimeout(() => process.exit(0), 3000).unref();
 });
 
-cli(['--no-open']).catch((error) => {
+// Programs that Atlas starts must not learn the secret of this line.
+const secret = process.env.ATLAS_APP_LINK;
+delete process.env.ATLAS_APP_LINK;
+
+cli(['--no-open'], secret ? { secret, input: process.stdin, output: process.stdout } : undefined).catch((error) => {
   console.error(error instanceof Error ? error.message : String(error));
   process.exit(1);
 });

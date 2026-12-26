@@ -8,9 +8,11 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
   private let server = Process()
   private let hold = Pipe()
   private var home: URL?
-  private var output = ""
+  private var output = Lines()
   private var troubles = ""
   private var quitting = false
+  /// Answers what the server asks about reminders and the network.
+  private lazy var line = Line(store: Reminders(), send: { [hold] in try? hold.fileHandleForWriting.write(contentsOf: $0) })
   private var titleWatch: NSKeyValueObservation?
   /// Counts while nobody can see the window.
   private var unseen: Timer?
@@ -62,6 +64,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     env["PATH"] = path
     // A port of its own, so the page finds its open tabs again. If it is taken, the server tries the next one.
     env["PORT"] = env["PORT"] ?? "4327"
+    env["ATLAS_APP_LINK"] = line.secret
     let out = Pipe()
     let err = Pipe()
     server.executableURL = URL(fileURLWithPath: node)
@@ -74,7 +77,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     out.fileHandleForReading.readabilityHandler = { handle in
       let data = handle.availableData
       if data.isEmpty { handle.readabilityHandler = nil; return }
-      DispatchQueue.main.async { self.read(String(decoding: data, as: UTF8.self)) }
+      DispatchQueue.main.async { self.read(data) }
     }
     err.fileHandleForReading.readabilityHandler = { handle in
       let data = handle.availableData
@@ -89,10 +92,13 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     do { try server.run() } catch { fail(error.localizedDescription) }
   }
 
-  private func read(_ text: String) {
-    guard home == nil else { return }
-    output += text
-    guard let found = output.range(of: #"http://127\.0\.0\.1:\d+(?=\s)"#, options: .regularExpression), let url = URL(string: String(output[found])) else { return }
+  private func read(_ data: Data) {
+    for text in output.add(data) where !line.hear(text) { open(text) }
+  }
+
+  /// The server says where its page is.
+  private func open(_ text: String) {
+    guard home == nil, let found = text.range(of: #"http://127\.0\.0\.1:\d+$"#, options: .regularExpression), let url = URL(string: String(text[found])) else { return }
     home = url
     web.load(URLRequest(url: url))
     // The window can open behind another one, or while the screen is locked.

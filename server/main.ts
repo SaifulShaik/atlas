@@ -9,6 +9,7 @@ import { makeDemoVault } from './demo.ts';
 import { checkRequest, checkWorkspace, securityHeaders } from './guard.ts';
 import { HttpError, notFound, readBody, readJson, sendJson, type Req } from './http.ts';
 import { Phone, type PhoneOptions } from './phone/index.ts';
+import { openLink } from './phone/link.ts';
 import { PROJECT } from './project.ts';
 import { makeRouter } from './routes/index.ts';
 import { forWorkspace, sendStatic } from './static.ts';
@@ -175,7 +176,8 @@ function openBrowser(url: string): void {
   execFile(command!, args, () => {});
 }
 
-export async function cli(argv = process.argv.slice(2)): Promise<void> {
+/** `app` is the line to the Mac app, when that has started this server. */
+export async function cli(argv = process.argv.slice(2), app?: Parameters<typeof openLink>[0]): Promise<void> {
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
@@ -204,10 +206,12 @@ export async function cli(argv = process.argv.slice(2)): Promise<void> {
   const wanted = Number(values.port ?? process.env.PORT ?? 4317);
   if (!Number.isInteger(wanted) || wanted < 0 || wanted > 65535) throw new Error('--port needs a number from 0 to 65535.');
 
+  const phone: PhoneOptions = { link: app ? openLink(app) : null };
+
   let running: Running | null = null;
   for (let port = wanted; !running; port++) {
     try {
-      running = await start({ vaultDir, list, port, dev: values.dev, demo: values.demo });
+      running = await start({ vaultDir, list, port, dev: values.dev, demo: values.demo, phone });
     } catch (error) {
       const busy = (error as NodeJS.ErrnoException).code === 'EADDRINUSE';
       if (!busy || values.port !== undefined || port > wanted + 20) {
