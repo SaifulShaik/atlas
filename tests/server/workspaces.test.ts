@@ -348,6 +348,22 @@ describe('switching', () => {
   });
 });
 
+it('asks again before a plugin runs in another workspace', async () => {
+  await both();
+  for (const folder of ['Business', 'Private']) {
+    await fs.mkdir(desk.at(folder, '.atlas/plugins/clock'), { recursive: true });
+    await fs.writeFile(desk.at(folder, '.atlas/plugins/clock/manifest.json'), JSON.stringify({ id: 'clock', name: 'Clock', version: '1.0.0', may: ['write'] }));
+    await fs.writeFile(desk.at(folder, '.atlas/plugins/clock/main.js'), 'export default () => {}');
+  }
+  const [clock] = (await desk.api('GET', '/api/plugins')).body;
+  expect((await desk.api('PUT', '/api/plugins/clock', { on: true, rev: clock.rev })).status).toBe(200);
+  await desk.open('Private');
+  expect((await desk.api('GET', '/api/plugins')).body).toMatchObject([{ id: 'clock', rev: clock.rev, enabled: false }]);
+  expect((await desk.api('GET', '/api/plugins/clock/code')).status).toBe(404);
+  await desk.open('Business');
+  expect((await desk.api('GET', '/api/plugins')).body).toMatchObject([{ id: 'clock', enabled: true }]);
+});
+
 describe('switching while a skill works', () => {
   let claude: FakeClaude;
   beforeEach(async () => void (claude = await fakeClaude()));
