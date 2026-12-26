@@ -306,12 +306,26 @@ export class Stage {
   private wake(): void {
     this.dirty = true;
     clearTimeout(this.alarm);
-    this.next();
+    if (this.away) this.pause();
+    else this.next();
   }
 
-  /** One frame at a time, however many parts ask for it, and none while nobody can see the brain. */
+  /** One frame at a time, however many parts ask for it. */
   private next(): void {
-    if (this.seen && !document.hidden) this.frame ||= requestAnimationFrame(this.step);
+    if (!this.away) this.frame ||= requestAnimationFrame(this.step);
+  }
+
+  /** Nobody can see the brain. */
+  private get away(): boolean {
+    return !this.seen || document.hidden;
+  }
+
+  /** Stops everything. What was asked for is drawn when someone can see it again. */
+  private pause(): void {
+    cancelAnimationFrame(this.frame);
+    clearTimeout(this.alarm);
+    this.frame = 0;
+    this.last = 0;
   }
 
   private readonly step = (now: number): void => {
@@ -645,8 +659,7 @@ export class Stage {
   }
 
   destroy(): void {
-    cancelAnimationFrame(this.frame);
-    clearTimeout(this.alarm);
+    this.pause();
     this.stop.abort();
     for (const watcher of this.watchers) watcher.disconnect();
     this.labels.clear();
