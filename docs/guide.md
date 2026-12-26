@@ -110,6 +110,21 @@ Under **What Claude reads** you choose all notes, one area or single notes. Clau
 
 Atlas uses the small Claude model unless you choose the large one. Both count towards the limits of your Claude plan. Marketing plans are only in business workspaces.
 
+### Learning from Notion and Google Drive
+
+Atlas can read pages you keep elsewhere and turn each into a short note. It is off until you switch it on, for each workspace by itself.
+
+1. Connect Notion or Google Drive to your Claude account, on claude.ai under Settings, Connectors. Atlas uses that connection and has no password of its own.
+2. Open **Settings, Sources**. For Notion, switch it on. For Google Drive, first paste the address of one folder. Atlas reads that folder and what is inside it, and nothing beside it.
+3. Choose how many pages to read in one go and press **Learn from Notion** or **Learn from Google Drive**.
+4. The summaries wait under **Waiting for you**. Look through them, take the tick off what does not belong, and save the rest together.
+
+The notes land in the folder **Sources**, each with its facts, numbers, decisions, open points and a link to the original. From then on **Ask Atlas** uses them like any other note.
+
+You can stop at any time and keep what was read. Atlas remembers what it has read, also when you discard a summary, so the next time only new and changed pages are read. **Start from the beginning** makes it forget. If a page changes, its note gets a new summary, unless you have worked on that note. Then yours stays and the new one is saved next to it.
+
+What it does not read: tables in Notion, pictures, films, and more than the first 40,000 characters of a very long page. Notion does not say when a page was changed, so Atlas looks again after a day.
+
 ## Skills and playbooks
 
 If you use Claude Code, Atlas finds the skills you have installed and sorts them into your areas. Sorted wrongly? Open the skill and choose another area. **Use this skill** asks what it should do and with which note, and the draft lands under **Waiting for you**.
@@ -201,6 +216,7 @@ With a little JavaScript you can [write your own](plugins.md) in about ten minut
 | The list of your workspaces, and which plugins are on | `~/.config/atlas`, or `%APPDATA%\atlas` on Windows |
 | Switches for the phone, its certificate and the list of connected phones | In the same place, never in your notes folder |
 | Settings, drafts and deleted notes | `.atlas` inside that folder |
+| Which sources are on, and what was read there | Next to the list of your workspaces, never in your notes folder |
 | Skills | `~/.claude/skills`, your Claude Code plugins, and `.claude/skills` inside your notes folder |
 
 Deleted by mistake? Press Undo. Later on, the file is still in `.atlas/trash`.
