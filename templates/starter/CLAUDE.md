@@ -35,6 +35,11 @@ The other folders:
 - Tags are for things that cut across areas, such as `#idea`. Use the ones that are already there.
 - Write short, plain sentences. Keep what people said word for word, in quotes, with a name and a date.
 
+## Notes with a type
+
+- `type: subscription` is something that is paid again and again: `price`, `currency`, `every` (week, month, quarter or year), `next` (a date), `owner`, `status` (active, trial or cancelled). It goes into `Operations/Subscriptions/`.
+- `type: defect` is something that is wrong: `severity` (1 to 3), `status` (open, fixing or solved), `component`, `next step`. It goes into `Defects/` inside its area.
+
 ## Tasks
 
 - A task is one line: `- [ ] Call the printer due:{{date}} priority:high`. The date and the priority are optional.
