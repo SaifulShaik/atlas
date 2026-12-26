@@ -12,6 +12,8 @@ export interface MenuItem {
   /** Shown before the label instead of an icon, such as an area dot. */
   leading?: ReactNode;
   keys?: string;
+  /** A quiet word at the end, such as the kind of a workspace. */
+  detail?: string;
   /** Shows a tick, for menus that pick one of several. */
   checked?: boolean;
   danger?: boolean;
@@ -91,7 +93,7 @@ export function MenuList({ label, entries, anchor, onClose, side, align }: MenuL
             </div>
           );
         }
-        const { label: text, icon: Icon, leading, keys, checked, danger, disabled, run } = entry;
+        const { label: text, icon: Icon, leading, keys, detail, checked, danger, disabled, run } = entry;
         return (
           <button
             key={index}
@@ -109,6 +111,7 @@ export function MenuList({ label, entries, anchor, onClose, side, align }: MenuL
           >
             {leading ?? (Icon && <Icon size={16} strokeWidth={1.75} aria-hidden />)}
             <span>{text}</span>
+            {detail && <small>{detail}</small>}
             {checked && <CheckIcon size={15} strokeWidth={2} aria-hidden />}
             {keys && <Kbd keys={keys} />}
           </button>

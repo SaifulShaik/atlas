@@ -27,11 +27,19 @@
 
 .item > span:first-of-type {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .item svg {
   flex: none;
   color: var(--text-2);
+}
+
+.item small {
+  flex: none;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
 }
 
 .item:hover:not(:disabled),
