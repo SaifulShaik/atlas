@@ -50,11 +50,11 @@ export async function start(options: StartOptions): Promise<Running> {
   const packageFile = await fs.readFile(nodePath.join(PROJECT, 'package.json'), 'utf8');
   const { version } = JSON.parse(packageFile) as { version: string };
   const desk = await Workspaces.start({ folder: options.vaultDir, usual: options.usual ?? expand(USUAL), list, version, demo, log });
-  const phone = await Phone.open(desk, options.phone);
+  const phone = await Phone.open(desk, log, options.phone);
   const router = makeRouter(desk, phone);
 
   let port = options.port ?? 0;
-  let page: Way['page'] = (req, res, { info }) => sendStatic(nodePath.join(PROJECT, 'dist/client'), info.workspace, req, res);
+  let page: (...asked: [...Parameters<Way['page']>, phone?: boolean]) => unknown = (req, res, { info }, onPhone) => sendStatic(nodePath.join(PROJECT, 'dist/client'), info.workspace, req, res, onPhone);
   const server = http.createServer(
     answerFor({
       desk,
@@ -82,12 +82,12 @@ export async function start(options: StartOptions): Promise<Running> {
       appType: 'custom',
     });
     closeDev = () => vite.close();
-    page = (req, res, { info }) => {
+    page = (req, res, { info }, onPhone) => {
       vite.middlewares(req, res, async () => {
         const html = await fs.readFile(nodePath.join(PROJECT, 'index.html'), 'utf8');
         res.setHeader('content-type', 'text/html; charset=utf-8');
         res.setHeader('cache-control', 'no-store');
-        res.end(await vite.transformIndexHtml(req.url ?? '/', forWorkspace(html, info.workspace)));
+        res.end(await vite.transformIndexHtml(req.url ?? '/', forWorkspace(html, info.workspace, onPhone)));
       });
     };
   }
@@ -105,6 +105,7 @@ export async function start(options: StartOptions): Promise<Running> {
     await closeDev?.();
     throw error;
   });
+  await phone.door.serve({ desk, router, dev, page: (req, res, ctx) => page(req, res, ctx, true) });
 
   return {
     url: `http://127.0.0.1:${port}`,

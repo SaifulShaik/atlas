@@ -338,8 +338,32 @@ export interface PhoneReminders {
   problem: string | null;
 }
 
+/** A phone that may open Atlas over the Wi-Fi. */
+export interface PhoneDevice {
+  id: string;
+  name: string;
+  /** Id of the only workspace it may see. */
+  workspace: string;
+  added: number;
+  seen: number;
+}
+
+/** The way in for phones in the same network. */
+export interface PhoneAccess {
+  on: boolean;
+  /** Address to open on the phone, such as "https://192.168.1.20:4337". Null while phones cannot come in. */
+  home: string | null;
+  /** SHA-256 of the certificate, to compare with what the phone shows. */
+  fingerprint: string | null;
+  problem: string | null;
+  /** While a code waits for a phone: when it ends, in milliseconds since 1970. */
+  waitingUntil: number | null;
+  devices: PhoneDevice[];
+}
+
 export interface PhoneStatus {
   reminders: PhoneReminders;
+  access: PhoneAccess;
 }
 
 /* ---------- Live updates ---------- */
