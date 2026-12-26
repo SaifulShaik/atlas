@@ -1,8 +1,10 @@
 import { ChevronRight } from 'lucide-react';
 import type { ReactNode, Ref } from 'react';
-import type { Run } from '../../../shared/types.ts';
+import type { Ask, Run } from '../../../shared/types.ts';
 import { titleOf } from '../../../shared/paths.ts';
-import { useNotes } from '../../store/vault.ts';
+import { shortDay } from '../../lib/time.ts';
+import { plural } from '../../lib/words.ts';
+import { useArea, useNotes } from '../../store/vault.ts';
 import { A, NoteLink, Tip, TimeAgo } from '../../ui/index.ts';
 import { duration, money } from './draft.ts';
 import css from './review.module.css';
@@ -18,8 +20,8 @@ function Facts({ run }: { run: Run }) {
   return (
     <p className={css.facts}>
       <span>
-        <A to={{ view: 'skills', id: run.skillId }}>{run.skillName}</A>
-        {run.notePath && (
+        {run.ask ? run.skillName : <A to={{ view: 'skills', id: run.skillId }}>{run.skillName}</A>}
+        {run.notePath && !run.ask && (
           <>
             {' on '}
             <NoteName path={run.notePath} />
@@ -33,6 +35,18 @@ function Facts({ run }: { run: Run }) {
           <span tabIndex={0}>{money(run.costUsd)}</span>
         </Tip>
       )}
+    </p>
+  );
+}
+
+/** What was chosen in Ask Atlas, in one sentence. */
+function Asked({ ask: { kind, scope, strong, start, hours, carried } }: { ask: Ask }) {
+  const area = useArea(scope.area);
+  const from = scope.notes.length ? plural(scope.notes.length, 'chosen note') : area ? `the notes of ${area.name}` : 'all notes';
+  const plan = start && hours ? `${kind === 'month' ? 'Four weeks' : 'One week'} from ${shortDay(start)} with ${plural(hours, 'hour')} a week${carried.length ? ` and ${plural(carried.length, 'open task')} of the last plan` : ''}. ` : '';
+  return (
+    <p className={css.asked}>
+      {plan}From {from}, with the {strong ? 'large' : 'small'} Claude.
     </p>
   );
 }
@@ -53,7 +67,8 @@ export function About({ run, title, status, heading, children }: { run: Run; tit
           <ChevronRight size={15} strokeWidth={1.75} aria-hidden />
           What you asked{steps && ', and what Claude read'}
         </summary>
-        <p className={css.asked}>{run.instruction}</p>
+        {run.instruction && <p className={css.asked}>{run.instruction}</p>}
+        {run.ask && <Asked ask={run.ask} />}
         {steps && (
           <ol className={css.steps}>
             {run.steps.map(({ at, text }, i) => (
