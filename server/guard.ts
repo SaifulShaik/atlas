@@ -28,6 +28,8 @@ export function checkRequest(req: IncomingMessage, port: number): void {
   if (changes && req.headers['x-atlas'] !== '1') throw refuse();
 }
 
+export const otherWorkspace = (): HttpError => conflict('other_workspace', 'This window belongs to a workspace that is not open any more. Nothing was changed. Load the page again.');
+
 /**
  * One workspace is open at a time, and a page belongs to the one it was made for. After a switch, a late save,
  * a yes to a draft or a second window would otherwise land in the wrong folder. So every request says which
@@ -37,7 +39,7 @@ export function checkWorkspace(req: IncomingMessage, url: URL, open: string): vo
   const named = [req.headers['x-atlas-workspace'], ...url.searchParams.getAll('workspace')].filter((id) => id !== undefined);
   const changes = req.method !== 'GET' && req.method !== 'HEAD';
   if (named.every((id) => id === open) && (named.length || !changes)) return;
-  throw conflict('other_workspace', 'This window belongs to a workspace that is not open any more. Nothing was changed. Load the page again.');
+  throw otherWorkspace();
 }
 
 export function securityHeaders(res: ServerResponse, options: { dev: boolean; remoteImages: boolean }): void {
