@@ -108,8 +108,11 @@ export class SettingsStore {
     this.fresh = fresh;
   }
 
-  /** A new vault starts with the areas of its kind. */
-  static async open(vault: Vault, kind: WorkspaceKind = 'business'): Promise<SettingsStore> {
+  /**
+   * A new vault starts with the areas of its kind. `name` is what this computer calls the vault.
+   * It wins over the saved one, but opening a vault that has settings never writes to it.
+   */
+  static async open(vault: Vault, kind: WorkspaceKind = 'business', name?: string): Promise<SettingsStore> {
     const file = vault.appPath('settings.json');
     const saved = await fs.readFile(file, 'utf8').catch(() => null);
     if (saved !== null) {
@@ -120,14 +123,14 @@ export class SettingsStore {
         // Keep the unreadable file so nothing is lost, then start from the defaults.
         await fs.copyFile(file, `${file}.broken`).catch(() => {});
       }
-      return new SettingsStore(file, readSettings(parsed), false);
+      return new SettingsStore(file, readSettings(name ? { ...object(parsed), name } : parsed), false);
     }
     const counts = new Map<string, number>();
     for (const { path } of (await vault.scan()).notes) {
       const top = topFolder(path);
       counts.set(top, (counts.get(top) ?? 0) + 1);
     }
-    const value = { ...DEFAULT_SETTINGS, areas: guessAreas(counts, DEFAULT_SETTINGS.folders, startAreas(kind)) };
+    const value = { ...DEFAULT_SETTINGS, name: text(name, DEFAULT_SETTINGS.name, 60), areas: guessAreas(counts, DEFAULT_SETTINGS.folders, startAreas(kind)) };
     const store = new SettingsStore(file, value, true);
     await store.#write();
     return store;
