@@ -321,7 +321,7 @@ describe('what a phone may do', () => {
     const forbidden: [string, string][] = [
       ['PUT', '/api/settings'], ['GET', '/api/settings'], ['GET', '/api/setup'], ['POST', '/api/setup'],
       ['GET', '/api/workspaces'], ['POST', '/api/workspaces'], ['PUT', `/api/workspaces/${id}`], ['DELETE', `/api/workspaces/${id}`], ['POST', `/api/workspaces/${id}/open`],
-      ['GET', '/api/skills'], ['GET', '/api/skills/x'], ['GET', '/api/claude'], ['GET', '/api/runs'], ['POST', '/api/runs'], ['POST', '/api/runs/x/stop'], ['POST', '/api/runs/x/approve'], ['POST', '/api/runs/x/reject'], ['POST', '/api/runs/x/undo'],
+      ['GET', '/api/skills'], ['GET', '/api/skills/x'], ['GET', '/api/claude'], ['GET', '/api/runs'], ['POST', '/api/runs'], ['POST', '/api/runs/x/stop'], ['POST', '/api/runs/x/approve'], ['POST', '/api/runs/x/reject'], ['POST', '/api/runs/x/undo'], ['GET', '/api/ask/open'],
       ['GET', '/api/plugins'], ['GET', '/api/plugins/setup'], ['GET', '/api/plugins/frame'], ['POST', '/api/plugins'], ['PUT', '/api/plugins/x'], ['DELETE', '/api/plugins/x'], ['GET', '/api/plugins/x/code'], ['GET', '/api/plugins/x/data'], ['PUT', '/api/plugins/x/data'], ['POST', '/api/plugins/x/save'], ['POST', '/api/plugins/restore'],
       ['GET', '/api/phone'], ['PUT', '/api/phone/access'], ['PUT', '/api/phone/reminders'], ['GET', '/api/phone/calendar'], ['POST', '/api/phone/code'], ['DELETE', '/api/phone/code'], ['DELETE', '/api/phone/devices/x'],
       ['DELETE', '/api/notes/Sales/Calls.md'], ['POST', '/api/restore'], ['POST', '/api/trash'], ['POST', '/api/move'], ['POST', '/api/folders'], ['DELETE', '/api/folders/Sales'], ['POST', '/api/files?name=a.png'], ['POST', '/api/tidy'],
