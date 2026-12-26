@@ -61,6 +61,8 @@ export interface Painter {
 
 export type MakePainter = (canvas: HTMLCanvasElement, dots: BrainDots) => Painter;
 
+export const mix = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
 const parse = (context: CanvasRenderingContext2D, color: string): Rgb => {
   context.fillStyle = '#808080';
   context.fillStyle = color;

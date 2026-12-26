@@ -1,7 +1,7 @@
 import { makeFlat } from './flat.ts';
 import { Labels, type LabelSource } from './labels.ts';
 import type { Brain } from './load.ts';
-import { readColors, type Painter, type Picture, type Rgb } from './picture.ts';
+import { mix, readColors, type Painter, type Picture } from './picture.ts';
 import { placesOf } from './place.ts';
 import { makeScene } from './scene.ts';
 import { REGION_LIST, type Point } from './shape.ts';
@@ -26,7 +26,6 @@ const PULSE_TIME = 1100;
 const QUIET_REGION = 0.3;
 
 const soft = (t: number): number => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
-const mix = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
 const isSkill = (node: BrainNode): boolean => node.id.startsWith('skill:');
 
