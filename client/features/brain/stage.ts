@@ -14,6 +14,8 @@ type StageProps = Omit<BrainCanvasProps, 'label' | 'className'>;
 const SPIN = 0.055;
 /** Milliseconds without a touch before it turns again. */
 const REST = 5000;
+/** Milliseconds it turns, with marks running along the links. Then it rests, and costs nothing until someone touches it again. */
+const SHOW = 20_000;
 const TURN_TIME = 700;
 const GROW_TIME = 650;
 /** Above 1 a note shows through the brain by the rest, so that every link of the chosen note leads somewhere. */
@@ -77,7 +79,8 @@ export class Stage {
   private speed = { yaw: 0, pitch: 0 };
   private zoomAim = 1;
   private movedAt = 0;
-  private touchedAt = -Infinity;
+  /** A new brain turns right away. */
+  private touchedAt = performance.now() - REST;
   private spinning = 0;
   private grewAt = 0;
   /** The space for the brain: middle x and y, width, height. */
@@ -335,9 +338,14 @@ export class Stage {
   /** Nothing moves now. Sets an alarm for the next thing that starts by itself, so waiting costs nothing. */
   private sleep(now: number): void {
     clearTimeout(this.alarm);
-    const pulses = this.props.spin && !this.still && this.picture.links.count > 0;
+    const pulses = this.lively(now) && !this.still && this.picture.links.count > 0;
     const next = Math.min(this.restEnds, pulses ? this.nextPulse : Infinity);
     if (next < Infinity) this.alarm = window.setTimeout(() => this.wake(), Math.max(0, next - now) + 1);
+  }
+
+  /** True for a short time after the last touch. Only then does anything move by itself. */
+  private lively(now: number): boolean {
+    return !!this.props.spin && now - this.touchedAt < REST + SHOW;
   }
 
   private readonly names: LabelSource = {
@@ -375,8 +383,8 @@ export class Stage {
       moving = true;
     }
 
-    const free = props.spin && !still && !this.press && picture.chosen < 0 && !props.highlight && !props.matches && picture.hovered < 0;
-    const wantsSpin = !!free && now - this.touchedAt > REST;
+    const free = this.lively(now) && !still && !this.press && picture.chosen < 0 && !props.highlight && !props.matches && picture.hovered < 0;
+    const wantsSpin = free && now - this.touchedAt > REST;
     this.spinning += ((wantsSpin ? 1 : 0) - this.spinning) * Math.min(1, passed / 600);
     if (this.spinning > 0.002) {
       view.yaw += (SPIN * this.spinning * passed) / 1000;
@@ -384,7 +392,7 @@ export class Stage {
       if (wantsSpin) view.pitch += ((props.home ?? HOME).pitch - view.pitch) * Math.min(1, passed / 9000);
     }
     if (wantsSpin || this.spinning > 0.002) moving = true;
-    this.restEnds = free ? this.touchedAt + REST : Infinity;
+    this.restEnds = free && !wantsSpin ? this.touchedAt + REST : Infinity;
 
     if (Math.abs(this.zoomAim - view.zoom) > 0.001) {
       view.zoom += (this.zoomAim - view.zoom) * ease;
@@ -414,7 +422,7 @@ export class Stage {
   /** Now and then a bright mark runs along a link. */
   private movePulses(now: number, passed: number): boolean {
     const { pulses, links, chosen } = this.picture;
-    if (!links.count || !this.props.spin) return false;
+    if (!links.count) return false;
     let moving = false;
     for (let i = 0; i < pulses.length; i += 3) {
       if (pulses[i + 2]! > 0) {
@@ -422,7 +430,7 @@ export class Stage {
         const t = pulses[i + 1]!;
         pulses[i + 2] = t > 1.13 ? 0 : Math.min(1, 6 * t + 0.01, 8 * (1.13 - t) + 0.01) * 0.9;
         moving = true;
-      } else if (now > this.nextPulse) {
+      } else if (now > this.nextPulse && this.lively(now)) {
         // With a chosen note only its own links light up.
         const pool = chosen >= 0 ? this.pairs.flatMap((pair, link) => (pair.includes(chosen) ? [link] : [])) : null;
         const link = pool ? pool[Math.floor(Math.random() * pool.length)] : Math.floor(Math.random() * links.count);
