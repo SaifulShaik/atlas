@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Ask, Draft, NoteMeta, NotePath, Run, RunMode, RunRequest, TaskLine } from '../shared/types.ts';
+import type { Ask, Draft, Learning, NoteMeta, NotePath, Run, RunMode, RunRequest, TaskLine } from '../shared/types.ts';
 import { toDay } from '../shared/dates.ts';
 import { dirname, titleOf } from '../shared/paths.ts';
 import { movedLine } from '../shared/plans.ts';
@@ -7,10 +7,15 @@ import { plainName } from '../shared/skills.ts';
 import { isPlaybook, openParts } from './ask/fill.ts';
 import { askName, makeJob, modelFor } from './ask/job.ts';
 import { readAsk } from './ask/request.ts';
-import { claudeStatus, findClaude, NOT_FOUND, startClaude, type ClaudeProcess, type ClaudeTask } from './claude.ts';
+import { claudeStatus, findClaude, NOT_FOUND, startClaude, TOO_OLD, type ClaudeProcess, type ClaudeTask } from './claude.ts';
 import type { Core } from './context.ts';
 import { badRequest, conflict, HttpError, notFound } from './http.ts';
 import { baseOf, editDraft, isReserved, newDraft, rebase, type Base } from './runs/draft.ts';
+import { saveLearned, undoLearned } from './sources/decide.ts';
+import { driveConnector } from './sources/drive.ts';
+import { learnFrom } from './sources/learn.ts';
+import { notionConnector } from './sources/notion.ts';
+import { SourceStore, sourceId } from './sources/store.ts';
 import { relationOf } from './workspaces/folders.ts';
 import { answerFor, buildPrompt, rulesFor } from './runs/prompt.ts';
 import { RunStore } from './runs/store.ts';
@@ -40,7 +45,24 @@ const MAX_STEPS = 200;
 
 const failed = (message: string): HttpError => new HttpError(502, 'failed', message);
 
+const SOURCE = { notion: { name: 'Notion' }, drive: { name: 'Google Drive' } };
+/** In one go. The next one reads on. */
+const MAX_PAGES = 100;
+
+/** "2.1.300" is at least "2.1.295". */
+function isAtLeast(version: string | null, wanted: string): boolean {
+  const [have, want] = [version ?? '', wanted].map((one) => one.split('.').map(Number));
+  for (const [i, number] of want!.entries()) if (have![i] !== number) return (have![i] ?? 0) > number;
+  return true;
+}
+
 const isActive = ({ status }: Run): boolean => status === 'queued' || status === 'running';
+
+/** A run at its beginning. */
+const newRun = (more: Partial<Run>): Run => ({
+  id: randomUUID(), skillId: '', skillName: '', ask: null, learn: null, notePath: null, instruction: '', mode: 'new', status: 'queued', createdAt: Date.now(),
+  startedAt: null, finishedAt: null, decidedAt: null, steps: [], draft: null, error: null, costUsd: null, revises: null, savedPath: null, ...more,
+});
 
 /** Runs skills and answers questions, at most two at the same time, and keeps their drafts until someone says yes or no. */
 export class RunQueue {
@@ -48,6 +70,8 @@ export class RunQueue {
   readonly #skills: SkillLibrary;
   readonly #store: RunStore;
   readonly #limits: RunLimits;
+  /** What this workspace may read beside its notes. */
+  readonly sources: SourceStore;
   readonly #runs = new Map<string, Run>();
   readonly #processes = new Map<string, ClaudeProcess>();
   readonly #working = new Set<Promise<void>>();
@@ -58,18 +82,20 @@ export class RunQueue {
     for (const process of this.#processes.values()) process.stop();
   };
 
-  private constructor(core: Core, skills: SkillLibrary, limits: Partial<RunLimits>) {
+  private constructor(core: Core, skills: SkillLibrary, sources: SourceStore, limits: Partial<RunLimits>) {
     this.#core = core;
+    this.sources = sources;
     this.#skills = skills;
     this.#limits = { ...LIMITS, ...limits };
     this.#store = new RunStore(core.vault.appPath('runs'));
   }
 
   static async open(core: Core, skills: SkillLibrary, limits: Partial<RunLimits> = {}): Promise<RunQueue> {
-    const queue = new RunQueue(core, skills, limits);
+    const queue = new RunQueue(core, skills, await SourceStore.open(core.vault.root), limits);
     const runs = await queue.#store.load();
     for (const run of runs) queue.#runs.set(run.id, run);
     for (const run of runs.filter(isActive)) {
+      if (await queue.#keepLearned(run, 'Atlas was closed while it was reading.')) continue;
       await queue.#fail(run, 'Atlas was closed while this was running. Nothing was changed. Start it again if you still need it.');
     }
     // Also when Atlas ends without closing properly: nothing may go on using the founder's plan.
@@ -131,26 +157,15 @@ export class RunQueue {
     // Another window may have decided or started something in the meantime.
     checkQueue();
 
-    const run: Run = {
-      id: randomUUID(),
+    const run = newRun({
       ask,
       skillId: skill?.meta.id ?? '',
       skillName: skill ? plainName(skill.meta.name) : askName(ask!, notePath),
       notePath: ask && ask.kind !== 'fill' ? null : notePath,
       instruction,
       mode: outcome,
-      status: 'queued',
-      createdAt: Date.now(),
-      startedAt: null,
-      finishedAt: null,
-      decidedAt: null,
-      costUsd: null,
-      error: null,
-      steps: [],
-      draft: null,
-      savedPath: null,
       revises: revised?.id ?? null,
-    };
+    });
     // Both at once, so nothing can come between the check and the new state.
     await Promise.all([revised && this.#change(revised, { status: 'rejected', decidedAt: run.createdAt }), this.#change(run, {})]);
     this.#fill();
@@ -165,19 +180,50 @@ export class RunQueue {
     return isPlaybook(meta) ? 'new' : 'edit';
   }
 
+  /** Starts to read a source, as far as it is switched on for this workspace. */
+  async learn(id: unknown, { most }: { most?: unknown }): Promise<Run> {
+    const source = sourceId(id);
+    const { name } = SOURCE[source];
+    if (this.#core.info.demo) throw badRequest('This is a sample company. Open your own workspace to read your own pages.');
+    if (!this.sources.isOn(source)) throw badRequest(`${name} is switched off for this workspace.`);
+    if (typeof most !== 'number' || !Number.isInteger(most) || most < 1 || most > MAX_PAGES) throw badRequest(`Choose from 1 to ${MAX_PAGES} pages.`);
+    const checkQueue = (): void => {
+      if (this.active().some(({ learn }) => learn?.source === source)) throw conflict('running', `Atlas is reading ${name} already.`);
+      if (this.active().length >= this.#limits.waiting) throw conflict('too_many', 'Enough runs are waiting already. Let some of them finish first.');
+    };
+    checkQueue();
+    const { problem, version } = await claudeStatus();
+    if (problem) throw conflict('claude', problem);
+    // Older versions let a call through when the check in front of it fails.
+    if (!isAtLeast(version, '2.1.295')) throw conflict('claude', TOO_OLD);
+    checkQueue();
+    const learn: Learning = { source, most, found: 0, todo: 0, read: 0, same: 0, failed: [], notes: [], problem: null };
+    const run = newRun({ skillName: `Learn from ${name}`, learn });
+    await this.#change(run, {});
+    this.#fill();
+    return run;
+  }
+
   async stop(id: string): Promise<Run> {
     const run = this.#get(id);
     if (!isActive(run)) throw conflict('finished', 'This run is over already.');
-    const changed = [this.#change(run, { status: 'stopped', finishedAt: Date.now() }), this.#reopen(run)];
+    // What was read from a source before the stop is worth a look.
+    const changed = [this.#change(run, { status: run.learn?.notes.length ? 'waiting' : 'stopped', finishedAt: Date.now() }), this.#reopen(run)];
     this.#processes.get(id)?.stop();
     await Promise.all(changed);
     return run;
   }
 
   /** Saves the draft, with the changes the founder made to it. The only way anything from a skill reaches a note. */
-  approve(id: string, { path, content }: { path?: unknown; content?: unknown }): Promise<Run> {
+  approve(id: string, { path, content, notes }: { path?: unknown; content?: unknown; notes?: unknown }): Promise<Run> {
     return this.#decide(id, 'waiting', async (run) => {
       const { notebook } = this.#core;
+      if (run.learn) {
+        const chosen = new Set(Array.isArray(notes) ? notes : []);
+        if (!run.learn.notes.some((note) => chosen.has(note.id))) throw badRequest('Choose at least one summary to save.');
+        await saveLearned(run.learn, chosen, notebook, this.sources).finally(() => this.#change(run, {}));
+        return this.#change(run, { status: 'approved', decidedAt: Date.now() });
+      }
       if (typeof content !== 'string') throw badRequest('Send the text to save.');
       const draft = { ...run.draft!, content };
       let saved: NoteMeta;
@@ -219,6 +265,11 @@ export class RunQueue {
     return this.#decide(id, ['approved', 'rejected'], async (run) => {
       const { notebook } = this.#core;
       const { draft, savedPath } = run;
+      if (run.learn?.notes.length) {
+        const kept = await undoLearned(run.learn, notebook, this.sources).finally(() => this.#change(run, {}));
+        if (kept) throw conflict('changed', `${kept === 1 ? 'One note was' : `${kept} notes were`} changed since, so ${kept === 1 ? 'it stays as it is' : 'they stay as they are'}. The others are taken back.`);
+        return this.#change(run, { status: 'waiting', decidedAt: null });
+      }
       if (!draft) throw conflict('no_draft', 'There is no draft left to go back to.');
       if (run.status === 'approved' && savedPath) {
         const note = notebook.has(savedPath) ? await notebook.read(savedPath).catch(() => null) : null;
@@ -298,7 +349,15 @@ export class RunQueue {
     }
   }
 
+  /** A run that ends early while it reads a source keeps what it has. False when there is nothing to keep. */
+  async #keepLearned(run: Run, problem: string): Promise<boolean> {
+    if (!run.learn?.notes.length) return false;
+    await this.#change(run, { status: 'waiting', finishedAt: Date.now(), learn: { ...run.learn, problem } });
+    return true;
+  }
+
   async #fail(run: Run, error: string): Promise<void> {
+    if (await this.#keepLearned(run, error)) return;
     // Both at once, so there is no moment without a draft that waits.
     await Promise.all([this.#change(run, { status: 'failed', error, finishedAt: Date.now() }), this.#reopen(run)]);
   }
@@ -323,9 +382,10 @@ export class RunQueue {
 
   async #work(run: Run): Promise<void> {
     // The status changes right away, so the next look at the queue does not find this run again.
-    const started = this.#change(run, { status: 'running', startedAt: Date.now(), steps: run.ask ? [] : [{ at: Date.now(), text: 'Reading the skill' }] });
+    const started = this.#change(run, { status: 'running', startedAt: Date.now(), steps: run.ask || run.learn ? [] : [{ at: Date.now(), text: 'Reading the skill' }] });
     try {
       await started;
+      if (run.learn) return await this.#learn(run, run.learn);
       const draft = await (run.ask ? this.#answer(run as Run & { ask: Ask }) : this.#draft(run));
       if (run.status === 'running') await this.#change(run, { status: 'waiting', finishedAt: Date.now(), draft });
     } catch (error) {
@@ -378,22 +438,46 @@ export class RunQueue {
     return made;
   }
 
+  /** Reads what is new in a source. */
+  async #learn(run: Run, learn: Learning): Promise<void> {
+    const { source } = learn;
+    const connector = source === 'drive' ? driveConnector(this.sources.folder!) : notionConnector();
+    await learnFrom(connector, {
+      core: this.#core,
+      store: this.sources,
+      learn,
+      claude: (task, useful, onStart) => this.#claude(run, { ...task, model: 'haiku' }, useful, onStart),
+      tell: (step) => this.#tell(run, step),
+      save: () => this.#change(run, {}),
+      stopped: () => run.status !== 'running' || this.#closed,
+    });
+    if (run.status !== 'running') return;
+    if (learn.notes.length) return this.#change(run, { status: 'waiting', finishedAt: Date.now() });
+    // Nothing new is good news and needs no decision.
+    if (!learn.failed.length) return this.#change(run, { status: 'approved', finishedAt: Date.now(), decidedAt: Date.now() });
+    throw failed('Claude could not sum up any of the pages. Try again.');
+  }
+
+  #tell(run: Run, text: string): void {
+    if (run.status !== 'running' || run.steps.at(-1)?.text === text || run.steps.length >= MAX_STEPS) return;
+    run.steps.push({ at: Date.now(), text });
+    this.#core.events.send({ type: 'run', run });
+  }
+
   /** Lets Claude Code do one task for a run, within its limits. Fails in plain words when there is no `useful` answer. */
-  async #claude(run: Run, task: Omit<ClaudeTask, 'cwd' | 'budget'>, useful: (stream: ClaudeStream) => boolean): Promise<ClaudeStream> {
-    const { vault, events } = this.#core;
+  async #claude(run: Run, task: Omit<ClaudeTask, 'cwd' | 'budget'> & { cwd?: string }, useful: (stream: ClaudeStream) => boolean, onStart: (stop: () => void) => void = () => {}): Promise<ClaudeStream> {
+    const { vault } = this.#core;
     const file = await findClaude();
     if (!file) throw failed(NOT_FOUND);
-    const tell = (text: string): void => {
-      if (run.status !== 'running' || run.steps.at(-1)?.text === text || run.steps.length >= MAX_STEPS) return;
-      run.steps.push({ at: Date.now(), text });
-      events.send({ type: 'run', run });
-    };
-    const stream = new ClaudeStream({ vault: vault.root, skill: task.extra, tools: task.tools, onStep: tell });
+    const stream = new ClaudeStream({ vault: vault.root, skill: task.extra, tools: task.tools, onStep: (step) => this.#tell(run, step) });
     if (run.status !== 'running' || this.#closed) throw failed('Stopped.');
-    const child = startClaude(file, { ...task, cwd: vault.root, budget: this.#limits.budget }, (line) => {
+    // Reading a source starts Claude more than once, and all of it counts.
+    const spent = run.costUsd ?? 0;
+    const child = startClaude(file, { cwd: vault.root, ...task, budget: Math.max(0.01, this.#limits.budget - spent) }, (line) => {
       if (!stream.read(line)) child.stop();
     });
     this.#processes.set(run.id, child);
+    onStart(child.stop);
     let late = false;
     const timer = setTimeout(() => {
       late = true;
@@ -403,7 +487,7 @@ export class RunQueue {
     clearTimeout(timer);
     this.#processes.delete(run.id);
 
-    run.costUsd = stream.costUsd;
+    if (stream.costUsd !== null) run.costUsd = spent + stream.costUsd;
     if (this.#closed) throw failed('Atlas was closed while this was running. Nothing was changed. Start it again if you still need it.');
     if (late) throw failed(`This took longer than ${Math.round(this.#limits.time / 60_000)} minutes, so Atlas stopped it. Try again with a smaller task.`);
     if (!useful(stream)) throw failed(stream.explain(code, errors));
