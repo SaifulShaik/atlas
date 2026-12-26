@@ -17,6 +17,8 @@ export interface OpenOptions {
   kind?: WorkspaceKind;
   /** What this computer calls the vault. Without it, the vault says so itself. */
   name?: string;
+  /** Its id in the list, when it is there. */
+  id?: string;
 }
 
 export interface OpenVault {
@@ -28,7 +30,7 @@ export interface OpenVault {
 export const shownPath = (folder: string): string => folder.replace(os.homedir(), '~');
 
 /** Opens one folder of notes with everything that belongs to it. After `close()` nothing of it is left. */
-export async function openVault(folder: string, { version, demo = false, kind = 'business', name }: OpenOptions): Promise<OpenVault> {
+export async function openVault(folder: string, { version, demo = false, kind = 'business', name, id }: OpenOptions): Promise<OpenVault> {
   const vault = await Vault.open(folder);
   const settings = await SettingsStore.open(vault, kind, name);
   const notebook = new Notebook(vault, () => settings.value);
@@ -39,7 +41,7 @@ export async function openVault(folder: string, { version, demo = false, kind = 
     version,
     firstRun: false,
     demo,
-    workspace: demo ? 'demo' : idOf(vault.root),
+    workspace: id ?? (demo ? 'demo' : idOf(vault.root)),
     kind,
   };
   const core: Core = { info, vault, settings, notebook, events };

@@ -125,6 +125,17 @@ export interface Settings {
 /** Business and private life each get a folder of their own, and only one is open at a time. */
 export type WorkspaceKind = 'business' | 'personal';
 
+/** One entry in the list of this computer. */
+export interface WorkspaceInfo {
+  id: string;
+  name: string;
+  kind: WorkspaceKind;
+  /** Folder on this computer, for display. */
+  path: string;
+  /** The folder is not there right now, such as on a drive that is not connected. */
+  missing: boolean;
+}
+
 export interface VaultInfo {
   name: string;
   /** Folder on this computer, for display. */
@@ -308,7 +319,10 @@ export type ServerEvent =
   | { type: 'notes'; changed: NoteMeta[]; removed: NotePath[]; folders: string[] }
   | { type: 'settings'; settings: Settings }
   | { type: 'run'; run: Run }
-  | { type: 'plugins'; plugins: PluginInfo[] };
+  | { type: 'plugins'; plugins: PluginInfo[] }
+  | { type: 'workspaces'; workspaces: WorkspaceInfo[] }
+  /** Another workspace was opened, so this page has nothing to show any more. The last thing it hears. */
+  | { type: 'closed' };
 
 /** Every API error has this shape. `message` is written for people. */
 export interface ApiError {
