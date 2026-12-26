@@ -13,7 +13,7 @@ export class Events implements Audience {
   readonly #open = new Set<ServerResponse>();
   readonly #watching = new Set<(watched: boolean) => void>();
   #watched = false;
-  readonly #beat = setInterval(() => this.#write(': still here\n\n'), 25_000).unref();
+  readonly #beat = setInterval(() => this.#watched && this.#write(': still here\n\n'), 25_000).unref();
 
   connect(res: ServerResponse): void {
     res.writeHead(200, {
