@@ -5,7 +5,7 @@ import type { Run } from '../../../shared/types.ts';
 import { cx } from '../../lib/cx.ts';
 import { plural } from '../../lib/words.ts';
 import { createNote } from '../../store/actions.ts';
-import { loadSkills, useRuns } from '../../store/runs.ts';
+import { loadSkillList, useRuns } from '../../store/runs.ts';
 import { openNote } from '../../store/tabs.ts';
 import { openRun } from '../../store/ui.ts';
 import { useSettings } from '../../store/vault.ts';
@@ -37,7 +37,7 @@ export function Details({ facts, drafts, today }: { facts: AreaFacts; drafts: Ru
   const { starred } = useSettings().skills;
   const skills = useRuns((state) => state.skills);
   const [allTasks, setAllTasks] = useState(false);
-  useEffect(() => void loadSkills(), []);
+  useEffect(() => void loadSkillList().catch(() => {}), []);
 
   const ownSkills = useMemo(() => {
     const own = listSkills((skills ?? []).filter((skill) => skill.area === area.id));
