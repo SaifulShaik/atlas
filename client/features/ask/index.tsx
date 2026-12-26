@@ -6,7 +6,6 @@ import { matchesKeys } from '../../lib/keys.ts';
 import { today } from '../../lib/time.ts';
 import { plural } from '../../lib/words.ts';
 import { loadSkills, useRuns } from '../../store/runs.ts';
-import { toast } from '../../store/ui.ts';
 import { useNotes, useSettings } from '../../store/vault.ts';
 import { useKind } from '../../store/workspaces.ts';
 import { Button, Check, Page, Problem, Segments, TextArea, TextField, type Segment } from '../../ui/index.ts';
@@ -84,7 +83,6 @@ export default function AskAtlas() {
     setProblem(failure && (runs.length ? `${plural(runs.length, 'note')} started, the others did not. ${failure}` : failure));
     if (failure || !runs.length) return;
     keepForm({ ...form, words: '', fill: [] });
-    if (runs.length > 1) toast(`${plural(runs.length, 'note')} will be filled in, two at a time.`);
     go({ view: 'review', id: runs[0]!.id });
   };
 
