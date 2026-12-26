@@ -300,7 +300,12 @@ export class Stage {
   /** Asks for a new picture. Frames stop by themselves when nothing moves. */
   private wake(): void {
     this.dirty = true;
-    if (!this.frame && this.seen && !document.hidden) this.frame = requestAnimationFrame(this.step);
+    this.next();
+  }
+
+  /** One frame at a time, however many parts ask for it, and none while nobody can see the brain. */
+  private next(): void {
+    if (this.seen && !document.hidden) this.frame ||= requestAnimationFrame(this.step);
   }
 
   private readonly step = (now: number): void => {
@@ -320,7 +325,7 @@ export class Stage {
     }
     if (moving || this.dirty) {
       this.dirty ||= moving;
-      if (this.seen && !document.hidden) this.frame = requestAnimationFrame(this.step);
+      this.next();
     } else {
       this.last = 0;
       this.sleep(now);
