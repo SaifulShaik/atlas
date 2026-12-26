@@ -10,18 +10,19 @@ export interface Audience {
 
 /** Pushes live updates to every open window with server-sent events. */
 export class Events implements Audience {
-  readonly #open = new Set<ServerResponse>();
+  /** Every open window, and what it may hear. */
+  readonly #open = new Map<ServerResponse, (event: ServerEvent) => boolean>();
   readonly #watching = new Set<(watched: boolean) => void>();
   #watched = false;
   readonly #beat = setInterval(() => this.#watched && this.#write(': still here\n\n'), 25_000).unref();
 
-  connect(res: ServerResponse): void {
+  connect(res: ServerResponse, mayHear: (event: ServerEvent) => boolean = () => true): void {
     res.writeHead(200, {
       'content-type': 'text/event-stream; charset=utf-8',
       'cache-control': 'no-store',
       connection: 'keep-alive',
     });
-    this.#open.add(res);
+    this.#open.set(res, mayHear);
     res.on('close', () => {
       this.#open.delete(res);
       if (!this.#open.size) this.look(false);
@@ -50,20 +51,20 @@ export class Events implements Audience {
   /** The last word to every window: this workspace is not open any more. */
   leave(): void {
     this.send({ type: 'closed' });
-    for (const res of this.#open) res.end();
+    for (const res of this.#open.keys()) res.end();
   }
 
   send(event: ServerEvent): void {
-    this.#write(`data: ${JSON.stringify(event)}\n\n`);
+    this.#write(`data: ${JSON.stringify(event)}\n\n`, (mayHear) => mayHear(event));
   }
 
   close(): void {
     clearInterval(this.#beat);
-    for (const res of this.#open) res.end();
+    for (const res of this.#open.keys()) res.end();
     this.#open.clear();
   }
 
-  #write(text: string): void {
-    for (const res of this.#open) res.write(text);
+  #write(text: string, wants: (mayHear: (event: ServerEvent) => boolean) => boolean = () => true): void {
+    for (const [res, mayHear] of this.#open) if (wants(mayHear)) res.write(text);
   }
 }
