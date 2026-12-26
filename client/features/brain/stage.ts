@@ -178,6 +178,8 @@ export class Stage {
       if (this.view.clarity(...at) < 0.6) this.turnTo(face);
     }
     if (before.resetKey !== props.resetKey && !first) this.reset();
+    // Switched on, it shows right away what that means.
+    if (props.spin && !before.spin) this.touchedAt = performance.now() - REST;
     this.aimSpace();
     if (first) {
       this.space.set(this.spaceAims);

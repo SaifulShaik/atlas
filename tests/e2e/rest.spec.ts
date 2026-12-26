@@ -64,6 +64,16 @@ test('the brain turns for a while, at most 30 times a second, and then rests unt
   expect(await during(page, 60)).toEqual(NOTHING);
 });
 
+test('the brain turns as soon as that is switched on, and never while it is off', async ({ page, app }) => {
+  await app.ctx.settings.update({ brain: { spin: false } });
+  await open(page, '/');
+  await during(page, 3);
+  expect(await during(page, 30)).toEqual(NOTHING);
+  await page.getByRole('button', { name: 'Brain options' }).click();
+  await page.getByRole('menuitemradio', { name: 'Turn by itself' }).click();
+  await expect.poll(async () => (await during(page, 1)).drawn).toBeGreaterThan(20);
+});
+
 test('the brain of the company rests at once', async ({ page }) => {
   await open(page, '/company');
   await during(page, 3);
