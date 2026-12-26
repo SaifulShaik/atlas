@@ -1,0 +1,154 @@
+.view {
+  --note-text: 1rem;
+  --note-title: 1.875rem;
+  /* About 70 characters of the note text. */
+  --note-width: 36rem;
+
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 0;
+}
+
+.note {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+.scroll {
+  min-width: 0;
+  overflow: hidden auto;
+  container: note / inline-size;
+}
+
+.column {
+  max-width: calc(var(--note-width) + 2 * var(--s5));
+  margin: 0 auto;
+  padding: clamp(1rem, 4.5vh, 2.75rem) var(--s5) 0;
+  font-size: var(--note-text);
+  line-height: 1.65;
+}
+
+.wide {
+  max-width: none;
+  padding-inline: clamp(var(--s5), 5cqi, 5rem);
+}
+
+/* Most notes open in a blink. Grey lines only show when one does not. */
+.waiting {
+  animation: appear 0s 250ms backwards;
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+}
+
+.trouble {
+  margin-bottom: var(--s5);
+  font-size: var(--fs-ui);
+  line-height: 1.45;
+}
+
+/* The find bar stays in the corner while the note scrolls under it. */
+.bars {
+  position: sticky;
+  z-index: var(--z-sticky);
+  top: var(--s2);
+  height: 0;
+}
+
+.bars :global(.cm-panels) {
+  position: absolute;
+  top: 0;
+  right: var(--s3);
+  left: auto;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.bars :global(.cm-find) {
+  display: grid;
+  gap: var(--s1);
+  width: min(26rem, calc(100vw - 2rem));
+  padding: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  font-size: var(--fs-ui);
+  line-height: 1.45;
+}
+
+.bars :global(.cm-find) > div {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+}
+
+.bars :global(.cm-find) > [hidden] {
+  display: none;
+}
+
+.bars input {
+  flex: 1;
+  min-width: 0;
+  height: var(--control);
+  padding: 0 var(--s2);
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+}
+
+.bars input:focus-visible {
+  outline-offset: -2px;
+}
+
+.bars :global(.cm-find-count) {
+  padding: 0 var(--s2);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bars button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--r-md);
+  color: var(--text-2);
+}
+
+.bars button:hover,
+.bars button[aria-expanded='true'] {
+  background: var(--pressed);
+  color: var(--text);
+}
+
+.bars :global(.cm-find-word) {
+  padding: 0 var(--s2);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+
+@media (max-width: 47.5rem) {
+  .view {
+    --note-title: 1.625rem;
+  }
+
+  .column {
+    padding: var(--s4) var(--s4) 0;
+  }
+}

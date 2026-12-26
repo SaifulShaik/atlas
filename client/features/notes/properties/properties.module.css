@@ -1,0 +1,287 @@
+.properties {
+  margin-bottom: var(--s4);
+  font-size: var(--fs-ui);
+  line-height: 1.45;
+}
+
+.toggle,
+.add,
+.name {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+  min-height: 1.875rem;
+  margin-left: calc(-1 * var(--s2));
+  padding: 0 var(--s2);
+  border-radius: var(--r-md);
+  color: var(--text-3);
+  transition: background-color var(--fast), color var(--fast);
+}
+
+:is(.toggle, .add, .name):hover,
+.name[aria-expanded='true'] {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.toggle {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+
+.toggle svg {
+  transition: rotate var(--fast);
+}
+
+.toggle[aria-expanded='true'] svg {
+  rotate: 90deg;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: var(--s2);
+  align-items: start;
+}
+
+.name svg {
+  flex: none;
+}
+
+/* Out of the way until someone comes near. */
+.add,
+.quiet {
+  opacity: 0;
+}
+
+.first {
+  position: relative;
+  height: 0;
+  font-size: var(--fs-ui);
+  line-height: 1.45;
+}
+
+.first .add {
+  position: absolute;
+  bottom: 0;
+}
+
+.first:has(+ :hover) .add,
+.first:is(:hover, :focus-within) .add,
+.properties:is(:hover, :focus-within) .add,
+.row:is(:hover, :focus-within) .quiet {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .add,
+  .quiet {
+    opacity: 1;
+  }
+
+  /* The menu of the note has it too. */
+  .first {
+    display: none;
+  }
+}
+
+.value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem var(--s1);
+  min-width: 0;
+  min-height: 1.875rem;
+}
+
+.value > input[type='checkbox'] {
+  margin-left: var(--s2);
+}
+
+.value > :global(.truncate) {
+  flex: 1;
+  padding-left: var(--s2);
+  color: var(--text-2);
+}
+
+.input {
+  flex: 1 1 5rem;
+  min-width: 0;
+  height: 1.875rem;
+  padding: 0.3125rem var(--s2);
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  line-height: 1.25rem;
+  resize: none;
+  transition: background-color var(--fast);
+}
+
+textarea.input {
+  height: auto;
+  min-height: 1.875rem;
+  field-sizing: content;
+}
+
+.input:hover,
+.input:focus {
+  background: var(--hover);
+}
+
+.input:focus-visible {
+  outline-offset: -2px;
+}
+
+.input[aria-invalid='true'] {
+  outline: 1px solid var(--danger);
+}
+
+.problem {
+  flex: 1 0 100%;
+  padding: 0 var(--s2) var(--s1);
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}
+
+.known {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  padding-bottom: var(--s1);
+}
+
+.known button {
+  min-height: 1.5rem;
+  padding: 0 var(--s2);
+  border-radius: var(--r-sm);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.known button:hover {
+  background: var(--pressed);
+  color: var(--text);
+}
+
+.linked {
+  padding: 0 var(--s2);
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+
+.linked a[data-missing] {
+  color: var(--text-2);
+  text-decoration-style: dashed;
+}
+
+.picker {
+  position: relative;
+}
+
+/* Only there for the calendar of the browser. */
+.picker input {
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+  min-width: 0;
+  padding-left: var(--s2);
+}
+
+.items li {
+  display: flex;
+  align-items: center;
+  min-height: 1.5rem;
+  max-width: 100%;
+  border-radius: var(--r-sm);
+  background: var(--raised);
+}
+
+.items li > :first-child {
+  padding-left: 0.4375rem;
+  overflow-wrap: anywhere;
+}
+
+.tag:hover {
+  text-decoration: underline;
+}
+
+.remove {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--r-sm);
+  color: var(--text-3);
+}
+
+.remove:hover {
+  color: var(--text);
+}
+
+.new {
+  max-width: 22rem;
+}
+
+.new .input {
+  width: 100%;
+  margin-left: calc(-1 * var(--s2));
+}
+
+.text {
+  display: grid;
+  gap: var(--s2);
+  justify-items: start;
+  margin-bottom: var(--s5);
+  font-size: var(--fs-ui);
+  line-height: 1.45;
+}
+
+.text > div {
+  width: 100%;
+}
+
+.text textarea {
+  width: 100%;
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--line-control);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  font: 0.8125rem / 1.55 var(--font-mono);
+  resize: vertical;
+}
+
+@media (max-width: 47.5rem) {
+  .row {
+    grid-template-columns: 7rem minmax(0, 1fr);
+  }
+
+  .toggle,
+  .add,
+  .name,
+  .value,
+  .input,
+  textarea.input {
+    min-height: 2.5rem;
+  }
+
+  .input {
+    padding-block: 0.625rem;
+  }
+
+  .items li,
+  .remove {
+    min-width: 2rem;
+    min-height: 2rem;
+  }
+}

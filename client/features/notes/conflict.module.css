@@ -1,0 +1,104 @@
+.conflict {
+  display: grid;
+  gap: var(--s3);
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--s6) var(--s5) var(--s8);
+}
+
+.conflict > h2 {
+  font-size: var(--fs-xl);
+}
+
+.conflict > p {
+  max-width: 40rem;
+  color: var(--text-2);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin: var(--s2) 0 var(--s3);
+}
+
+.table {
+  font-size: var(--fs-ui);
+  line-height: 1.55;
+}
+
+.head,
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+}
+
+.head {
+  position: sticky;
+  top: 0;
+  padding: var(--s2) 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  font-weight: 600;
+}
+
+.head span,
+.pair span {
+  min-height: 1.55em;
+  padding: 0.125rem var(--s3);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pair {
+  color: var(--text-2);
+}
+
+.changed {
+  color: var(--text);
+}
+
+.changed span:first-child {
+  background: var(--added);
+}
+
+.changed span:last-child {
+  background: var(--removed);
+}
+
+.changed .none {
+  background: var(--panel);
+}
+
+.fold {
+  padding: var(--s2) var(--s3);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+@media (max-width: 47.5rem) {
+  .conflict {
+    padding: var(--s5) var(--s4) var(--s7);
+  }
+
+  .head {
+    display: none;
+  }
+
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .changed span::before {
+    content: attr(data-side);
+    display: block;
+    color: var(--text-2);
+    font-size: var(--fs-xs);
+  }
+
+  .pair:not(.changed) span:last-child,
+  .changed .none {
+    display: none;
+  }
+}
