@@ -1,26 +1,63 @@
 # Atlas
 
-A startup workspace shaped like a brain. Your notes are plain Markdown files on your own computer. Atlas turns them into a map you can think with, keeps them tidy, and lets your Claude skills draft work that waits for your yes.
+A workspace for people who are building a company and have their head full. Your notes are plain Markdown files on your own computer. Atlas shows them as a brain, collects the tasks in them, helps you tidy up, and lets your Claude skills write drafts that wait for your yes.
 
-> Atlas is being built right now. Things change from commit to commit.
+![The brain view: a dotted brain, with every note as a coloured point in the area it belongs to](docs/images/brain.png)
 
 ## Try it
 
-You need [Node 22.18 or newer](https://nodejs.org).
+You need [Node 22.18 or newer](https://nodejs.org) and Git.
 
 ```sh
 git clone https://github.com/SaifulShaik/atlas.git
 cd atlas
 npm install
-npm start
+npm run demo
 ```
 
-Your notes live in `~/Atlas`. To use another folder, such as an Obsidian vault, run `npm start -- ~/path/to/folder`.
+This opens the invented company you see in the pictures. Click on anything, because changes are not kept.
+
+For your own notes, run `npm start`. They live in `~/Atlas`. To use another folder, such as an Obsidian vault, run `npm start -- ~/path/to/folder`.
+
+## What it does
+
+**Shows how things hang together.** Each area of the company is a part of the brain, and each note is a point in it. Choose a note to see what it is linked to.
+
+**Gives you a framework to start from.** A new workspace has eight areas, each with questions to answer, a list to set it up, a weekly routine and templates.
+
+**Keeps the mess in one place.** Press `Cmd J` or `Ctrl J` anywhere to write down a thought. Tidy up then goes through the inbox one note at a time and may suggest an area. You decide. Every step can be undone.
+
+**Collects your tasks.** Write `- [ ] Ring the printer friday` in any note, and it turns up in Today when it is due.
+
+**Works with your Claude skills.** Atlas finds the skills you have in [Claude Code](https://claude.com/claude-code) and sorts them into your areas. A skill reads your notes and writes a draft. Nothing is saved until you approve it. Atlas comes without skills. The guide [says where to find some](docs/guide.md#skills-and-playbooks).
+
+**Can be extended.** [Write a plugin](docs/plugins.md) with a page or a command of its own. Plugins run in a closed room, and only after you switch them on.
+
+![The company view: the brain in the middle, with progress and next tasks of all eight areas around it](docs/images/company.png)
+
+![A note with its links, and the notes that link to it at the side](docs/images/note.png)
+
+## Your notes stay yours
+
+- Everything is a text file in a normal folder. You can open the same folder in Obsidian or any editor at the same time.
+- There is no account, no cloud and no tracking. Atlas only answers to your own computer.
+- When you run a skill, the notes it reads are sent to Anthropic through your own Claude Code account, and count towards its limits.
+
+[What Atlas protects you from, and what it cannot](SECURITY.md)
+
+## Good to know
+
+Atlas is young. Its tests run on macOS, Windows and Linux, and the browser tests use Chrome. Safari and Firefox are untested. Some things Obsidian has are missing: split view, footnotes, maths and diagrams.
+
+To update, run `git pull`, `npm install` and `npm start`.
 
 ## Read more
 
+- [Using Atlas](docs/guide.md)
+- [Writing a plugin](docs/plugins.md)
 - [How Atlas is built](docs/architecture.md)
 - [How it should look and sound](DESIGN.md)
+- [How to help](CONTRIBUTING.md)
 
 ## License
 
