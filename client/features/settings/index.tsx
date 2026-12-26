@@ -5,6 +5,7 @@ import { AboutSettings } from './About.tsx';
 import { AreaSettings } from './Areas.tsx';
 import { KeySettings } from './Keys.tsx';
 import { BrainSettings, NoteSettings } from './Notes.tsx';
+import { ReminderSettings } from './Reminders.tsx';
 import css from './settings.module.css';
 import { SkillSettings } from './Skills.tsx';
 import { WorkspaceSettings } from './Workspace.tsx';
@@ -16,6 +17,7 @@ const SECTIONS = [
   { id: 'areas', name: 'Areas', View: AreaSettings },
   { id: 'notes', name: 'Notes', View: NoteSettings },
   { id: 'brain', name: 'Brain', View: BrainSettings },
+  { id: 'reminders', name: 'Reminders', View: ReminderSettings },
   { id: 'skills', name: 'Skills', View: SkillSettings },
   { id: 'plugins', name: 'Plugins', View: PluginSettings },
   { id: 'keys', name: 'Keys', View: KeySettings },
