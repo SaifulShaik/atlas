@@ -1,4 +1,5 @@
 import { DEFECT_STATUS, type Defect } from '../../../shared/defects.ts';
+import { ON_PHONE } from '../../lib/phone.ts';
 import { shortDay } from '../../lib/time.ts';
 import { openNote } from '../../store/tabs.ts';
 import { SEVERITY, setSeverity, setStatus, STATUS } from '../../store/defects.ts';
@@ -39,7 +40,7 @@ export function DefectRow({ defect }: { defect: Defect }) {
               ...DEFECT_STATUS.map((one) => ({ label: STATUS[one], keys: one[0], checked: one === status, run: () => void tell(setStatus(defect, one)) })),
               '-',
               { label: 'Open the note', run: () => openNote(path) },
-              { label: 'Move to the trash', run: () => void tell(trashQuietly(path)) },
+              !ON_PHONE && { label: 'Move to the trash', run: () => void tell(trashQuietly(path)) },
             ]}
           >
             <button type="button" className={css.state} aria-label={`${STATUS[status]}. Change how far "${title}" is`}>
