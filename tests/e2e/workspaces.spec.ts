@@ -54,6 +54,32 @@ test('adds a personal workspace and sets it up for a private life', async ({ pag
   await expect(page.getByText('Saves to Ada at home, your personal workspace.')).toBeVisible();
 });
 
+test('subscriptions and defects belong to one workspace, in words that fit it', async ({ page, app }) => {
+  await fs.writeFile(nodePath.join(app.dir, 'Sales/Server.md'), '---\ntype: subscription\nprice: 5\ncurrency: EUR\n---\n');
+  await fs.writeFile(nodePath.join(app.dir, 'Sales/Slow.md'), '---\ntype: defect\nseverity: 3\n---\n');
+  await addPrivate(app);
+  const folder = nodePath.join(app.aside, 'Private');
+  await fs.mkdir(nodePath.join(folder, 'Money'));
+  await fs.writeFile(nodePath.join(folder, 'Money/Saving.md'), 'For a boat\n');
+  await page.goto('/defects');
+  await expect(page.getByRole('list', { name: 'Sales', exact: true })).toContainText('Slow');
+  await switchTo(page, 'Kitewright', 'Ada');
+  await expect(menu(page, 'Ada Personal')).toBeVisible();
+  await page.getByRole('link', { name: 'Things to fix' }).click();
+  await page.getByLabel('What is wrong').fill('Health: my back hurts !!');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('list', { name: 'Health', exact: true })).toContainText('my back hurts');
+  await expect(page.getByText('Slow')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Subscriptions' }).click();
+  await expect(page.getByText('Server')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Add a subscription' }).first().click();
+  await page.getByLabel('Name', { exact: true }).fill('Swimming pool');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByRole('link', { name: /Swimming pool/ })).toBeVisible();
+  expect(await fs.readdir(nodePath.join(folder, 'Money/Subscriptions'))).toEqual(['Swimming pool.md']);
+  expect(await fs.readdir(nodePath.join(folder, 'Health/Defects'))).toEqual(['my back hurts.md']);
+});
+
 test('offers the way back from the set-up of a new one', async ({ page, app }) => {
   await app.workspaces.add({ name: 'Ada', kind: 'personal', folder: nodePath.join(app.aside, 'Empty') });
   await page.goto('/');
