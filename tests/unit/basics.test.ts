@@ -41,6 +41,22 @@ describe('days', () => {
     expect(parseDay('in 2 weeks', friday)).toBe('2027-01-08');
     expect(parseDay('soon', friday)).toBeNull();
   });
+
+  it.each([
+    ['1 March 2027', '2027-03-01'],
+    ['March 1st, 2027', '2027-03-01'],
+    ['3 sept 2020', '2020-09-03'],
+    ['Jan 5', '2027-01-05'],
+    ['25 dec', '2026-12-25'],
+    ['24 dec', '2027-12-24'],
+    ['29 feb', '2028-02-29'],
+    ['31 april 2027', null],
+    ['march', null],
+    ['1 march 2', null],
+    ['1/3/2027', null],
+  ])('reads the date "%s"', (text, day) => {
+    expect(parseDay(text, '2026-12-25')).toBe(day);
+  });
 });
 
 describe('tasks', () => {
