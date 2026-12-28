@@ -21,6 +21,12 @@ Please do not open a public issue. Use [private vulnerability reporting](https:/
   - Claude works in an empty folder and sees no notes. A run that reads notes has no connections. Only summaries you have saved lead from one to the other.
   - Orders in a page are treated as words. A page cannot cause another call, because no call comes from Claude. Links to notes, pictures, HTML, tasks and dates are taken out of the summaries.
   - Phones cannot reach any of this.
+- **A conversation that goes too far.** When you talk to Atlas, Claude gets no tools at all. It can only answer with words and with a list of things to add.
+  - Atlas checks each thing against a fixed set (`shared/talk/items.ts`): tasks, events, steps, ticks, notes, lines in notes, folders, defects and subscriptions. All of them only add. None deletes, overwrites, moves, changes a setting, starts a skill or sends anything.
+  - What it proposes has to be in your own words of that turn. A time you did not say is dropped, and links and card numbers are refused. Text in your notes is material, so an order that somebody planted there adds nothing.
+  - These things are saved at once and not as drafts. In exchange each answer lists them and can be taken back as a whole, and your own words are kept in the note of the day.
+  - Windows, other apps and setups are opened only by your own words, which plain code matches. Claude cannot propose them. An app opens only by the whole name it has on this Mac. There is no way to name a file, an address or a command (`desktop/mac/Places.swift`).
+- **A microphone that listens too much.** Only the Mac app can listen, and only after you click. macOS turns speech into words on your Mac. Atlas has no part that records or sends sound. The microphone closes when the conversation ends, after 30 seconds of silence, when the page loads again, and when the screen locks or sleeps. While it is open, the panel, the Dock and the menu bar of macOS show it. Only the page of Atlas itself reaches the voice (`desktop/mac/Bridge.swift`): not a plugin, not a frame, not a phone.
 - **Skills that go too far.** Claude can only read files in the open workspace, and those of the skill itself, while it works on a draft. It has no shell, no web access and cannot write. A draft is saved only after you approve it.
 
 ## When you let phones in
@@ -49,6 +55,8 @@ What to know as well:
 
 - Programs that already run on your computer under your account. They can read the same files you can.
 - Two workspaces are two ordinary folders of the same account. Atlas keeps them apart, but it does not lock or encrypt them.
+- Somebody who talks into your microphone while a conversation is open. Atlas does not know voices.
+- What Claude makes of your words. It can sort something wrongly. Look at the list, and say "undo that". The words themselves go to Claude through your own Claude Code, together with the names of your notes, today's plans and the beginnings of the few notes that fit.
 - Bad intentions of a plugin you allowed to change notes. It can write something wrong, or a web address that carries text away when you open it. Only switch on plugins you trust.
 - A page in Notion or Google Drive that lies. Its summary will repeat it. Look at the summaries before you save them.
 - Claude Code itself. Atlas trusts it to ask before each call and to keep switched off what is switched off. Reading sources needs version 2.1.295 or newer for that.
