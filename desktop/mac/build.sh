@@ -17,9 +17,9 @@ cp -R templates package.json desktop/mac/server.mjs "$app/Contents/Resources/"
 cp -R node_modules/diff node_modules/yaml "$app/Contents/Resources/node_modules/"
 
 for size in 16 32 128 256 512; do
-  sips -z $size $size public/icon-512.png --out "dist/mac/Atlas.iconset/icon_${size}x${size}.png" >/dev/null
+  sips -z $size $size desktop/mac/icon.png --out "dist/mac/Atlas.iconset/icon_${size}x${size}.png" >/dev/null
   double=$((size * 2))
-  [ $double -gt 512 ] || sips -z $double $double public/icon-512.png --out "dist/mac/Atlas.iconset/icon_${size}x${size}@2x.png" >/dev/null
+  sips -z $double $double desktop/mac/icon.png --out "dist/mac/Atlas.iconset/icon_${size}x${size}@2x.png" >/dev/null
 done
 iconutil -c icns dist/mac/Atlas.iconset -o "$app/Contents/Resources/Atlas.icns"
 rm -r dist/mac/Atlas.iconset
