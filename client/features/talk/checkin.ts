@@ -37,7 +37,8 @@ const PATIENCE = 2500;
 const pause = (time: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, time));
 const words = async (heading: string, said: string): Promise<Outcome[]> => [{ saved: { where: heading, what: said.length > 80 ? `${said.slice(0, 79)}…` : said, ...(await keepLine(heading, capital(said))) } }];
 
-const openSteps = (): Step[] => whatIsOn(today()).flatMap((thing) => (thing.kind === 'step' && !thing.done && thing.step.kind !== 'rule' ? thing.step : []));
+/** In the order somebody wrote them down. */
+const openSteps = (): Step[] => whatIsOn(today()).flatMap((thing) => (thing.kind === 'step' && !thing.done && thing.step.kind !== 'rule' ? thing.step : [])).sort((a, b) => a.line - b.line);
 
 /** "I have to call Ana and I want to write" becomes a task for a day, or stays words when it is long. */
 async function plan(said: string, day: string): Promise<Outcome[]> {
