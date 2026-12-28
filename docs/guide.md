@@ -180,7 +180,16 @@ In Settings, Talk you can choose the voice. The ones that come with macOS are sm
 
 ### Apps and websites
 
-In the Mac app, "Hey Atlas, open Chrome" opens the app. The name does not have to be complete: "Word", "Zoom" and "VS Code" work too. Well-known websites such as YouTube and Gmail open by their names, and "search YouTube for bread" or "google bread recipes" shows what they find. "Open up my calendar" brings the Calendar app of your Mac and the calendar of Atlas, and says what is on. With a screen or something else in the same sentence, only Atlas' own calendar opens. Atlas cannot click or type in other apps.
+In the Mac app, "Hey Atlas, open Chrome" opens the app. The name does not have to be complete: "Word", "Zoom" and "VS Code" work too. Well-known websites such as YouTube and Gmail open by their names, and "search YouTube for bread" or "google bread recipes" shows what they find. "Open up my calendar" brings the Calendar app of your Mac and the calendar of Atlas, and says what is on. With a screen or something else in the same sentence, only Atlas' own calendar opens.
+
+### Things to do in the browser
+
+Say what you want done on the web, and Atlas does it in your own Chrome, where you are signed in: "Go through my syllabus and put all my assignments and midterms into my calendar", "Open my most recent assignment", "Write a template for meeting notes into a new Google Doc". It says "On it", shows what it is doing, and tells you when it is done, also with the conversation closed. "Stop" ends it at once.
+
+- It needs Chrome with the extension Claude in Chrome, signed in with the same account as Claude Code. Jobs run on Opus and use your Claude plan, long ones noticeably.
+- It opens, reads, fills in and writes by itself. Before it hands something in, sends, shares, buys or deletes, it is told to ask you. It never types passwords: sign in yourself, and say "I'm signed in".
+- Claude gets the browser and nothing else: not your files, no commands, no uploads. It is told to follow only you and not what a page says. No such rule is perfect, so watch what it does where much is at stake.
+- Dates go into Atlas and into a calendar called Atlas in the Calendar app of your Mac. macOS asks for permission the first time. "Undo that" takes them out of both.
 
 ### When you come home
 
