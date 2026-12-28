@@ -5,10 +5,11 @@ import { useTalkState, type TalkState } from '../../store/talk.ts';
 import { useUi } from '../../store/ui.ts';
 import { A, Button, IconButton, NoteLink } from '../../ui/index.ts';
 import { cx } from '../../lib/cx.ts';
-import { begin, finish, interrupt, onStop, say, undo, useTalk, wasGreeted, type Entry } from './talk.ts';
+import { begin, finish, interrupt, onStop, say, tell, undo, useTalk, wasGreeted, type Entry } from './talk.ts';
 import { stopJob, useJob } from './job.ts';
 import { start } from './checkin.ts';
 import { likesVoice, loadModel, startVoice, stopVoice, useVoice } from './voice.ts';
+import { unmute } from './mute.ts';
 import { findApps } from './windows.ts';
 import css from './talk.module.css';
 
@@ -42,7 +43,12 @@ export default function Talk({ isStage }: { isStage: boolean }) {
     onStop.add(close);
     const { talk } = useUi.getState();
     // The first question of a check-in waits for the voice.
-    void (likesVoice() ? startVoice() : Promise.resolve()).then(() => here && typeof talk === 'string' && start(talk));
+    const missed = unmute();
+    void (likesVoice() || useUi.getState().called !== null ? startVoice() : Promise.resolve()).then(() => {
+      if (!here) return;
+      if (missed) tell(missed);
+      if (typeof talk === 'string') start(talk);
+    });
     return () => {
       here = false;
       onStop.delete(close);

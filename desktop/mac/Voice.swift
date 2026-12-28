@@ -290,10 +290,10 @@ final class Voice {
     return !heard.isEmpty && Double(heard.filter(said.contains).count) >= Double(heard.count) * 0.7
   }
 
-  /// One word can be a cough or a chair. Two are somebody talking, and so is "stop".
+  /// One word can be a cough or a chair. Two are somebody talking, and so are "stop" and "bye".
   static func isCutting(_ heard: String, spoken: [String]) -> Bool {
     let heardWords = words(heard)
-    if !Set(heardWords).isDisjoint(with: ["stop", "wait", "atlas"]) && !isEcho(heard, of: spoken) { return true }
+    if !Set(heardWords).isDisjoint(with: ["stop", "wait", "atlas", "bye", "goodbye", "mute"]) && !isEcho(heard, of: spoken) { return true }
     return heardWords.count >= 2 && !isEcho(heard, of: spoken)
   }
 }

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { CheckIn } from '../../../shared/talk/checkin.ts';
 import { understand } from '../../../shared/talk/fast.ts';
 import { readItem } from '../../../shared/talk/items.ts';
+import { readGoodbye } from '../../../shared/talk/mute.ts';
 import { Reply } from '../../../shared/talk/reply.ts';
 import { wordsIn } from '../../../shared/talk/words.ts';
 import { api, messageOf, talk } from '../../lib/api.ts';
@@ -11,6 +12,7 @@ import type { Undo } from '../../store/tidy.ts';
 import { carryOut, known, savedOf, sayOutcomes, type Place } from './commands.ts';
 import { findApps } from './windows.ts';
 import { forJob, macCalendar, startJob, type Heard } from './job.ts';
+import { setMuted } from './mute.ts';
 import { groundFor, keepWords, save, undoOf, type Outcome, type Saved } from './save.ts';
 
 export interface Entry {
@@ -97,6 +99,12 @@ export function tell(text: string, more: Partial<Entry> = {}): void {
   if (text) mouth.say(text);
 }
 
+/** Quiet until somebody says "Hey Atlas". What it was told to do goes on. */
+function goMute(): void {
+  setMuted(true);
+  for (const stop of onStop) stop();
+}
+
 const heard: Heard = { tell, note: (text) => void news.push(text) };
 
 /** The Mac has said this already, to somebody who came home. */
@@ -139,12 +147,14 @@ export function say(words: string): Promise<void> {
   return work;
 }
 
-async function answer(said: string): Promise<void> {
-  add({ who: 'you', text: said });
+async function answer(words: string): Promise<void> {
+  add({ who: 'you', text: words });
+  const { isGoodbye, rest: said } = readGoodbye(words);
+  if (isGoodbye && !said) return goMute();
   useTalk.setState({ busy: true });
   setTalkState('thinking');
   try {
-    if (!script && forJob(said, heard)) return;
+    if (!script && forJob(said, heard)) return isGoodbye ? goMute() : undefined;
     await findApps();
     const commands = understand(said, known());
     // In a check-in every word is an answer, except for the two that always work.
@@ -163,6 +173,7 @@ async function answer(said: string): Promise<void> {
     if (commands.some((command) => command.do === 'stop')) for (const stop of onStop) stop();
   } catch (error) {
     tell(messageOf(error), { isProblem: true });
+    if (isGoodbye) goMute();
   } finally {
     useTalk.setState({ busy: false });
     mouth.rest();

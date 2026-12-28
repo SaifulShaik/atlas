@@ -7,6 +7,7 @@ import { calendarApp, hasCalendar } from '../../lib/macApp.ts';
 import { today } from '../../lib/time.ts';
 import { toast, useUi } from '../../store/ui.ts';
 import { addAll, type Saved } from './save.ts';
+import { keepForLater } from './mute.ts';
 import { appNames, launch } from './windows.ts';
 
 /** A job goes on while the person does something else, also when the conversation is closed. There is one at a time. */
@@ -58,7 +59,7 @@ export async function startJob(said: string, before: string, heard: Heard, soFar
   /** With the panel closed nobody would see or hear it. */
   const report = (text: string, more: { saved?: Saved[]; isProblem?: boolean } = {}): void => {
     if (useUi.getState().talk) heard.tell(text, more);
-    else toast(text, { kind: more.isProblem ? 'error' : undefined });
+    else if (!keepForLater(text) || more.isProblem) toast(text, { kind: more.isProblem ? 'error' : undefined });
     heard.note(`The job "${said.slice(0, 200)}" ended: ${text}`);
   };
   try {

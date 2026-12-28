@@ -153,6 +153,8 @@ final class Home {
 
   /// Whether Atlas may talk right now. In the middle of a conversation it does not.
   var isFree: () -> Bool = { true }
+  /// Somebody said goodbye. It lasts until the next conversation, and not over a restart.
+  var isMuted = false
   /// The greeting was said, and the page can go on from there.
   var onGreeted: () -> Void = {}
 
@@ -231,7 +233,7 @@ final class Home {
   }
 
   private func looked(_ signal: Int?) {
-    if let away = nearness.look(signal, reach: reach, isOuting: question != nil, at: Date()), isFree() { greet(away: away) }
+    if let away = nearness.look(signal, reach: reach, isOuting: question != nil, at: Date()), isFree(), !isMuted { greet(away: away) }
     keepAwake()
   }
 
@@ -256,6 +258,8 @@ enum HomeOrder: Equatable {
   case reach(Reach)
   case call(String)
   case stayAwake(Bool)
+  /// Says nothing until somebody talks to Atlas again.
+  case mute(Bool)
   /// What to ask when they come back, or nil when they are back.
   case outing(String?)
 
@@ -274,6 +278,7 @@ enum HomeOrder: Equatable {
     case "reach": return line("reach", 10).flatMap(Reach.init).map { .reach($0) }
     case "call": return line("name", 40).map { .call($0) }
     case "stayAwake": return (body["on"] as? Bool).map { .stayAwake($0) }
+    case "mute": return (body["on"] as? Bool).map { .mute($0) }
     case "outing":
       if body["question"] is NSNull { return .outing(nil) }
       return line("question", 120).flatMap { $0.isEmpty ? nil : .outing($0) }
@@ -308,6 +313,7 @@ final class HomeBridge: NSObject, WKScriptMessageHandlerWithReply {
     case .call(let name): home.call(name)
     case .stayAwake(let isOn): home.stayAwake(isOn)
     case .outing(let question): home.leave(question)
+    case .mute(let isOn): home.isMuted = isOn
     }
     replyHandler(home.status(), nil)
   }
