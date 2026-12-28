@@ -20,6 +20,8 @@ export interface VoiceStatus {
   language: string | null;
   /** Whether it waits for "Hey Atlas". Null while that cannot be chosen. */
   wake: boolean | null;
+  /** It waits only while the Mac is plugged in. */
+  onlyPlugged?: boolean;
 }
 export interface Voices {
   voices: { id: string; name: string; isGood: boolean }[];
@@ -51,6 +53,7 @@ export const voiceApp = {
   voices: () => order<Voices>({ do: 'voices' }),
   choose: (voice: string) => order({ do: 'choose', voice }),
   wake: (on: boolean) => order<{ problem: string | null }>({ do: 'wake', on }),
+  onlyPlugged: (on: boolean) => order({ do: 'onlyPlugged', on }),
   sample: () => order({ do: 'sample' }),
 };
 

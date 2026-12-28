@@ -54,12 +54,22 @@ export function VoiceSettings() {
         </>
       )}
       {typeof status?.wake === 'boolean' && (
-        <Switch
-          label="Wait for “Hey Atlas”"
-          hint="The microphone stays on while Atlas is open, and macOS shows that in the menu bar. Your Mac listens for these words by itself. Nothing is kept or sent. It rests while the screen is locked, on low power and in calls. With wireless headphones, music can sound worse meanwhile."
-          checked={status.wake}
-          onChange={(on) => void wake(on)}
-        />
+        <>
+          <Switch
+            label="Wait for “Hey Atlas”"
+            hint="Costs power: macOS keeps about 15% of one processor core busy for as long as a microphone is open, so the Mac gets a little warmer and the battery empties sooner. macOS shows the open microphone in the menu bar. Your Mac listens for these words by itself, and nothing is kept or sent. It rests while the screen is locked, on low power and in calls. With wireless headphones, music can sound worse meanwhile."
+            checked={status.wake}
+            onChange={(on) => void wake(on)}
+          />
+          {status.wake && (
+            <Switch
+              label="Only while the Mac is charging"
+              hint="Plugged in with a full battery counts too. On battery the microphone stays closed, and the key and the button still work."
+              checked={status.onlyPlugged !== false}
+              onChange={(on) => void voiceApp.onlyPlugged(on).then(voiceApp.status).then(setStatus)}
+            />
+          )}
+        </>
       )}
       {problem && <p role="alert">{problem}</p>}
     </div>

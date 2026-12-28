@@ -5,7 +5,7 @@ declare global {
   interface Window {
     orders: { do: string; text?: string; hints?: string[] }[];
     moves: { do: string; name?: string; windows?: { path: string; screen: string; side: string | null; isMain: boolean }[] }[];
-    app: { mic: string; lack: string | null; wake: boolean | null; asks: string; screens: number };
+    app: { onlyPlugged?: boolean; mic: string; lack: string | null; wake: boolean | null; asks: string; screens: number };
   }
 }
 
@@ -15,7 +15,7 @@ async function inMacApp(page: Page, { mic = 'yes', lack = null as string | null,
     window.orders = [];
     window.moves = [];
     window.app = app;
-    const status = () => ({ mic: window.app.mic, lack: window.app.lack, wake: window.app.wake, language: 'English (Canada)' });
+    const status = () => ({ mic: window.app.mic, lack: window.app.lack, wake: window.app.wake, onlyPlugged: window.app.onlyPlugged ?? true, language: 'English (Canada)' });
     const answers: Record<string, () => unknown> = {
       status,
       allow: () => {
@@ -29,6 +29,10 @@ async function inMacApp(page: Page, { mic = 'yes', lack = null as string | null,
       wake: () => {
         window.app.wake = !window.app.wake;
         return { problem: null };
+      },
+      onlyPlugged: () => {
+        window.app.onlyPlugged = !(window.app.onlyPlugged ?? true);
+        return {};
       },
       voices: () => ({ voices: [{ id: 'a', name: 'Ana, Canada', isGood: false }, { id: 'b', name: 'Ben, Ireland', isGood: false }], voice: 'a' }),
       begin: () => {
@@ -151,8 +155,14 @@ test('"Hey Atlas" opens the conversation with what was said, and is only offered
   await page.goto('/settings/talk');
   const wait = page.getByRole('switch', { name: /Hey Atlas/ });
   await expect(wait).not.toBeChecked();
+  await expect(page.getByRole('main')).toContainText('about 15% of one processor core');
+  const charging = page.getByRole('switch', { name: /Only while the Mac is charging/ });
+  await expect(charging).toBeHidden();
   await wait.click();
   await expect(wait).toBeChecked();
+  await expect(charging).toBeChecked();
+  await charging.click();
+  await expect(charging).not.toBeChecked();
   await page.evaluate(() => dispatchEvent(new CustomEvent('atlas:talk', { detail: 'open my calendar' })));
   await expect(listening(page)).toBeVisible();
   await expect(page).toHaveURL(/\/calendar$/);
