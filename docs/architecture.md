@@ -179,8 +179,8 @@ A conversation in front of the brain, `node scripts/measure.ts --talk`, with a v
 
 | | Page + graphics | Frames a second |
 | --- | --- | --- |
-| Listening, nobody speaks | below 1 + 1 | about 1, 0 once it has settled |
-| Listening to a voice | 6.5 + 7.7 | 30 at most |
+| Listening, nobody speaks | below 1 + 1 | under 3 on average, 0 once it has settled |
+| Listening to a voice | 7.0 + 7.1 | 29 |
 | Thinking | 5.8 + 7.8 | 30 |
 | Speaking | 5.4 + 6.3 | 29 |
 | Two seconds after the talk | 0.1 + 0.1 | 0 |
