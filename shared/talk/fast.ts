@@ -1,4 +1,5 @@
 import type { AreaId, NotePath } from '../types.ts';
+import type { CheckIn } from './checkin.ts';
 import { stepNamed, type Step } from '../routines.ts';
 import { readDay, readTask } from '../tidy/thoughts.ts';
 import { lengthTo, readLength, TIME, timeFrom } from '../times.ts';
@@ -35,6 +36,8 @@ export type Command =
   | { do: 'tick'; steps: Step[] }
   | { do: 'task'; text: string; due: string | null }
   | { do: 'event'; event: NewEvent }
+  /** Null picks the one that fits the time. */
+  | { do: 'checkIn'; when: CheckIn | null }
   | { do: 'undo' }
   | { do: 'stop' };
 
@@ -79,9 +82,13 @@ export function understand(text: string, known: Known): Command[] | null {
   return commands.length ? commands : null;
 }
 
+const CHECK_IN = /^(?:(?:let's |start |do |begin )*(?:do )?(?:my |the |an? )?(?:(morning|evening) )?check[- ]?in|ask me (?:about|how) my day(?: was)?|(?:let's )?talk about my day)$/i;
+
 function one(text: string, known: Known): Command[] | null {
   if (/^(?:stop(?: it| talking| listening)?|(?:be )?quiet|never ?mind|that's (?:all|it)(?: for now)?|(?:good)?bye(?: bye)?|good ?night|(?:thanks|thank you)(?:,? that's all)?|we're done|end(?: the)? conversation)$/i.test(text)) return [{ do: 'stop' }];
   if (/^(?:undo(?: (?:that|this|it|the last (?:one|thing)))?|take (?:that|it) back|scrap that|(?:no,? )?(?:remove|delete) that(?: again)?)$/i.test(text)) return [{ do: 'undo' }];
+  const checkIn = CHECK_IN.exec(text);
+  if (checkIn) return [{ do: 'checkIn', when: (checkIn[1]?.toLowerCase() as CheckIn | undefined) ?? null }];
   return asked(text, known) ?? ticked(text, known) ?? opened(text, known) ?? added(text, known);
 }
 

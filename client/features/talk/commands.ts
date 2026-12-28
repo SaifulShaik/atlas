@@ -171,6 +171,6 @@ export const savedOf = (outcomes: Outcome[]): Saved[] => outcomes.flatMap((outco
 /** What was saved, what was there already and what did not work, in this order. */
 export const sayOutcomes = (outcomes: Outcome[]): string =>
   [
-    sayReceipts(savedOf(outcomes).map(({ item }) => item), names()),
+    sayReceipts(savedOf(outcomes).flatMap(({ item }) => item ?? []), names()),
     ...outcomes.flatMap((outcome) => ('known' in outcome ? outcome.known : 'failed' in outcome ? outcome.failed : [])),
   ].filter(Boolean).join(' ');

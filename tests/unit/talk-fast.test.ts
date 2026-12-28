@@ -51,6 +51,11 @@ describe('what clear sentences ask for', () => {
     expect(say('what do I have to do today')).toEqual([{ do: 'tasks' }]);
   });
 
+  it('begins a check-in', () => {
+    expect(say('ask me about my day')).toEqual([{ do: 'checkIn', when: null }]);
+    expect(say("Let's do the evening check-in")).toEqual([{ do: 'checkIn', when: 'evening' }]);
+  });
+
   it('ticks steps by their names', () => {
     const names = (text: string) => say(text)?.flatMap((command) => (command.do === 'tick' ? command.steps.map(({ name }) => name) : [command.do]));
     expect(names('I did my run')).toEqual(['Run outside']);
