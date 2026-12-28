@@ -29,6 +29,8 @@ const say = async (page: Page, words: string): Promise<void> => {
 const answers = (page: Page) => panel(page).getByRole('log');
 
 test('clear words work at once and without Claude', async ({ page, app }) => {
+  // So that there is still something to come, however late these tests run.
+  await page.clock.install({ time: new Date(`${TODAY}T09:00:00`) });
   await page.goto('/company');
   await page.keyboard.press('ControlOrMeta+.');
   await expect(panel(page).getByRole('textbox')).toBeFocused();
