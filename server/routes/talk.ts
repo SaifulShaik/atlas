@@ -1,5 +1,6 @@
 import type { TalkEvent } from '../../shared/types.ts';
 import { claudeStatus } from '../claude.ts';
+import { readUsage } from '../talk/usage.ts';
 import { doJob } from '../talk/hands.ts';
 import type { JobEvent } from '../../shared/talk/jobs.ts';
 import { badRequest, readJson, type Router } from '../http.ts';
@@ -31,6 +32,7 @@ export default (router: Router): Router =>
       send(problem ? { type: 'problem', text: problem } : { type: 'end' });
       res.end();
     })
+    .get('/api/talk/usage', () => readUsage())
     /** Does something in the browser. Hanging up ends it. */
     .post('/api/talk/job', async (req, res, { info }) => {
       const body = await readJson<Record<string, unknown>>(req.raw, 256 * 1024);

@@ -1,3 +1,4 @@
+import type { Tokens } from '../../shared/talk/usage.ts';
 import nodePath from 'node:path';
 import { titleOf } from '../../shared/paths.ts';
 import { SIGNED_OUT, TOO_OLD, TOOLS } from '../claude.ts';
@@ -64,6 +65,9 @@ export class ClaudeStream {
   /** The answer in the shape that was asked for. Nobody has checked its values yet. */
   output: Loose | null = null;
   costUsd: number | null = null;
+  /** Answers that are complete, and those that were cut off before Claude Code summed them up. */
+  #tokens: Tokens = NONE;
+  #open = new Map<string, Tokens>();
   /** Every tool Claude Code offered at the start. Null as long as it has not begun. */
   offered: string[] | null = null;
   /** The state of each connector by its name, such as "connected". */
@@ -87,6 +91,14 @@ export class ClaudeStream {
     this.#tell = onStep;
     this.#write = onText;
     this.#done = onEnd;
+  }
+
+  /** Gives the tokens since it was last asked. */
+  takeTokens(): Tokens {
+    const all = [...this.#open.values()].reduce(add, this.#tokens);
+    this.#tokens = NONE;
+    this.#open.clear();
+    return all;
   }
 
   /** The draft of a skill, or null when there is none. */
@@ -139,6 +151,9 @@ export class ClaudeStream {
   }
 
   #assistant(event: Loose): void {
+    const { id, usage } = object(event.message);
+    // One message comes in several pieces with the same number.
+    if (usage) this.#open.set(text(id), tokensOf(usage));
     for (const block of list(object(event.message).content).map(object)) {
       if (block.type !== 'tool_use') continue;
       const step = describeTool(text(block.name), object(block.input), this.#vault, this.#skill);
@@ -156,6 +171,10 @@ export class ClaudeStream {
 
   #result(event: Loose): void {
     this.#finished = true;
+    if (event.usage) {
+      this.#open.clear();
+      this.#tokens = add(this.#tokens, tokensOf(event.usage));
+    }
     if (typeof event.total_cost_usd === 'number') this.costUsd = event.total_cost_usd;
     const output = object(event.structured_output);
     if (Object.keys(output).length) this.output = output;
@@ -163,6 +182,14 @@ export class ClaudeStream {
     this.#done();
   }
 }
+
+const NONE: Tokens = { fresh: 0, again: 0, wrote: 0 };
+const add = (a: Tokens, b: Tokens): Tokens => ({ fresh: a.fresh + b.fresh, again: a.again + b.again, wrote: a.wrote + b.wrote });
+const tokensOf = (value: unknown): Tokens => {
+  const from = object(value);
+  const of = (key: string): number => Number(from[key]) || 0;
+  return { fresh: of('input_tokens') + of('cache_creation_input_tokens'), again: of('cache_read_input_tokens'), wrote: of('output_tokens') };
+};
 
 /** Turns the failures of Claude Code into sentences that say what to do. */
 function resultProblem(event: Loose): string {

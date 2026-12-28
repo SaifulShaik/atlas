@@ -46,6 +46,7 @@ export type Command =
   /** Null when Atlas cannot tell what it should open. */
   | { do: 'setup'; name: string; say: string | null }
   | { do: 'next' }
+  | { do: 'usage' }
   | { do: 'search'; site: SearchSite; words: string }
   /** Something to open that is neither here nor on this Mac. */
   | { do: 'missing'; name: string }
@@ -145,6 +146,7 @@ const CHECK_IN = /^(?:(?:let's |start |do |begin )*(?:do )?(?:my |the |an? )?(?:
 function one(text: string, known: Known): Command[] | null {
   if (/^(?:stop(?: it| talking| listening)?|(?:be )?quiet|never ?mind|that's (?:all|it)(?: for now)?|(?:good)?bye(?: bye)?|good ?night|(?:thanks|thank you)(?:,? that's all)?|we're done|end(?: the)? conversation)$/i.test(text)) return [{ do: 'stop' }];
   if (/^(?:undo(?: (?:that|this|it|the last (?:one|thing)))?|take (?:that|it) back|scrap that|(?:no,? )?(?:remove|delete) that(?: again)?)$/i.test(text)) return [{ do: 'undo' }];
+  if (/^(?:(?:how many|how much|what's my|what are my|show me my|tell me my) )(?:claude )?(?:tokens?|usage)(?: usage| use)?(?: (?:did|have|do) (?:i|we) (?:used?|spent|spend))?(?: (?:with|on|for) (?:you|atlas))?(?: (?:so far|today|this week))*$/i.test(text)) return [{ do: 'usage' }];
   const checkIn = CHECK_IN.exec(text);
   if (checkIn) return [{ do: 'checkIn', when: (checkIn[1]?.toLowerCase() as CheckIn | undefined) ?? null }];
   if (isBack(text)) return [{ do: 'back' }];

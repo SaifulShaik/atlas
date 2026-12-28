@@ -1,3 +1,5 @@
+import { sayUsage } from '../../../shared/talk/usage.ts';
+import { api } from '../../lib/api.ts';
 import { minutesOf } from '../../../shared/times.ts';
 import { toDay } from '../../../shared/dates.ts';
 import { allSteps, type Thing } from '../../../shared/schedule.ts';
@@ -125,6 +127,9 @@ export async function carryOut(commands: Command[]): Promise<Told> {
         break;
       case 'tick':
         for (const step of command.steps) outcomes.push(await save({ do: 'tick', step }));
+        break;
+      case 'usage':
+        said.push(sayUsage(await api.talkUsage(), today()));
         break;
       case 'next':
         said.push(sayNext());

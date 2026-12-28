@@ -7,6 +7,7 @@ import type { Core } from '../context.ts';
 import { PROJECT } from '../project.ts';
 import { ClaudeStream, LIMIT_REACHED } from '../runs/stream.ts';
 import { describeWorld, fittingNotes, whatChanged } from './context.ts';
+import { countUsage } from './usage.ts';
 import { talkRules, turnPrompt, type Exchange } from './prompt.ts';
 
 export interface TalkLimits {
@@ -148,6 +149,7 @@ export class TalkDesk {
       line.process.say(prompt);
       void line.process.ended.then(({ code, errors }) => finish(answer || signal.aborted ? null : line.stream.problem ?? (errors ? line.stream.explain(code, errors) : STOPPED)));
     });
+    void countUsage('talk', line.stream.takeTokens());
     if (!problem) this.#past = [...this.#past, { said, answer }].slice(-REMEMBERED);
     if ((line.stream.costUsd ?? 0) > this.#limits.budget * 0.8) await this.#hangUp();
     this.#rest();

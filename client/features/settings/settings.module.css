@@ -358,3 +358,21 @@
 .setup > :not(button) {
   width: 100%;
 }
+
+.usage {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.usage th,
+.usage td {
+  padding: 6px 0 6px 12px;
+  text-align: right;
+  font-weight: inherit;
+}
+
+.usage th:first-child {
+  padding-left: 0;
+  text-align: left;
+}

@@ -1,6 +1,9 @@
 import * as fs from 'node:fs/promises';
+import os from 'node:os';
+import nodePath from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { TalkDesk } from '../../server/talk/desk.ts';
+import type { UsageLog } from '../../shared/talk/usage.ts';
 import type { TalkEvent } from '../../shared/types.ts';
 import { eventually, testServer, type TestServer } from '../helpers/server.ts';
 import { fakeClaude, type FakeClaude } from '../helpers/skills.ts';
@@ -94,6 +97,23 @@ describe('a conversation', () => {
     const calls = await claude.calls();
     expect(calls[1]!.pid).not.toBe(calls[0]!.pid);
     expect(calls[1]!.prompt).not.toContain('heron');
+  });
+
+  it('counts the tokens of every answer, and keeps no words', async () => {
+    const config = process.env.ATLAS_CONFIG;
+    process.env.ATLAS_CONFIG = await fs.mkdtemp(nodePath.join(os.tmpdir(), 'atlas-usage-'));
+    await claude.play({ kind: 'draft', usage: { input_tokens: 5, cache_creation_input_tokens: 95, cache_read_input_tokens: 1000, output_tokens: 30 }, talk: [{ say: 'Sure.' }] });
+    await say('Tell me about Dunmarrow.');
+    await say('And more.');
+    await eventually(async () => {
+      const { body } = await server.api<UsageLog>('GET', '/api/talk/usage');
+      const days = Object.values(body);
+      expect(days).toHaveLength(1);
+      expect(days[0]!.talk).toEqual({ times: 2, fresh: 200, again: 2000, wrote: 60 });
+      expect(JSON.stringify(body)).not.toContain('Dunmarrow');
+    });
+    await fs.rm(process.env.ATLAS_CONFIG, { recursive: true });
+    process.env.ATLAS_CONFIG = config;
   });
 
   it('starts ahead of the first word, and only when Claude can be used', async () => {

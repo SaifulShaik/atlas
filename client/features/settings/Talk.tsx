@@ -11,6 +11,7 @@ import { save } from './save.ts';
 import { SavedField } from './SavedField.tsx';
 import css from './settings.module.css';
 import { SetupSettings } from './Setups.tsx';
+import { UsageSettings } from './Usage.tsx';
 import { VoiceSettings } from './Voice.tsx';
 
 const modelProblem = (model: string): string | null => (/^[\w.:[\]-]{0,80}$/.test(model) ? null : 'Use letters, numbers, dots and dashes.');
@@ -49,6 +50,7 @@ export function TalkSettings() {
       </div>
       {hasHome() && <HomeSettings />}
       <SetupSettings />
+      <UsageSettings />
       <SavedField
         label="Model for talking"
         hint="A quick one answers sooner and costs less. Leave this empty for the model that Claude Code uses by default."

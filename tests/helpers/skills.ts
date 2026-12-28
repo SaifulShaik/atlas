@@ -35,6 +35,8 @@ export interface Scenario {
   /** Fields of the last line, for failures. */
   result?: Record<string, unknown>;
   cost?: number;
+  /** Tokens of every answer in a conversation. */
+  usage?: Record<string, number>;
   /** Milliseconds between two lines. */
   pace?: number;
   signedOut?: boolean;
@@ -162,7 +164,7 @@ function converse() {
       await wait(found.pace ?? 0);
     }
     cost += scenario.cost ?? 0.001;
-    await end(stopped ? { subtype: 'error_during_execution', is_error: true, total_cost_usd: cost } : { total_cost_usd: cost });
+    await end(stopped ? { subtype: 'error_during_execution', is_error: true, total_cost_usd: cost } : { total_cost_usd: cost, usage: scenario.usage });
   };
   let turn = Promise.resolve();
   require('node:readline').createInterface({ input: process.stdin }).on('line', (line) => {

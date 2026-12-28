@@ -10,6 +10,7 @@ import type { WorkspaceKind } from '../../shared/types.ts';
 import { findClaude, NOT_FOUND, startHands } from '../claude.ts';
 import { PROJECT } from '../project.ts';
 import { ClaudeStream } from '../runs/stream.ts';
+import { countUsage } from './usage.ts';
 import { talkRules } from './prompt.ts';
 
 /**
@@ -79,6 +80,8 @@ export async function doJob(job: Job, kind: WorkspaceKind, tell: (event: JobEven
     }, LONGEST);
     const { code, errors } = await claude.ended;
     clearTimeout(late);
+    // Also when somebody stopped it.
+    await countUsage('jobs', stream.takeTokens());
     if (signal.aborted) return;
     if (stream.output) tell({ type: 'done', ...readJobEnd(stream.output, toDay(new Date())) });
     else tell({ type: 'problem', text: isLate ? 'That took more than twenty minutes, so I stopped. Try a smaller part of it.' : stream.explain(code, errors) });

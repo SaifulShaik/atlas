@@ -1,3 +1,4 @@
+import type { UsageLog } from '../../shared/talk/usage.ts';
 import type { JobEnd, JobEvent } from '../../shared/talk/jobs.ts';
 import type {
   ApiError,
@@ -148,6 +149,8 @@ export interface TaskChange {
 export const api = {
   /** Somebody is about to talk. Says whether Claude can be used. */
   talkReady: () => request<ClaudeStatus>('POST', '/api/talk/ready'),
+  /** Tokens by day. */
+  talkUsage: () => request<UsageLog>('GET', '/api/talk/usage'),
   endTalk: () => request<{ ok: true }>('DELETE', '/api/talk', { keepalive: true }),
 
   vault: () => request<Bootstrap>('GET', '/api/vault'),
