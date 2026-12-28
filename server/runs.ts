@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Ask, Draft, Learning, NoteMeta, NotePath, Run, RunMode, RunRequest, TaskLine, SourceId } from '../shared/types.ts';
 import { toDay } from '../shared/dates.ts';
-import { dirname, titleOf } from '../shared/paths.ts';
+import { dirname, isReserved, titleOf } from '../shared/paths.ts';
 import { movedLine } from '../shared/plans.ts';
 import { plainName } from '../shared/skills.ts';
 import { isPlaybook, openParts } from './ask/fill.ts';
@@ -10,7 +10,7 @@ import { readAsk } from './ask/request.ts';
 import { claudeStatus, findClaude, NOT_FOUND, startClaude, TOO_OLD, type ClaudeProcess, type ClaudeTask } from './claude.ts';
 import type { Core } from './context.ts';
 import { badRequest, conflict, HttpError, notFound } from './http.ts';
-import { baseOf, editDraft, isReserved, newDraft, rebase, type Base } from './runs/draft.ts';
+import { baseOf, editDraft, newDraft, rebase, type Base } from './runs/draft.ts';
 import { saveLearned, undoLearned } from './sources/decide.ts';
 import { driveConnector } from './sources/drive.ts';
 import { learnFrom } from './sources/learn.ts';

@@ -1,11 +1,8 @@
 import { applyPatch, structuredPatch } from 'diff';
 import type { Draft, NotePath } from '../../shared/types.ts';
-import { freePath, safeTitle, titleOf } from '../../shared/paths.ts';
+import { freePath, isReserved, safeTitle, titleOf } from '../../shared/paths.ts';
 import { revOf } from '../vault.ts';
 import type { Answer } from './stream.ts';
-
-/** AI tools read files with these names as orders, in any folder. A draft must not become one. */
-export const isReserved = (path: string): boolean => /^(?:claude|claude\.local|agents|gemini)$/i.test(titleOf(path));
 
 export interface Base {
   path: NotePath;

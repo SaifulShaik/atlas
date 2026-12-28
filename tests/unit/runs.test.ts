@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { NoteMeta, Run } from '../../shared/types.ts';
 import { claudeArgs, cleanEnv } from '../../server/claude.ts';
-import { editDraft, isReserved, newDraft, rebase } from '../../server/runs/draft.ts';
+import { editDraft, newDraft, rebase } from '../../server/runs/draft.ts';
+import { isReserved } from '../../shared/paths.ts';
 import { answerFor, buildPrompt, rulesFor, type PromptParts } from '../../server/runs/prompt.ts';
 import { readRun } from '../../server/runs/store.ts';
 import { ClaudeStream, describeTool } from '../../server/runs/stream.ts';

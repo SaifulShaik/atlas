@@ -63,3 +63,6 @@ export function freePath(folder: string, title: string, taken: (path: string) =>
     if (!taken(path)) return path;
   }
 }
+
+/** AI tools read files with these names as orders, in any folder. Nothing that Claude writes may become one. */
+export const isReserved = (path: string): boolean => /^(?:claude|claude\.local|agents|gemini)$/i.test(titleOf(path));
