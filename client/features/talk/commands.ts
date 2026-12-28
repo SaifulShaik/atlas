@@ -67,7 +67,7 @@ export function sayBrief(at = new Date()): string {
   const things = whatIsOn(now);
   const events = things.filter((thing) => thing.kind === 'event' && (thing.start === null || thing.start >= minutes));
   const steps = things.flatMap((thing) => (thing.kind === 'step' && !thing.done ? thing : []));
-  const next = steps.find(({ start }) => start !== null && start >= minutes) ?? steps[0];
+  const next = steps.find(({ start }) => start !== null && start >= minutes) ?? steps.toSorted((a, b) => a.step.line - b.step.line)[0];
   const { tasks } = calendarOf(useVault.getState(), now);
   const late = [...tasks].filter(([day]) => day < now).flatMap(([, list]) => list);
   const due = tasks.get(now) ?? [];
