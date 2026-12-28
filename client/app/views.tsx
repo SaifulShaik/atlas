@@ -5,6 +5,7 @@ import type { Route } from './router.ts';
 
 const Ask = lazy(() => import('../features/ask/index.tsx'));
 const Brain = lazy(() => import('../features/brain/index.tsx'));
+const Calendar = lazy(() => import('../features/calendar/index.tsx'));
 const Company = lazy(() => import('../features/company/index.tsx'));
 const Defects = lazy(() => import('../features/defects/index.tsx'));
 const Notes = lazy(() => import('../features/notes/index.tsx'));
@@ -29,6 +30,8 @@ export function renderView(route: Route): ReactNode {
       return <Notes path={route.path} line={route.line} />;
     case 'today':
       return <Today />;
+    case 'calendar':
+      return <Calendar />;
     case 'tidy':
       return <Tidy />;
     case 'defects':
