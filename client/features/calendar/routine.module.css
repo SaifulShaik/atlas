@@ -1,0 +1,95 @@
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s2);
+}
+
+.when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--s3) var(--s5);
+  margin-bottom: var(--s5);
+}
+
+.when > div {
+  width: 10rem;
+}
+
+.when > a {
+  align-self: flex-start;
+  margin-top: 1.9rem;
+}
+
+/* Clashes stand apart from the steps below them. */
+.when ~ [role='alert'] {
+  margin-bottom: var(--s4);
+}
+
+.none {
+  color: var(--text-3);
+}
+
+.steps > li {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s2) 0;
+}
+
+.steps > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.steps input[type='time'] {
+  width: 8.25rem;
+}
+
+.words {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--s2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.words strong {
+  font-weight: 500;
+}
+
+.words span {
+  color: var(--text-2);
+}
+
+.words small {
+  flex-basis: 100%;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.tools {
+  display: flex;
+  flex: none;
+}
+
+@media (max-width: 47.5rem) {
+  .when > a {
+    margin-top: 0;
+  }
+
+  .steps > li {
+    flex-wrap: wrap;
+  }
+
+  .words {
+    flex-basis: calc(100% - 9.5rem);
+  }
+
+  .tools {
+    margin-left: auto;
+  }
+}
