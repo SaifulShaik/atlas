@@ -18,6 +18,8 @@ export interface VoiceStatus {
   lack: Lack | null;
   /** Such as "English (Canada)". */
   language: string | null;
+  /** Whether it waits for "Hey Atlas". Null while that cannot be chosen. */
+  wake: boolean | null;
 }
 export interface Voices {
   voices: { id: string; name: string; isGood: boolean }[];
@@ -48,6 +50,7 @@ export const voiceApp = {
   rest: () => order({ do: 'rest' }),
   voices: () => order<Voices>({ do: 'voices' }),
   choose: (voice: string) => order({ do: 'choose', voice }),
+  wake: (on: boolean) => order<{ problem: string | null }>({ do: 'wake', on }),
   sample: () => order({ do: 'sample' }),
 };
 

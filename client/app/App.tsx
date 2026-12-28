@@ -7,7 +7,7 @@ import { useWorkspaceCommands } from '../features/workspaces/commands.ts';
 import { cx } from '../lib/cx.ts';
 import { ON_PHONE } from '../lib/phone.ts';
 import { hasWindows, isSideWindow, windowsApp } from '../lib/macApp.ts';
-import { openCapture, openPalette, toggleSidebar, toggleTalk, useUi } from '../store/ui.ts';
+import { callTalk, openCapture, openPalette, toggleSidebar, toggleTalk, useUi } from '../store/ui.ts';
 import { useVault } from '../store/vault.ts';
 import { AREAS_VIEW, DEFECTS_VIEW, greet, useWorkspaces } from '../store/workspaces.ts';
 import { DialogHost, Toasts } from '../ui/Dialog.tsx';
@@ -39,8 +39,13 @@ function Shell() {
   const main = useRef<HTMLElement>(null);
   // The menu of the Mac app.
   useEffect(() => {
-    addEventListener('atlas:talk', toggleTalk);
-    return () => removeEventListener('atlas:talk', toggleTalk);
+    const open = (event: Event): void => {
+      const words = (event as CustomEvent<unknown>).detail;
+      if (typeof words === 'string') callTalk(words);
+      else toggleTalk();
+    };
+    addEventListener('atlas:talk', open);
+    return () => removeEventListener('atlas:talk', open);
   }, []);
   const first = useRef(true);
   const plugin = usePlugins((state) => (route.view === 'plugin' ? state.pages[route.id]?.title : undefined));

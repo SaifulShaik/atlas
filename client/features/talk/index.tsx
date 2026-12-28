@@ -24,6 +24,7 @@ export default function Talk() {
   const [text, setText] = useState(draft);
   const [problem, setProblem] = useState<string | null>(null);
   const voice = useVoice();
+  const called = useUi((state) => state.called);
   const field = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
 
@@ -35,7 +36,7 @@ export default function Talk() {
     void begin().then((found) => here && setProblem(found));
     onStop.add(close);
     const { talk } = useUi.getState();
-    // Its first question waits for the voice.
+    // The first question of a check-in waits for the voice.
     void (likesVoice() ? startVoice() : Promise.resolve()).then(() => here && typeof talk === 'string' && start(talk));
     return () => {
       here = false;
@@ -45,6 +46,17 @@ export default function Talk() {
       if (focused instanceof HTMLElement && focused.isConnected) focused.focus({ preventScroll: true });
     };
   }, []);
+  // "Hey Atlas, what's next?" opens the microphone and is the first thing that was said.
+  useEffect(() => {
+    if (called === null) return;
+    let here = true;
+    void startVoice().then(() => {
+      if (!here) return;
+      useUi.setState({ called: null });
+      if (called) void say(called);
+    });
+    return () => void (here = false);
+  }, [called]);
   useEffect(() => void (draft = text), [text]);
   // The latest words stay in sight.
   useLayoutEffect(() => {
