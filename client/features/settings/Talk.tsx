@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import type { CheckIn } from '../../../shared/talk/checkin.ts';
 import { commandKeys } from '../../app/commands.ts';
 import { updateSettings } from '../../store/actions.ts';
@@ -35,10 +36,10 @@ export function TalkSettings() {
         <h3>Check-ins</h3>
         <p>At these times a small question waits in the corner. Nothing listens until you say yes.</p>
         {TIMES.map(({ kind, label, hint, usual }) => (
-          <div key={kind}>
+          <Fragment key={kind}>
             <Switch label={label} hint={hint} checked={talk[kind] !== null} onChange={(on) => void updateSettings({ talk: { [kind]: on ? usual : null } })} />
             {talk[kind] !== null && <TextField label={`Time in the ${kind}`} type="time" value={talk[kind]!} onChange={({ target }) => target.value && void updateSettings({ talk: { [kind]: target.value } })} />}
-          </div>
+          </Fragment>
         ))}
       </div>
       <SavedField
