@@ -89,6 +89,15 @@
   overflow-y: auto;
 }
 
+/* A single day without anything on top needs no second line. */
+.single .head:empty {
+  padding: 0;
+}
+
+.single .heads:not(:has(.chips)) {
+  border-bottom: 0;
+}
+
 .head > a {
   display: block;
   padding: var(--s1);
