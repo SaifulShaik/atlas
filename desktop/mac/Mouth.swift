@@ -19,12 +19,29 @@ final class SpeakingMouth: Mouth {
 
   /// macOS takes most of a second for its first sentence. So one is made while the microphone opens, and nobody hears it.
   func warm() {
+    if SpeakingMouth.human != nil, HumanVoice.shared.warm() { return }
     let first = AVSpeechUtterance(string: "Hi")
     first.voice = SpeakingMouth.chosen()
     synthesizer.write(first) { _ in }
   }
 
+  /// Something is said, or about to be.
+  var isBusy: Bool { waiting > 0 }
+
   func say(_ text: String) {
+    guard let human = SpeakingMouth.human else { return sayPlainly(text) }
+    waiting += 1
+    let now = round
+    HumanVoice.shared.say(text, human) { [weak self] piece, hasFailed in
+      guard let self, now == self.round else { return }
+      // Better another voice than none.
+      if hasFailed { self.sayPlainly(text) }
+      self.take(piece, now)
+    }
+  }
+
+  /// With a voice of macOS.
+  private func sayPlainly(_ text: String) {
     let utterance = AVSpeechUtterance(string: text)
     utterance.voice = SpeakingMouth.chosen()
     utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 1.05
@@ -62,6 +79,7 @@ final class SpeakingMouth: Mouth {
     round += 1
     waiting = 0
     synthesizer.stopSpeaking(at: .immediate)
+    HumanVoice.shared.hush()
     sound.hush()
     sound.restSpeakers()
   }
@@ -99,13 +117,19 @@ final class SpeakingMouth: Mouth {
       .sorted { (rank($0), $1.name) > (rank($1), $0.name) }
   }
 
+  /// The human voice somebody chose, if it is on this Mac.
+  static var human: String? {
+    guard let id = UserDefaults.standard.string(forKey: key), id.hasPrefix(HumanVoice.prefix), HumanVoice.shared.isThere else { return nil }
+    return id
+  }
+
   static func chosen() -> AVSpeechSynthesisVoice? {
     if let id = UserDefaults.standard.string(forKey: key), let voice = AVSpeechSynthesisVoice(identifier: id) { return voice }
     return voices().first
   }
 
   static func choose(_ id: String) -> Bool {
-    guard voices().contains(where: { $0.identifier == id }) else { return false }
+    guard voices().contains(where: { $0.identifier == id }) || (HumanVoice.shared.isThere && HumanVoice.voices.contains { $0.id == id }) else { return false }
     UserDefaults.standard.set(id, forKey: key)
     return true
   }

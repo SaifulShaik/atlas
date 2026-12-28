@@ -33,8 +33,9 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
   private func obey(_ order: Order, _ reply: @escaping ([String: Any]) -> Void) {
     switch order {
     case .status: talker.status(reply)
-    case .voices: reply(["voices": talker.voices(), "voice": talker.voice() ?? NSNull()])
+    case .voices: reply(["voices": talker.voices(), "voice": talker.voice() ?? NSNull(), "canGetHuman": talker.canGetVoice])
     case .allow: talker.allow { self.talker.status(reply) }
+    case .getVoice: talker.getVoice { problem in reply(["problem": problem ?? NSNull()]) }
     case .download: talker.download { problem in reply(["problem": problem ?? NSNull()]) }
     case .begin(let hints):
       talker.warm()
@@ -59,6 +60,9 @@ protocol Talker: AnyObject {
   func allow(_ done: @escaping () -> Void)
   func download(_ done: @escaping (String?) -> Void)
   func voices() -> [[String: Any]]
+  /// Whether there is a voice that sounds human, and that is not here yet.
+  var canGetVoice: Bool { get }
+  func getVoice(_ done: @escaping (String?) -> Void)
   func voice() -> String?
   func choose(_ id: String) -> Bool
   func sample()
@@ -124,13 +128,21 @@ final class MacTalker: Talker {
   }
 
   func voices() -> [[String: Any]] {
-    SpeakingMouth.voices().map { voice in
+    let human = HumanVoice.shared.isThere ? HumanVoice.voices.map { ["id": $0.id, "name": "\($0.name), sounds human", "isGood": true] as [String: Any] } : []
+    return human + SpeakingMouth.voices().map { voice in
       let quality = voice.quality == .default ? "" : voice.quality == .enhanced ? ", enhanced" : ", premium"
       let place = Locale(identifier: "en").localizedString(forIdentifier: voice.language) ?? voice.language
       return ["id": voice.identifier, "name": "\(voice.name), \(place)\(quality)", "isGood": voice.quality != .default]
     }
   }
-  func voice() -> String? { SpeakingMouth.chosen()?.identifier }
+  func voice() -> String? { SpeakingMouth.human ?? SpeakingMouth.chosen()?.identifier }
+  var canGetVoice: Bool { HumanVoice.isPossible && !HumanVoice.shared.isThere }
+  func getVoice(_ done: @escaping (String?) -> Void) {
+    HumanVoice.shared.get { problem in
+      if problem == nil { _ = SpeakingMouth.choose(HumanVoice.voices[0].id) }
+      done(problem)
+    }
+  }
   func choose(_ id: String) -> Bool { SpeakingMouth.choose(id) }
   func warm() { mouth.warm() }
   func sample() {

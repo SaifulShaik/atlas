@@ -73,6 +73,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
   private func startServer(path: String) {
     let node = path.split(separator: ":").map { "\($0)/node" }.first { FileManager.default.isExecutableFile(atPath: $0) }
     guard let node else { return fail("Atlas needs Node 22.18 or newer. Get it at nodejs.org, then open Atlas again.") }
+    HumanVoice.shared.node = node
     let resources = Bundle.main.resourceURL!
     var env = ProcessInfo.processInfo.environment
     env["PATH"] = path
@@ -300,6 +301,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     quitting = true
     stopTalking()
     greeter.stop()
+    HumanVoice.shared.stop()
     followWaking()
     sides.leave()
     // The page saves what was typed a moment ago when it hears this.

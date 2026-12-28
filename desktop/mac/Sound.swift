@@ -67,6 +67,11 @@ final class Sound {
       addPlayer(to: engine)
     }
     guard let engine, let player else { return done() }
+    // Voices differ in their rate. One that is played at the rate of another sounds wrong.
+    if !engine.outputConnectionPoints(for: player, outputBus: 0).isEmpty, player.outputFormat(forBus: 0).sampleRate != buffer.format.sampleRate {
+      player.stop()
+      engine.disconnectNodeOutput(player)
+    }
     if engine.outputConnectionPoints(for: player, outputBus: 0).isEmpty { engine.connect(player, to: engine.mainMixerNode, format: buffer.format) }
     if !engine.isRunning { try? engine.start() }
     guard engine.isRunning else { return done() }

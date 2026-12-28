@@ -138,7 +138,7 @@ final class PhoneWatch: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate
 }
 
 /// Greets whoever comes home with the chosen phone. All of it is off until somebody chooses one, and stays on this Mac.
-final class Home: NSObject, AVSpeechSynthesizerDelegate {
+final class Home {
   /// So long a greeting is worth showing, and an outing worth asking about.
   private static let fresh: TimeInterval = 30 * 60
   private static let outing: TimeInterval = 16 * 3600
@@ -146,7 +146,7 @@ final class Home: NSObject, AVSpeechSynthesizerDelegate {
 
   private let store = UserDefaults.standard
   private let watch = PhoneWatch()
-  private let mouth = AVSpeechSynthesizer()
+  private let mouth = SpeakingMouth(sound: Sound())
   private var nearness = Nearness()
   private var activity: NSObjectProtocol?
   private var waiting: (text: String, at: Date)?
@@ -156,9 +156,8 @@ final class Home: NSObject, AVSpeechSynthesizerDelegate {
   /// The greeting was said, and the page can go on from there.
   var onGreeted: () -> Void = {}
 
-  override init() {
-    super.init()
-    mouth.delegate = self
+  init() {
+    mouth.onDone = { [weak self] in self?.onGreeted() }
     watch.pause = { [weak self] in self?.nearness.isNear == false ? 10 : 30 }
     watch.onLook = { [weak self] in self?.looked($0) }
   }
@@ -175,7 +174,7 @@ final class Home: NSObject, AVSpeechSynthesizerDelegate {
   func start() { follow() }
   func stop() {
     watch.follow(nil)
-    mouth.stopSpeaking(at: .immediate)
+    mouth.hush()
     keepAwake()
   }
 
@@ -210,7 +209,7 @@ final class Home: NSObject, AVSpeechSynthesizerDelegate {
   }
 
   /// A greeting was said, and nobody has seen it yet.
-  var isWaiting: Bool { waiting.map { !mouth.isSpeaking && Date().timeIntervalSince($0.at) < Home.fresh } ?? false }
+  var isWaiting: Bool { waiting.map { !mouth.isBusy && Date().timeIntervalSince($0.at) < Home.fresh } ?? false }
   /// The greeting for the page, once. Not before it was said, so that no microphone hears it.
   func take() -> String? {
     guard isWaiting else { return nil }
@@ -222,12 +221,8 @@ final class Home: NSObject, AVSpeechSynthesizerDelegate {
     let text = Greeting.text(name: name, question: question, away: away, hour: Calendar.current.component(.hour, from: Date()))
     leave(nil)
     waiting = (text, Date())
-    let words = AVSpeechUtterance(string: text)
-    words.voice = SpeakingMouth.chosen()
-    mouth.speak(words)
+    mouth.say(text)
   }
-
-  func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) { onGreeted() }
 
   private func follow() {
     nearness = Nearness()

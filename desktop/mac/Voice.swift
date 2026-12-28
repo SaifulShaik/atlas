@@ -300,7 +300,7 @@ final class Voice {
 
 /// What a page may ask for. Everything else is refused.
 enum Order: Equatable {
-  case status, voices, allow, download, end, hush, rest, sample
+  case status, voices, allow, download, getVoice, end, hush, rest, sample
   case begin(hints: [String])
   case say(String)
   case choose(voice: String)
@@ -318,6 +318,7 @@ enum Order: Equatable {
     case "voices": return .voices
     case "allow": return .allow
     case "download": return .download
+    case "getVoice": return .getVoice
     case "end": return .end
     case "hush": return .hush
     case "rest": return .rest

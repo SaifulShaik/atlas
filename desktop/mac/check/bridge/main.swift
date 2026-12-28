@@ -8,6 +8,8 @@ final class PretendTalker: Talker {
   func allow(_ done: @escaping () -> Void) { print("asked for the microphone"); done() }
   func download(_ done: @escaping (String?) -> Void) { print("downloads"); done(nil) }
   func voices() -> [[String: Any]] { [["id": "a", "name": "Ana"]] }
+  var canGetVoice: Bool { true }
+  func getVoice(_ done: @escaping (String?) -> Void) { print("gets a voice"); done(nil) }
   func voice() -> String? { nil }
   func choose(_ id: String) -> Bool { id == "a" }
   func warm() {}
