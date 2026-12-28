@@ -46,7 +46,9 @@ describe('a conversation', () => {
     expect(calls[0]!.prompt).toContain('File: Strategy/Pricing.md');
     expect(calls[1]!.prompt).not.toContain('Areas:');
     expect(calls[1]!.prompt).toContain('Added a task.');
-    expect(calls[2]!.prompt).toContain('- Penhallow (in Sales)');
+    expect(calls[2]!.prompt).toContain('Notes, latest first: New:\n- Penhallow (in Sales)');
+    // What it has read already is not sent again.
+    expect(calls[2]!.prompt).not.toContain('Call Penhallow');
   });
 
   it('knows a routine that begins later', async () => {

@@ -33,6 +33,32 @@ function calendarOf(notes: NoteMeta[], settings: Settings, today: string): Calen
   return { events: readEvents(notes, settings), routines, ticks: ticksByDay(notes, routines, settings), tasks: tasksByDay(notes, settings), subs: readSubscriptions(notes, settings), today };
 }
 
+/**
+ * What is new since Claude was told the last time. Only lines that came or went are sent, because everything that is
+ * said in a conversation is read again with every answer. Null when nothing changed.
+ */
+export function whatChanged(before: string, now: string): string | null {
+  const read = (world: string): Map<string, string[]> =>
+    new Map(world.split('\n\n').map((text) => {
+      const [title = '', ...lines] = text.split('\n');
+      return [title, lines];
+    }));
+  const old = read(before);
+  const parts: string[] = [];
+  for (const [title, lines] of read(now)) {
+    const known = old.get(title);
+    if (!known) {
+      parts.push([title, ...lines].join('\n'));
+      continue;
+    }
+    const [added, gone] = [lines.filter((line) => !known.includes(line)), known.filter((line) => !lines.includes(line))];
+    if (added.length) parts.push(`${title} New:\n${added.join('\n')}`);
+    if (gone.length) parts.push(`${title} No longer there:\n${gone.join('\n')}`);
+  }
+  for (const title of old.keys()) if (!now.split('\n').includes(title)) parts.push(`${title} No longer there.`);
+  return parts.length ? parts.join('\n\n') : null;
+}
+
 /** What Claude knows about the open workspace, in a few lines. Names and titles only. */
 export function describeWorld({ notebook, settings }: Pick<Core, 'notebook' | 'settings'>, now: Date): string {
   const { areas, folders } = settings.value;

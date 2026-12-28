@@ -1,11 +1,12 @@
 import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import nodePath from 'node:path';
+import { toDay } from '../../shared/dates.ts';
 import { findClaude, NOT_FOUND, startTalk, type TalkProcess } from '../claude.ts';
 import type { Core } from '../context.ts';
 import { PROJECT } from '../project.ts';
 import { ClaudeStream, LIMIT_REACHED } from '../runs/stream.ts';
-import { describeWorld, fittingNotes } from './context.ts';
+import { describeWorld, fittingNotes, whatChanged } from './context.ts';
 import { talkRules, turnPrompt, type Exchange } from './prompt.ts';
 
 export interface TalkLimits {
@@ -37,6 +38,9 @@ interface Line {
   stream: ClaudeStream;
   /** What it was told about the workspace. */
   world: string | null;
+  /** The day it was told, and the excerpts of notes it has read. */
+  day: string;
+  read: Set<string>;
   onText: (text: string) => void;
   onEnd: () => void;
 }
@@ -101,8 +105,12 @@ export class TalkDesk {
     }
     const now = new Date();
     const world = describeWorld(this.#core, now);
-    const prompt = turnPrompt({ said, done, now, world: world === line.world ? null : world, notes: fittingNotes(this.#core, said), before: line.world === null ? this.#past : [] });
-    line.world = world;
+    const day = toDay(now);
+    const notes = fittingNotes(this.#core, said).filter(({ path, text }) => !line.read.has(`${path}\n${text}`));
+    for (const { path, text } of notes) line.read.add(`${path}\n${text}`);
+    const isNew = line.world === null || line.day !== day;
+    const prompt = turnPrompt({ said, done, now, world: isNew ? world : null, changes: isNew ? null : whatChanged(line.world!, world), notes, before: line.world === null ? this.#past : [] });
+    [line.world, line.day] = [world, day];
     line.stream.problem = null;
 
     let answer = '';
@@ -190,7 +198,7 @@ export class TalkDesk {
       await remove();
       throw new Error('closed');
     }
-    const line = { world: null, onText: () => {}, onEnd: () => {} } as unknown as Line;
+    const line = { world: null, day: '', read: new Set(), onText: () => {}, onEnd: () => {} } as unknown as Line;
     line.stream = new ClaudeStream({ vault: cwd, skill: null, tools: [], onStep: () => {}, onText: (text) => line.onText(text), onEnd: () => line.onEnd() });
     line.process = startTalk(file, { rules, cwd, model: settings.value.talk.model, budget: this.#limits.budget }, (text) => {
       if (!line.stream.read(text)) line.process.stop();
