@@ -5,17 +5,17 @@ declare global {
   interface Window {
     orders: { do: string; text?: string; hints?: string[] }[];
     moves: { do: string; name?: string; windows?: { path: string; screen: string; side: string | null; isMain: boolean }[] }[];
-    app: { mic: string; lack: string | null; asks: string; screens: number };
+    app: { mic: string; lack: string | null; wake: boolean | null; asks: string; screens: number };
   }
 }
 
 /** Puts a page into a Mac app that only pretends. It writes down every order and never hears anything by itself. */
-async function inMacApp(page: Page, { mic = 'yes', lack = null as string | null, asks = 'yes', screens = 2 } = {}): Promise<void> {
+async function inMacApp(page: Page, { mic = 'yes', lack = null as string | null, wake = null as boolean | null, asks = 'yes', screens = 2 } = {}): Promise<void> {
   await page.addInitScript((app) => {
     window.orders = [];
     window.moves = [];
     window.app = app;
-    const status = () => ({ mic: window.app.mic, lack: window.app.lack, language: 'English (Canada)' });
+    const status = () => ({ mic: window.app.mic, lack: window.app.lack, wake: window.app.wake, language: 'English (Canada)' });
     const answers: Record<string, () => unknown> = {
       status,
       allow: () => {
@@ -24,6 +24,10 @@ async function inMacApp(page: Page, { mic = 'yes', lack = null as string | null,
       },
       download: () => {
         window.app.lack = null;
+        return { problem: null };
+      },
+      wake: () => {
+        window.app.wake = !window.app.wake;
         return { problem: null };
       },
       voices: () => ({ voices: [{ id: 'a', name: 'Ana, Canada', isGood: false }, { id: 'b', name: 'Ben, Ireland', isGood: false }], voice: 'a' }),
@@ -45,7 +49,7 @@ async function inMacApp(page: Page, { mic = 'yes', lack = null as string | null,
       },
     };
     Object.assign(window, { webkit: { messageHandlers: { atlasVoice, atlasWindows } } });
-  }, { mic, lack, asks, screens });
+  }, { mic, lack, wake, asks, screens });
 }
 const orders = (page: Page): Promise<string[]> => page.evaluate(() => window.orders.map((order) => order.do));
 const spoken = (page: Page): Promise<string> => page.evaluate(() => window.orders.flatMap((order) => (order.do === 'say' ? order.text : [])).join(' '));
@@ -140,6 +144,23 @@ test('the settings offer the voices of the Mac, and open no microphone', async (
   await page.getByRole('button', { name: 'Hear it' }).click();
   expect(await orders(page)).not.toContain('allow');
   expect(await orders(page)).not.toContain('begin');
+});
+
+test('"Hey Atlas" opens the conversation with what was said, and is only offered when the app can', async ({ page }) => {
+  await inMacApp(page, { wake: false });
+  await page.goto('/settings/talk');
+  const wait = page.getByRole('switch', { name: /Hey Atlas/ });
+  await expect(wait).not.toBeChecked();
+  await wait.click();
+  await expect(wait).toBeChecked();
+  await page.evaluate(() => dispatchEvent(new CustomEvent('atlas:talk', { detail: 'open my calendar' })));
+  await expect(listening(page)).toBeVisible();
+  await expect(page).toHaveURL(/\/calendar$/);
+  expect(await spoken(page)).toContain('calendar');
+  await page.evaluate(() => Object.assign(window.app, { wake: null }));
+  await page.goto('/company');
+  await page.evaluate(() => dispatchEvent(new Event('atlas:talk')));
+  await expect(panel(page)).toBeVisible();
 });
 
 test.describe('windows', () => {

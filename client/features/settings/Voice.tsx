@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { voiceApp, type Voices, type VoiceStatus } from '../../lib/macApp.ts';
-import { Button, Select } from '../../ui/index.ts';
+import { Button, Select, Switch } from '../../ui/index.ts';
 import css from './settings.module.css';
 
 const words = ({ mic, lack, language }: VoiceStatus): string => {
@@ -15,10 +15,17 @@ const words = ({ mic, lack, language }: VoiceStatus): string => {
 export function VoiceSettings() {
   const [status, setStatus] = useState<VoiceStatus | null>(null);
   const [voices, setVoices] = useState<Voices | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
     void voiceApp.status().then(setStatus);
     void voiceApp.voices().then(setVoices);
   }, []);
+  const wake = async (on: boolean): Promise<void> => {
+    if (on && status?.mic === 'unasked') await voiceApp.allow();
+    const { problem } = await voiceApp.wake(on);
+    setProblem(problem);
+    setStatus(await voiceApp.status());
+  };
   return (
     <div className={css.item}>
       <h3>Out loud</h3>
@@ -46,6 +53,15 @@ export function VoiceSettings() {
           </Button>
         </>
       )}
+      {typeof status?.wake === 'boolean' && (
+        <Switch
+          label="Wait for “Hey Atlas”"
+          hint="The microphone stays on while Atlas is open, and macOS shows that in the menu bar. Your Mac listens for these words by itself. Nothing is kept or sent. It rests while the screen is locked, on low power and in calls. With wireless headphones, music can sound worse meanwhile."
+          checked={status.wake}
+          onChange={(on) => void wake(on)}
+        />
+      )}
+      {problem && <p role="alert">{problem}</p>}
     </div>
   );
 }
