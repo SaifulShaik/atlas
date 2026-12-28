@@ -1,0 +1,176 @@
+import { minutesOf } from '../../../shared/times.ts';
+import { titleOf } from '../../../shared/paths.ts';
+import { toDay } from '../../../shared/dates.ts';
+import { allSteps, type Thing } from '../../../shared/schedule.ts';
+import type { Command, Known, Target } from '../../../shared/talk/fast.ts';
+import { sayReceipts } from '../../../shared/talk/receipt.ts';
+import { listed, onDay, sayDay, sayTime, sayWait } from '../../../shared/talk/words.ts';
+import { go, type Route } from '../../app/router.ts';
+import { today } from '../../lib/time.ts';
+import { calendarOf, meetingNotesFor, nextThing, whatIsOn } from '../../store/calendar.ts';
+import { openDaily } from '../../store/actions.ts';
+import { openNote } from '../../store/tabs.ts';
+import { useVault } from '../../store/vault.ts';
+import { names, noteNamed, save, type Outcome, type Saved } from './save.ts';
+
+export interface Place {
+  label: string;
+  to: Route;
+}
+
+export interface Told {
+  /** What to say. */
+  text: string;
+  saved: Saved[];
+  /** Places it is about. */
+  links: Place[];
+}
+
+export function known(): Known {
+  const state = useVault.getState();
+  const now = today();
+  return { today: now, areas: state.settings.areas, steps: allSteps(calendarOf(state, now)), noteNamed };
+}
+
+const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+function sayNext(): string {
+  const next = nextThing();
+  if (!next) return 'Nothing is planned for the next two weeks.';
+  const { thing, at } = next;
+  const wait = sayWait(Math.round((at.getTime() - Date.now()) / 60_000));
+  const day = thing.day === today() ? '' : ` ${sayDay(thing.day, today())}`;
+  return `Next is ${thing.title}${day} at ${sayTime(minutesOf(at))}${wait && !day ? `, ${wait}` : ''}.`;
+}
+
+/** What still comes on a day. Steps of the routine are only counted. */
+function sayDayOut(day: string): string {
+  const now = today();
+  const minutes = minutesOf(new Date());
+  const isOver = ({ start, end }: Thing): boolean => day === now && start !== null && (end ?? start) < minutes;
+  const things = whatIsOn(day).filter((thing) => !(thing.kind === 'step' ? thing.done : isOver(thing)));
+  const of = (kind: Thing['kind']): Thing[] => things.filter((thing) => thing.kind === kind);
+  const [events, tasks, payments, steps] = [of('event'), of('task'), of('payment'), of('step')];
+  const parts = [
+    ...(events.length > 4 ? [`${events.length} events, first ${sayThing(events[0]!)}`] : events.map(sayThing)),
+    ...(tasks.length > 2 ? [`${tasks.length} tasks`] : tasks.map(({ title }) => `the task "${title}"`)),
+    ...payments.map(({ title }) => `a payment for ${title}`),
+    ...(steps.length ? [`${steps.length} ${steps.length === 1 ? 'step' : 'steps'} of your routine`] : []),
+  ];
+  return parts.length ? `${capital(sayDay(day, now))} you have ${listed(parts)}.` : `Nothing ${day === now ? 'more ' : ''}is planned ${onDay(day, now)}.`;
+}
+
+/** The day in at most three short sentences: what is on first, how much of the routine is left, and what is late. */
+export function sayBrief(at = new Date()): string {
+  const now = toDay(at);
+  const minutes = minutesOf(at);
+  const things = whatIsOn(now);
+  const events = things.filter((thing) => thing.kind === 'event' && (thing.start === null || thing.start >= minutes));
+  const steps = things.flatMap((thing) => (thing.kind === 'step' && !thing.done ? thing : []));
+  const next = steps.find(({ start }) => start !== null && start >= minutes) ?? steps[0];
+  const { tasks } = calendarOf(useVault.getState(), now);
+  const late = [...tasks].filter(([day]) => day < now).flatMap(([, list]) => list);
+  const due = tasks.get(now) ?? [];
+  const first = events.find(({ start }) => start !== null) ?? events[0];
+  return [
+    first ? `First thing on is ${sayThing(first)}.` : 'Your calendar is free today.',
+    next && (steps.length === 1 ? `${next.title} is left of your routine.` : `Your routine has ${steps.length} steps left, next ${sayThing(next)}.`),
+    late.length ? `${late.length === 1 ? `"${late[0]!.text}" is late` : `${late.length} tasks are late, such as "${late[0]!.text}"`}${due.length ? `, and ${due.length} more ${due.length === 1 ? 'is' : 'are'} due today` : ''}.` : due.length && `${due.length === 1 ? `"${due[0]!.text}" is` : `${due.length} tasks are`} due today.`,
+  ].filter(Boolean).join(' ');
+}
+
+const sayThing = ({ title, start }: Thing): string => (start === null ? title : `${title} at ${sayTime(start)}`);
+
+function sayTasks(): string {
+  const now = today();
+  const due = [...calendarOf(useVault.getState(), now).tasks].filter(([day]) => day <= now).flatMap(([, tasks]) => tasks.map(({ text }) => text));
+  if (!due.length) return 'No task is due today.';
+  return due.length > 4 ? `${due.length} tasks are due. The first ones are ${listed(due.slice(0, 3))}.` : `${due.length === 1 ? 'One task is' : `${due.length} tasks are`} due: ${listed(due)}.`;
+}
+
+/** The places a target stands for. The notes of the meetings can be several. A sentence says that there are none. */
+export function placesOf(target: Target): Place[] | string {
+  switch (target.kind) {
+    case 'view':
+      return [{ label: { brain: 'Brain', company: 'Areas', today: 'Today', tidy: 'Tidy up', subscriptions: 'Subscriptions', defects: 'Defects', ask: 'Ask Atlas', skills: 'Skills', review: 'Waiting for you', search: 'Search', settings: 'Settings' }[target.view], to: { view: target.view } }];
+    case 'calendar':
+      return [{ label: target.mode === 'routine' ? 'Your routine' : 'Calendar', to: { view: 'calendar', ...(target.mode && { mode: target.mode }), ...(target.day && { at: target.day }) } }];
+    case 'area':
+      return [{ label: target.name, to: { view: 'company', area: target.id } }];
+    case 'note':
+      return [{ label: target.title, to: { view: 'note', path: target.path } }];
+    case 'daily':
+      return [{ label: capital(`${sayDay(target.day, today())}'s note`), to: { view: 'note', path: `${useVault.getState().settings.folders.daily}/${target.day}.md` } }];
+    case 'meetings': {
+      const meetings = meetingNotesFor(target.day);
+      return meetings.length ? meetings.map(({ title, path }) => ({ label: title, to: { view: 'note', path } })) : `There are no meetings ${onDay(target.day, today())}.`;
+    }
+  }
+}
+
+/** Opens places in this window. The first one is the one to look at, so it comes last. */
+export async function openHere(places: Place[]): Promise<void> {
+  for (const { to } of places.toReversed()) {
+    const day = to.view === 'note' && !useVault.getState().notes.has(to.path) ? titleOf(to.path) : null;
+    if (day) await openDaily(day);
+    else if (to.view === 'note') openNote(to.path, { newTab: true });
+    else go(to);
+  }
+}
+
+/** Does what clear words asked for, in their order. */
+export async function carryOut(commands: Command[], open = openHere): Promise<Told> {
+  const outcomes: Outcome[] = [];
+  const said: string[] = [];
+  const links: Place[] = [];
+  const opened: Place[] = [];
+  for (const command of commands) {
+    switch (command.do) {
+      case 'task':
+        outcomes.push(await save({ do: 'task', text: command.text, due: command.due }));
+        break;
+      case 'event':
+        outcomes.push(await save({ do: 'event', ...command.event, place: null, people: [], repeat: null }));
+        break;
+      case 'tick':
+        for (const step of command.steps) outcomes.push(await save({ do: 'tick', step }));
+        break;
+      case 'next':
+        said.push(sayNext());
+        break;
+      case 'day':
+        said.push(sayDayOut(command.day));
+        links.push({ label: capital(sayDay(command.day, today())), to: { view: 'calendar', mode: 'day', at: command.day } });
+        break;
+      case 'brief':
+        said.push(sayBrief());
+        links.push({ label: 'Today', to: { view: 'today' } });
+        break;
+      case 'tasks':
+        said.push(sayTasks());
+        links.push({ label: 'Today', to: { view: 'today' } });
+        break;
+      case 'open': {
+        const places = placesOf(command.target);
+        if (typeof places === 'string') said.push(places);
+        else opened.push(...places);
+      }
+    }
+  }
+  if (opened.length) {
+    await open(opened);
+    said.push(`Here ${opened.length === 1 ? 'is' : 'are'} ${listed(opened.map(nameOf))}.`);
+  }
+  return { text: [sayOutcomes(outcomes), ...said].filter(Boolean).join(' '), saved: savedOf(outcomes), links: [...links, ...opened] };
+}
+
+const nameOf = ({ label, to }: Place): string => (to.view === 'note' ? label : to.view === 'calendar' ? (to.mode === 'routine' ? 'your routine' : 'your calendar') : label);
+
+export const savedOf = (outcomes: Outcome[]): Saved[] => outcomes.flatMap((outcome) => ('saved' in outcome ? outcome.saved : []));
+
+/** What was saved, what was there already and what did not work, in this order. */
+export const sayOutcomes = (outcomes: Outcome[]): string =>
+  [
+    sayReceipts(savedOf(outcomes).map(({ item }) => item), names()),
+    ...outcomes.flatMap((outcome) => ('known' in outcome ? outcome.known : 'failed' in outcome ? outcome.failed : [])),
+  ].filter(Boolean).join(' ');
