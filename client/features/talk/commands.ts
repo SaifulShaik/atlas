@@ -9,6 +9,7 @@ import { today } from '../../lib/time.ts';
 import { calendarOf, meetingNotesFor, nextThing, whatIsOn } from '../../store/calendar.ts';
 import { useVault } from '../../store/vault.ts';
 import { appNames, keepSetup, launch, openPlaces, type Opening } from './windows.ts';
+import { callMe, comeBack, goOut } from './home.ts';
 import { names, noteNamed, save, type Outcome, type Saved } from './save.ts';
 
 export interface Place {
@@ -134,6 +135,15 @@ export async function carryOut(commands: Command[]): Promise<Told> {
       case 'brief':
         said.push(sayBrief());
         links.push({ label: 'Today', to: { view: 'today' } });
+        break;
+      case 'out':
+        said.push(await goOut(command.outing));
+        break;
+      case 'back':
+        said.push(await comeBack());
+        break;
+      case 'name':
+        said.push(await callMe(command.name));
         break;
       case 'tasks':
         said.push(sayTasks());

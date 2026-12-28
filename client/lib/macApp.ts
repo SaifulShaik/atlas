@@ -63,6 +63,46 @@ export function onVoiceNews(hear: (news: VoiceNews) => void): () => void {
   return () => removeEventListener('atlas:voice', listen);
 }
 
+/** What the Mac knows about somebody who comes home with their phone. */
+export interface HomeStatus {
+  /** Whether macOS lets Atlas use Bluetooth. */
+  access: 'yes' | 'no' | 'unasked';
+  /** Name of the chosen phone. Without one, all of this is off. */
+  phone: string | null;
+  isNear: boolean;
+  /** Minutes since it was heard. Null when it was not since Atlas was opened. */
+  seen: number | null;
+  reach: 'desk' | 'room' | 'home';
+  /** What to call the person. */
+  name: string;
+  staysAwake: boolean;
+}
+export interface FoundPhone {
+  id: string;
+  name: string;
+  /** How loud it is here: about -40 on the desk, -90 far away. */
+  signal: number;
+}
+
+export const hasHome = (): boolean => !isSideWindow && !!wayTo('atlasHome');
+const tell = <T = HomeStatus>(body: object): Promise<T> => wayTo('atlasHome')?.postMessage(body) as Promise<T>;
+
+export const homeApp = {
+  /** Asks nobody for anything. */
+  status: () => tell({ do: 'status' }),
+  /** Listens for ten seconds. macOS asks for Bluetooth the first time, so only after a click. */
+  phones: () => tell<{ phones: FoundPhone[]; problem: string | null }>({ do: 'phones' }),
+  choose: (phone: FoundPhone | null) => tell({ do: 'choose', id: phone?.id ?? null, name: phone?.name ?? null }),
+  reach: (reach: HomeStatus['reach']) => tell({ do: 'reach', reach }),
+  call: (name: string) => tell({ do: 'call', name }),
+  stayAwake: (on: boolean) => tell({ do: 'stayAwake', on }),
+  /** What to ask when they come back, or null when they are back. */
+  outing: (question: string | null) => tell({ do: 'outing', question }),
+  /** What was just said to somebody who came home. Only once. */
+  greeting: () => tell<{ text: string | null }>({ do: 'greeting' }),
+  sample: () => tell({ do: 'sample' }),
+};
+
 /** One view, and where its window should go. */
 export interface WindowWish extends Where {
   path: string;

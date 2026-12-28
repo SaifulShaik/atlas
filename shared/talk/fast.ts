@@ -3,6 +3,7 @@ import type { CheckIn } from './checkin.ts';
 import { stepNamed, type Step } from '../routines.ts';
 import { readDay, readTask } from '../tidy/thoughts.ts';
 import { takeWhere, type Where } from './where.ts';
+import { isBack, readName, readOuting, type Outing } from './outing.ts';
 import { lengthTo, readLength, TIME, timeFrom } from '../times.ts';
 
 /** Views that can be opened by name. */
@@ -51,6 +52,10 @@ export type Command =
   | { do: 'event'; event: NewEvent }
   /** Null picks the one that fits the time. */
   | { do: 'checkIn'; when: CheckIn | null }
+  /** Goes out now, or is back. */
+  | { do: 'out'; outing: Outing }
+  | { do: 'back' }
+  | { do: 'name'; name: string }
   | { do: 'undo' }
   | { do: 'stop' };
 
@@ -136,6 +141,11 @@ function one(text: string, known: Known): Command[] | null {
   if (/^(?:undo(?: (?:that|this|it|the last (?:one|thing)))?|take (?:that|it) back|scrap that|(?:no,? )?(?:remove|delete) that(?: again)?)$/i.test(text)) return [{ do: 'undo' }];
   const checkIn = CHECK_IN.exec(text);
   if (checkIn) return [{ do: 'checkIn', when: (checkIn[1]?.toLowerCase() as CheckIn | undefined) ?? null }];
+  if (isBack(text)) return [{ do: 'back' }];
+  const name = readName(text);
+  if (name) return [{ do: 'name', name }];
+  const outing = readOuting(text);
+  if (outing) return [{ do: 'out', outing }];
   return asked(text, known) ?? ticked(text, known) ?? opened(text, known) ?? added(text, known);
 }
 
