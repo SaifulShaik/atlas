@@ -94,7 +94,9 @@ Open questions are found by `shared/gaps.ts`, which also fills them in. It can o
 - **Fast.** `shared/talk/fast.ts` understands clear commands with plain code, and `commands.ts` carries them out. No Claude, no request to the server before the answer. If any part of a sentence is unclear, all of it goes the slow way.
 - **Slow.** `server/talk/desk.ts` keeps one `claude` process open for a conversation and ends it after three quiet minutes. It starts when the panel opens, so the first answer does not wait for it. The process has no tools. `prompt.ts` gives it the areas, the day and the few notes that fit, between marks with a random number, and the words of the person last.
 
-Claude answers in lines. A line that starts with `{` is a thing to save, everything else is said. `shared/talk/items.ts` checks each thing against the words of the person, `save.ts` saves it with the same functions the views use, and Atlas itself says what was saved, after it was. `store/talk.ts` holds the state of the conversation (resting, listening, thinking, speaking) and the level of the voice for whoever wants to show it. While nothing listens or speaks it does not change.
+Claude answers in lines. A line that starts with `{` is a thing to save, everything else is said. `shared/talk/items.ts` checks each thing against the words of the person, `save.ts` saves it with the same functions the views use, and Atlas itself says what was saved, after it was. `store/talk.ts` holds the state of the conversation (resting, listening, thinking, speaking) and the level of the voice for whoever wants to show it. While nothing listens or speaks it does not change. `landed` names the notes in which something was just saved.
+
+The brain follows that store without React: `brain/mood.ts` turns state and level into six numbers and three pulses, and the shader in `scene.ts` does the rest, so there is no work for single dots in JavaScript. `useIsHome()` in the router decides whether the conversation gets the whole window.
 
 A check-in (`checkin.ts`) asks its questions with plain code. Claude only sorts the first answer in the meantime.
 
@@ -102,7 +104,7 @@ A check-in (`checkin.ts`) asks its questions with plain code. Claude only sorts 
 
 **Windows** are placed by `Places.swift`, which only calculates, and opened by `Windows.swift`. A setup is kept as the words of the person and understood again each time, so it can never do more than those words.
 
-**"Hey Atlas"** (`Wake.swift`) is built but left out of the settings. It looks at how loud the room is and looks for words only while somebody speaks. That costs Atlas under 1 % of a core, but macOS itself spends about 15 % on a sound device that stays open, measured with silent speakers. Nobody has measured a real microphone yet. To try it: `open Atlas.app --args -ShowHeyAtlas YES`, then Settings, Talk.
+**"Hey Atlas"** (`Wake.swift`) is off until somebody switches it on in Settings, Talk. It looks at how loud the room is and looks for words only while somebody speaks. That costs Atlas under 1 % of a core, but macOS itself spends about 15 % on a sound device that stays open, measured with silent speakers. Nobody has measured a real microphone yet. So `WakeRule` in `Power.swift` keeps the microphone closed on battery, unless somebody allows it, and also in a conversation, behind a locked or dark screen and on low power. macOS tells the app when the power changes; nothing asks again and again.
 
 Measured in December 2026 on an M2, with sentences made by `say` and the check programs in `desktop/mac/check`:
 
