@@ -6,7 +6,7 @@ import type { Core } from '../context.ts';
 import { isPlaybook, openParts } from './fill.ts';
 
 /** Notes Atlas writes in its own form. An empty line in them is no question. */
-const OWN_TYPES = new Set(['source', 'subscription', 'defect', PLAN_TYPE]);
+const OWN_TYPES = new Set(['source', 'subscription', 'defect', 'event', 'routine', PLAN_TYPE]);
 
 /** Every note with something to fill in. Templates are meant to be empty, and a day that is over stays as it was. */
 export function openNotes({ notebook, settings }: Pick<Core, 'notebook' | 'settings'>): OpenNote[] {
