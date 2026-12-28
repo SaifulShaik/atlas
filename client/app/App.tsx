@@ -36,6 +36,11 @@ function Shell() {
   const { sidebarOpen, drawerOpen, palette, capture, run, talk } = useUi();
   const asks = useVault(({ settings }) => !!(settings.talk.morning || settings.talk.evening));
   const main = useRef<HTMLElement>(null);
+  // The menu of the Mac app.
+  useEffect(() => {
+    addEventListener('atlas:talk', toggleTalk);
+    return () => removeEventListener('atlas:talk', toggleTalk);
+  }, []);
   const first = useRef(true);
   const plugin = usePlugins((state) => (route.view === 'plugin' ? state.pages[route.id]?.title : undefined));
   const title = route.view === 'note' ? route.path.replace(/^.*\/|\.md$/g, '') : (plugin ?? (route.view === 'company' ? AREAS_VIEW[kind] : route.view === 'defects' ? DEFECTS_VIEW[kind] : TITLES[route.view]!));
