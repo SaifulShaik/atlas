@@ -38,6 +38,8 @@ export interface Scenario {
   /** Milliseconds between two lines. */
   pace?: number;
   signedOut?: boolean;
+  /** What it answers in a conversation: the first one whose pattern fits what was said. */
+  talk?: { when?: string; say: string; pace?: number }[];
   /** What the connectors hold. Without it there are none. */
   world?: World;
   /** Calls Claude tries before it does what it was told, as if a page had talked it into them. */
@@ -137,6 +139,40 @@ async function readSource(prompt, tools) {
 }
 `;
 
+/** A conversation: one process, one line for each thing that is said, and an answer in pieces. */
+const CONVERSE = String.raw`
+function converse() {
+  if (scenario.kind === 'old') { console.error("error: unknown option '--safe-mode'"); process.exit(1); }
+  const now = () => JSON.parse(fs.readFileSync(path.join(here, 'scenario.json'), 'utf8'));
+  let [begun, stopped, cost] = [false, false, 0];
+  const answer = async (prompt) => {
+    const scenario = now();
+    fs.writeFileSync(path.join(here, 'calls', process.hrtime.bigint() + '.json'), JSON.stringify({ args, env: process.env, prompt, pid: process.pid, cwd: process.cwd() }));
+    if (!begun) await say({ type: 'system', subtype: 'init', tools: scenario.kind === 'extra-tool' ? ['Bash'] : [], mcp_servers: [] });
+    begun = true;
+    if (scenario.kind === 'hang' || scenario.kind === 'extra-tool') return;
+    if (scenario.kind === 'broken') process.exit(1);
+    if (scenario.kind === 'result') return end({ is_error: true, ...scenario.result });
+    stopped = false;
+    const said = prompt.split('They say:\n\n').at(-1);
+    const found = (scenario.talk ?? []).find(({ when }) => !when || new RegExp(when, 'i').test(said)) ?? { say: 'Okay.' };
+    for (const text of found.say.match(/[\s\S]{1,9}/g)) {
+      if (stopped) break;
+      console.log(JSON.stringify({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text } } }));
+      await wait(found.pace ?? 0);
+    }
+    cost += scenario.cost ?? 0.001;
+    await end(stopped ? { subtype: 'error_during_execution', is_error: true, total_cost_usd: cost } : { total_cost_usd: cost });
+  };
+  let turn = Promise.resolve();
+  require('node:readline').createInterface({ input: process.stdin }).on('line', (line) => {
+    const { type, message, request } = JSON.parse(line);
+    if (type === 'control_request' && request.subtype === 'interrupt') stopped = true;
+    if (type === 'user') turn = turn.then(() => answer(message.content));
+  }).on('close', () => process.exit());
+}
+`;
+
 const SCRIPT = String.raw`#!/usr/bin/env node
 const fs = require('node:fs');
 const path = require('node:path');
@@ -148,8 +184,10 @@ if (args[0] === 'auth') { console.log(JSON.stringify({ loggedIn: !scenario.signe
 const wait = (time) => new Promise((resolve) => setTimeout(resolve, time));
 const say = async (line) => { console.log(JSON.stringify(line)); await wait(scenario.pace ?? 0); };
 ${CONNECTORS}
+${CONVERSE}
 const end = (fields) => say({ type: 'result', subtype: 'success', is_error: false, total_cost_usd: scenario.cost ?? 0.02, result: '', ...fields });
-(async () => {
+if (args.includes('--input-format')) converse();
+else (async () => {
   const prompt = fs.readFileSync(0, 'utf8');
   fs.writeFileSync(path.join(here, 'calls', process.hrtime.bigint() + '.json'), JSON.stringify({ args, env: process.env, prompt, pid: process.pid, cwd: process.cwd() }));
   if (scenario.kind === 'old') { console.error("error: unknown option '--restricted'"); process.exit(1); }
