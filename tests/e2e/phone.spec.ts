@@ -31,6 +31,8 @@ test.use({
   vault: {
     'Sales/Pipeline.md': '# Next\n\n- [ ] Ring Ana due:2020-01-02\n',
     'Finance/Rent.md': `---\ntype: subscription\nprice: 90\ncurrency: EUR\nevery: month\nnext: ${day(9)}\n---\n`,
+    'Daily/Routines/My day.md': '---\ntype: routine\n---\n\n- 07:00 Walk\n',
+    'Daily/Events/Call Ana.md': `---\ntype: event\ndate: ${day(0)}\nstart: 10:00\n---\n`,
     'Sales/Slow page.md': '---\ntype: defect\nseverity: 2\nstatus: open\n---\n',
   },
 });
@@ -139,7 +141,7 @@ test('the pages of the phone fit, have names for every control, and letters larg
   const { phone, context } = await connect(browser, page, app);
   const { origin } = new URL(phone.url());
   const shots = process.env.ATLAS_SHOTS;
-  for (const view of ['/', '/company', '/company/sales', '/today', '/subscriptions', '/defects', '/search?q=Ana', '/note/Sales/Pipeline.md']) {
+  for (const view of ['/', '/company', '/company/sales', '/today', '/calendar/day', '/calendar/week', '/calendar/routine', '/subscriptions', '/defects', '/search?q=Ana', '/note/Sales/Pipeline.md']) {
     await phone.goto(origin + view);
     await expect(phone.getByRole('main')).toBeVisible();
     await phone.waitForTimeout(400);
@@ -164,7 +166,7 @@ test('asks for nothing it may not have, and rests like every page', async ({ pag
   const refused: string[] = [];
   phone.on('response', (response) => response.status() >= 400 && refused.push(`${response.status()} ${new URL(response.url()).pathname}`));
   const { origin } = new URL(phone.url());
-  for (const view of ['/', '/company', '/company/sales', '/today', '/today/review', '/subscriptions', '/defects', '/note/Sales/Pipeline.md']) {
+  for (const view of ['/', '/company', '/company/sales', '/today', '/today/review', '/calendar', '/calendar/routine', '/subscriptions', '/defects', '/note/Sales/Pipeline.md']) {
     await phone.goto(origin + view);
     await phone.waitForTimeout(400);
   }
@@ -173,5 +175,25 @@ test('asks for nothing it may not have, and rests like every page', async ({ pag
   phone.on('request', (request) => asked.push(request.url()));
   await phone.waitForTimeout(3000);
   expect(asked).toEqual([]);
+  await context.close();
+});
+
+test('a connected phone reads the calendar and ticks the routine, with the routes it has', async ({ browser, page, app }) => {
+  const { phone, context } = await connect(browser, page, app);
+  const refused: string[] = [];
+  phone.on('response', (response) => response.status() >= 400 && refused.push(`${response.request().method()} ${response.url()}`));
+  await phone.goto(new URL('/today', phone.url()).href);
+  await phone.getByRole('checkbox', { name: 'Walk' }).tap();
+  const note = `Daily/${new Date().toLocaleDateString('sv')}.md`;
+  await expect.poll(() => app.read(note).catch(() => '')).toContain('- [x] 07:00 Walk\n');
+  await phone.getByRole('link', { name: 'Open the calendar' }).tap();
+  await expect(phone.getByRole('checkbox', { name: 'Done: Walk' })).toBeChecked();
+  await phone.getByRole('button', { name: /^Event: Call Ana/ }).tap();
+  const form = phone.getByRole('dialog', { name: 'Change the event' });
+  await expect(form.getByRole('button', { name: 'Delete' })).toHaveCount(0);
+  await form.getByLabel('Place').fill('Office');
+  await form.getByRole('button', { name: 'Save' }).tap();
+  await expect.poll(() => app.read('Daily/Events/Call Ana.md')).toContain('place: Office');
+  expect(refused).toEqual([]);
   await context.close();
 });
