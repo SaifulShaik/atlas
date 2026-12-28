@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import type { Area, Settings, WorkspaceKind } from '../shared/types.ts';
 import { DEFAULT_AREAS, MAX_AREAS, REGIONS, guessAreas, slug, startAreas } from '../shared/areas.ts';
+import type { Setup } from '../shared/talk/fast.ts';
 import { topFolder } from '../shared/paths.ts';
 import { REMIND_DAYS } from '../shared/subscriptions.ts';
 import { badRequest } from './http.ts';
@@ -18,7 +19,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reminders: { days: REMIND_DAYS },
   remoteImages: false,
   skills: { model: '', starred: [], areas: {} },
-  talk: { model: 'haiku', morning: null, evening: null },
+  talk: { model: 'haiku', morning: null, evening: null, setups: [] },
 };
 
 type Loose = Record<string, unknown>;
@@ -83,8 +84,22 @@ export function readSettings(input: unknown, base: Settings = DEFAULT_SETTINGS):
       model: model(talk.model, base.talk.model),
       morning: time(talk.morning, base.talk.morning),
       evening: time(talk.evening, base.talk.evening),
+      setups: readSetups(talk.setups) ?? base.talk.setups,
     },
   };
+}
+
+const MAX_SETUPS = 30;
+/** Only words. What they may open is decided each time they are said. */
+function readSetups(input: unknown): Setup[] | null {
+  if (!Array.isArray(input)) return null;
+  const setups = new Map<string, Setup>();
+  for (const item of input) {
+    const from = object(item);
+    const [name, say] = [text(from.name, '', 40).replace(/\s+/g, ' ').toLowerCase(), text(from.say, '').replace(/\s+/g, ' ')];
+    if (name && say) setups.set(name, { name, say });
+  }
+  return [...setups.values()].slice(-MAX_SETUPS);
 }
 
 function readAreas(input: unknown): Area[] | null {

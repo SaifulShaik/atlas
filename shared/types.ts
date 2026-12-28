@@ -1,3 +1,5 @@
+import type { Setup } from './talk/fast.ts';
+
 /**
  * Types shared by the server and the browser.
  * Paths are always relative to the vault, use "/" and, for notes, end in ".md".
@@ -141,6 +143,8 @@ export interface Settings {
     /** Times such as "07:30" at which Atlas asks about the day. Null means never, and so it begins. */
     morning: string | null;
     evening: string | null;
+    /** What a few words of one's own open together. */
+    setups: Setup[];
   };
 }
 
