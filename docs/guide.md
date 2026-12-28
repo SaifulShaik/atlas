@@ -50,6 +50,57 @@ A task is a line in a note, wherever you happen to be writing:
 
 The date and the priority are optional. Leave the task where it belongs, for example in the note about the customer. Tick it in Today and it is ticked in the note.
 
+## Calendar and routine
+
+**Calendar** (`Alt 0`) shows a day, a week or a month: your events, the steps of your routine, tasks with a date and payments. An event is a filled box. A step of the routine has a broken line round it and a box to tick. Tasks and payments stand at the top and say what they are.
+
+- Click an empty time to add an event. Drag one to move it, or pull its lower edge to make it longer. On a touch screen, open it and change the time in the form.
+- With the keyboard, select an event and press the up and down arrows to move it by 15 minutes, the left and right arrows for another day, and `Shift` with up and down for its length. `Enter` saves, `Escape` puts it back.
+- When you move, change or delete an event that comes again, Atlas asks whether you mean only that day or every time. `Undo` takes back each change.
+
+An event is a note, by default in `Daily/Events`:
+
+```
+---
+type: event
+date: 2026-03-04
+start: 10:00
+end: 11:00
+place: Office
+people: [Ana, Ben]
+meeting: true
+repeat: weekly
+until: 2026-06-30
+---
+```
+
+Only `type` and `date` are needed. Without `start` it is on the whole day, and an `end` before the `start` is on the next day. `repeat` is daily, weekdays, weekly, monthly or days such as `Mon, Wed`. A monthly event on the 31st comes on the last day of a shorter month. `except` lists days it leaves out. With `meeting: true` the text below is the place for what was said, or name another note with `notes: "[[Name]]"`.
+
+**Your routine** is a list of what you do, on which days and when. Choose **Your routine** in the calendar to build it: add steps, put them in order, change times, copy one day to others, and choose a first day that is still to come. Atlas says which steps clash with an event in the next four weeks. It is a note as well, by default in `Daily/Routines`, with one step on each line:
+
+```
+---
+type: routine
+starts: 2026-03-09
+---
+## Steps
+
+- 06:10-06:40 Run outside (15 min) on weekdays
+- 21:00 Read (50 pages)
+
+## Rules
+
+- No phone for the first hour
+
+## To take
+
+- 08:00 Lunch box on Mon, Wed
+```
+
+A line is a time, a name, how much in brackets, and the days after "on". Only the name is needed. Without days it is every day.
+
+**Today** shows the routine of the day. A tick is written into the note of that day, under the heading Routine, as `- [x] 06:10-06:40 Run outside (15 min)`. You can add words behind it, after a colon. Next to each step the routine says on how many of its days you did it in the last four weeks, how many in a row, and which day you missed last. It counts from the first day you ticked it. The name is what ties a step to its ticks, so a step with a new name starts to count again.
+
 ## Subscriptions
 
 **Subscriptions** (`Alt 8`) shows everything that is paid again and again: what comes next, what it all costs, and which trials end. Totals are kept apart for each currency.
@@ -174,6 +225,7 @@ Both parts are off until you switch them on under **Settings, Phone**. The switc
 - macOS asks once if Atlas may use Reminders. Atlas changes and removes only what it put there itself.
 - Names and prices go through iCloud then.
 - The Mac app updates the list while it runs, for the next 60 days. Ticking a reminder off on the phone does not change your notes.
+- **Also events** and **Also steps of your routine** are switches of their own, and off at first. Those ring at their own time. Steps go in for the next 7 days only, and those without a time are left out.
 - After you build the app again, macOS may ask once more.
 
 For another phone or calendar there is **Save calendar file**. It is a copy and does not update itself. Save and import it again when something has changed.
@@ -182,7 +234,7 @@ For another phone or calendar there is **Save calendar file**. It is a copy and 
 
 - The phone warns once that it does not know the certificate, because Atlas made it on your computer. Open its details and compare the SHA-256 fingerprint with the one in the settings. Go on only if they are the same.
 - It works only while Atlas runs on your computer and both are in the same Wi-Fi. Some guest networks keep devices apart, and then it cannot work.
-- A phone sees the workspace it was connected to, and only while that one is open. It can read, write, capture, tick off, and add subscriptions and defects. For everything else use the computer.
+- A phone sees the workspace it was connected to, and only while that one is open. It can read, write, capture, tick off tasks and your routine, and add events, subscriptions and defects. For everything else use the computer.
 - **Remove** in the settings locks a phone out at once. One that stays away for 60 days has to be connected again.
 - To get an icon on an iPhone, choose Share, then Add to Home Screen. If Atlas asks for a code there, copy a new link from the settings.
 
