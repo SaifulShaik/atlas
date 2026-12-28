@@ -8,7 +8,7 @@ import type { Route } from '../../app/router.ts';
 import { today } from '../../lib/time.ts';
 import { calendarOf, meetingNotesFor, nextThing, whatIsOn } from '../../store/calendar.ts';
 import { useVault } from '../../store/vault.ts';
-import { appNames, keepSetup, launch, openPlaces, type Opening } from './windows.ts';
+import { appNames, keepSetup, launch, openPlaces, visit, type Opening } from './windows.ts';
 import { callMe, comeBack, goOut } from './home.ts';
 import { names, noteNamed, save, type Outcome, type Saved } from './save.ts';
 
@@ -88,7 +88,7 @@ function sayTasks(): string {
 }
 
 /** The places a target stands for. The notes of the meetings can be several. A sentence says that there are none. */
-export function placesOf(target: Exclude<Target, { kind: 'app' }>): Place[] | string {
+export function placesOf(target: Exclude<Target, { kind: 'app' | 'site' }>): Place[] | string {
   switch (target.kind) {
     case 'view':
       return [{ label: { brain: 'Brain', company: 'Areas', today: 'Today', tidy: 'Tidy up', subscriptions: 'Subscriptions', defects: 'Defects', ask: 'Ask Atlas', skills: 'Skills', review: 'Waiting for you', search: 'Search', settings: 'Settings' }[target.view], to: { view: target.view } }];
@@ -114,6 +114,7 @@ export async function carryOut(commands: Command[]): Promise<Told> {
   const links: Place[] = [];
   const opened: Opening[] = [];
   const apps: string[] = [];
+  const sites: string[] = [];
   for (const command of commands) {
     switch (command.do) {
       case 'task':
@@ -154,11 +155,26 @@ export async function carryOut(commands: Command[]): Promise<Told> {
           apps.push(command.target.name);
           break;
         }
+        if (command.target.kind === 'site') {
+          sites.push(command.target.name);
+          break;
+        }
+        // "Open up my calendar" alone brings the calendar of the Mac too, and says what is on.
+        if (command.target.kind === 'calendar' && !command.where && command.target.mode !== 'routine' && commands.length === 1 && appNames().includes('Calendar')) {
+          apps.push('Calendar');
+          said.push(sayDayOut(command.target.day ?? today()));
+        }
         const places = placesOf(command.target);
         if (typeof places === 'string') said.push(places);
         else opened.push(...places.map((place) => ({ place, where: command.where })));
         break;
       }
+      case 'search':
+        said.push(await visit([command.site], command.words));
+        break;
+      case 'missing':
+        said.push(`I can't find ${command.name} on this Mac.`);
+        break;
       case 'setup':
         if (command.say === null) said.push(`I can't tell what "${command.name}" should open. It can open views, notes and apps, by their names.`);
         else {
@@ -171,7 +187,8 @@ export async function carryOut(commands: Command[]): Promise<Told> {
     const other = await openPlaces(opened);
     said.push(`Here ${opened.length === 1 ? 'is' : 'are'} ${listed(opened.map(({ place }) => nameOf(place)))}.`, other);
   }
-  if (apps.length) said.push(await launch(apps));
+  if (apps.length) said.unshift(await launch(apps));
+  if (sites.length) said.push(await visit(sites));
   return { text: [sayOutcomes(outcomes), ...said].filter(Boolean).join(' '), saved: savedOf(outcomes), links: [...links, ...opened.map(({ place }) => place)] };
 }
 

@@ -49,7 +49,7 @@ async function inMacApp(page: Page, { mic = 'yes', lack = null as string | null,
     const atlasWindows = {
       postMessage: async (order: { do: string; name?: string }) => {
         window.moves.push(order);
-        return { apps: { apps: ['Notes', 'Safari'] }, launch: { name: order.name }, open: { isMissing: window.app.screens === 1 } }[order.do] ?? {};
+        return { apps: { apps: ['Calendar', 'Google Chrome', 'Notes', 'Safari'] }, visit: { name: order.name }, launch: { name: order.name }, open: { isMissing: window.app.screens === 1 } }[order.do] ?? {};
       },
     };
     Object.assign(window, { webkit: { messageHandlers: { atlasVoice, atlasWindows } } });
@@ -194,6 +194,18 @@ test.describe('windows', () => {
     await type(page, 'open Notes');
     await expect(panel(page)).toContainText('Notes is open.');
     expect((await moves(page)).at(-1)).toEqual({ do: 'launch', name: 'Notes' });
+    await type(page, 'open chrome');
+    await expect(panel(page)).toContainText('Google Chrome is open.');
+    await type(page, 'search YouTube for bread');
+    await expect(panel(page)).toContainText('Here is what YouTube finds.');
+    expect((await moves(page)).at(-1)).toEqual({ do: 'visit', name: 'YouTube', words: 'bread' });
+    await type(page, 'open Photoshop');
+    await expect(panel(page)).toContainText("I can't find Photoshop on this Mac.");
+    // The calendar of the Mac, the one of Atlas, and what is on today.
+    await type(page, 'open up my calendar');
+    await expect(panel(page)).toContainText(/Calendar is open\. .*(?:you have|is planned) .*Here is your calendar\./);
+    expect((await moves(page)).at(-1)).toEqual({ do: 'launch', name: 'Calendar' });
+    await expect(page).toHaveURL(/\/calendar/);
   });
 
   test('a setup is made with words, used with fewer, and can be taken back or removed', async ({ page, app }) => {

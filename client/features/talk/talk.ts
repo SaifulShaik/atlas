@@ -9,6 +9,7 @@ import { keepPageWhile } from '../../lib/letGo.ts';
 import { setLanded, setTalkState } from '../../store/talk.ts';
 import type { Undo } from '../../store/tidy.ts';
 import { carryOut, known, savedOf, sayOutcomes, type Place } from './commands.ts';
+import { findApps } from './windows.ts';
 import { groundFor, keepWords, save, undoOf, type Outcome, type Saved } from './save.ts';
 
 export interface Entry {
@@ -138,6 +139,7 @@ async function answer(said: string): Promise<void> {
   useTalk.setState({ busy: true });
   setTalkState('thinking');
   try {
+    await findApps();
     const commands = understand(said, known());
     // In a check-in every word is an answer, except for the two that always work.
     if (script && !commands?.every((command) => command.do === 'stop' || command.do === 'undo')) return await script(said);

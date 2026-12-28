@@ -53,6 +53,14 @@ export async function launch(names: string[]): Promise<string> {
   return [opened.length && `${listed(opened)} ${opened.length === 1 ? 'is' : 'are'} open.`, failed.length && `${listed(failed)} did not open.`].filter(Boolean).join(' ');
 }
 
+/** Opens websites that the Mac app knows, or searches one. */
+export async function visit(names: string[], words?: string): Promise<string> {
+  const failed: string[] = [];
+  for (const name of names) if (!(await windowsApp.visit(name, words).catch(() => null))) failed.push(name);
+  if (failed.length) return `${listed(failed)} did not open.`;
+  return words ? `Here is what ${listed(names)} finds.` : `${listed(names)} ${names.length === 1 ? 'is' : 'are'} open.`;
+}
+
 /** Remembers a setup in the words of the person. An older one with this name comes back with "undo that". */
 export async function keepSetup(setup: Setup): Promise<Outcome> {
   const before = useVault.getState().settings.talk.setups;

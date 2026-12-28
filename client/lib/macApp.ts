@@ -26,6 +26,8 @@ export interface VoiceStatus {
 export interface Voices {
   voices: { id: string; name: string; isGood: boolean }[];
   voice: string | null;
+  /** There is a voice that sounds human, and it is not on this Mac yet. */
+  canGetHuman?: boolean;
 }
 /** What the app tells the page while somebody talks. */
 export type VoiceNews =
@@ -51,6 +53,8 @@ export const voiceApp = {
   hush: () => order({ do: 'hush' }),
   rest: () => order({ do: 'rest' }),
   voices: () => order<Voices>({ do: 'voices' }),
+  /** Loads the human voice, about 330 MB. Only after a click. */
+  getVoice: () => order<{ problem: string | null }>({ do: 'getVoice' }),
   choose: (voice: string) => order({ do: 'choose', voice }),
   wake: (on: boolean) => order<{ problem: string | null }>({ do: 'wake', on }),
   onlyPlugged: (on: boolean) => order({ do: 'onlyPlugged', on }),
@@ -123,6 +127,8 @@ export const windowsApp = {
   apps: () => ask<{ apps: string[] }>({ do: 'apps' }).then(({ apps }) => apps),
   /** The name of the app that opened, or null. */
   launch: (name: string) => ask<{ name: string | null }>({ do: 'launch', name }).then((answer) => answer.name),
+  /** A website from the list of the app, by its name. With words, what it finds for them. */
+  visit: (name: string, words?: string) => ask<{ name: string | null }>({ do: 'visit', name, ...(words && { words }) }).then((answer) => answer.name),
   /** Talking happens in the first window. */
   talk: () => ask({ do: 'talk' }),
 };
