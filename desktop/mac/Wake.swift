@@ -172,7 +172,22 @@ enum OtherMicrophones {
     guard AudioObjectGetPropertyDataSize(system, &list, 0, nil, &size) == noErr, size > 0 else { return false }
     var processes = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
     guard AudioObjectGetPropertyData(system, &list, 0, nil, &size, &processes) == noErr else { return false }
-    return processes.contains { number(of: $0, kAudioProcessPropertyIsRunningInput) == 1 && number(of: $0, kAudioProcessPropertyPID) != UInt32(getpid()) }
+    return processes.contains { number(of: $0, kAudioProcessPropertyIsRunningInput) == 1 && number(of: $0, kAudioProcessPropertyPID) != UInt32(getpid()) && isPerhapsCall(bundle(of: $0)) }
+  }
+
+  /// macOS itself waits for "Hey Siri" with an open microphone, for days on end. That is nobody's call.
+  static func isPerhapsCall(_ bundle: String) -> Bool {
+    let name = bundle.lowercased()
+    return !["com.apple.corespeech", "com.apple.siri", "com.apple.assistant", "com.apple.voicetrigger"].contains { name.hasPrefix($0) }
+  }
+
+  @available(macOS 14.2, *)
+  private static func bundle(of process: AudioObjectID) -> String {
+    var address = AudioObjectPropertyAddress(mSelector: kAudioProcessPropertyBundleID, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+    var name: Unmanaged<CFString>?
+    var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+    guard AudioObjectGetPropertyData(process, &address, 0, nil, &size, &name) == noErr else { return "" }
+    return name?.takeRetainedValue() as String? ?? ""
   }
 
   @available(macOS 14.2, *)
