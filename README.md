@@ -60,7 +60,8 @@ For your own notes, run `npm start`. They live in `~/Atlas`. After that, `npm st
 - Everything is a text file in a normal folder. You can open the same folder in Obsidian or any editor at the same time.
 - There is no Atlas account, no Atlas cloud and no tracking. Atlas only answers to your own computer, and to phones you have connected if you switch that on.
 - If you use Apple Reminders, the titles and amounts of those reminders go through iCloud.
-- When you ask Atlas or run a skill, the notes Claude reads are sent to Anthropic through your own Claude Code account, and count towards its limits.
+- Atlas brings no AI of its own and no key. Everybody who installs it signs in to Claude Code with their own Claude account.
+- When you talk to Atlas, ask it or run a skill, your words and the notes Claude reads are sent to Anthropic through your own Claude Code account, and count towards its limits.
 
 [What Atlas protects you from, and what it cannot](SECURITY.md)
 
