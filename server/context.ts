@@ -5,6 +5,7 @@ import type { PluginHost } from './plugins.ts';
 import type { RunQueue } from './runs.ts';
 import type { SettingsStore } from './settings.ts';
 import type { SkillLibrary } from './skills.ts';
+import type { TalkDesk } from './talk/desk.ts';
 import type { Vault } from './vault.ts';
 
 /** What every service can use. */
@@ -23,4 +24,5 @@ export interface Ctx extends Core {
   skills: SkillLibrary;
   runs: RunQueue;
   plugins: PluginHost;
+  talk: TalkDesk;
 }

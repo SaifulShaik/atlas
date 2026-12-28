@@ -7,6 +7,7 @@ import { PluginHost } from './plugins.ts';
 import { RunQueue } from './runs.ts';
 import { SettingsStore } from './settings.ts';
 import { SkillLibrary } from './skills.ts';
+import { TalkDesk } from './talk/desk.ts';
 import { Vault } from './vault.ts';
 import { watchVault } from './watch.ts';
 import { idOf } from './workspaces/list.ts';
@@ -55,14 +56,15 @@ export async function openVault(folder: string, { version, demo = false, kind = 
   const skills = await SkillLibrary.open(core);
   const runs = await RunQueue.open(core, skills);
   const plugins = await PluginHost.open(core);
+  const talk = new TalkDesk(core);
   const stopWatching = watchVault(vault, () => notebook.rescan(), events);
 
   return {
-    ctx: { ...core, skills, runs, plugins },
+    ctx: { ...core, skills, runs, plugins, talk },
     close: async () => {
       stopWatching();
       events.close();
-      await runs.close();
+      await Promise.all([runs.close(), talk.close()]);
       skills.close();
       plugins.close();
     },
