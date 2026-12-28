@@ -8,6 +8,8 @@ import { sayTime } from '../../../shared/talk/words.ts';
 import { appendBlock } from '../../../shared/tidy.ts';
 import { minutesOf } from '../../../shared/times.ts';
 import type { NotePath } from '../../../shared/types.ts';
+import type { Found } from '../../../shared/talk/jobs.ts';
+import { calendarApp, hasCalendar } from '../../lib/macApp.ts';
 import { api, messageOf } from '../../lib/api.ts';
 import { today } from '../../lib/time.ts';
 import { addEvent, addRoutineStep, calendarOf, currentRoutine, editStep, tickStep } from '../../store/calendar.ts';
@@ -21,6 +23,8 @@ export interface Saved extends Receipt {
   item?: Item;
   path?: NotePath;
   undo: Undo;
+  /** It is saved, but something with it did not work. */
+  problem?: string;
 }
 
 /** What became of one thing: saved, already there, or not possible and why. */
@@ -93,13 +97,40 @@ async function keep(item: Item): Promise<Kept> {
   }
 }
 
-export async function save(item: Item): Promise<Outcome> {
+async function saveHere(item: Item): Promise<Outcome> {
   try {
     const kept = await keep(item);
     return typeof kept === 'string' ? { known: kept } : { saved: { ...receiptOf(item, names()), item, path: kept.path, undo: kept.undo } };
   } catch (error) {
     return { failed: `"${receiptOf(item, names()).what}" could not be saved. ${messageOf(error)}` };
   }
+}
+
+type Event = Extract<Item, { do: 'event' }>;
+
+/** Puts events into the calendar of the Mac too. One that repeats stays in Atlas, which knows how it repeats. */
+async function onMac(outcomes: Outcome[]): Promise<void> {
+  const saved = outcomes.flatMap((one) => ('saved' in one && one.saved.item?.do === 'event' && !one.saved.item.repeat ? [one.saved] : []));
+  if (!saved.length || !hasCalendar()) return;
+  const events = saved.map(({ item }) => item as Event).map(({ title, day, start, length, place }) => ({ title, day, start, minutes: length, place }));
+  const { ids, problem } = await calendarApp.add(events).catch((error: unknown) => ({ ids: [], problem: messageOf(error) }));
+  const first = saved[0]!;
+  if (problem) first.problem = problem;
+  if (ids.length) first.undo = undoAll([first.undo, async () => void (await calendarApp.remove(ids))]);
+}
+
+/** Many dates at once, one after the other in Atlas and together on the Mac. */
+export async function addAll(events: Found[]): Promise<Outcome[]> {
+  const outcomes: Outcome[] = [];
+  for (const event of events) outcomes.push(await saveHere({ do: 'event', ...event, people: [], meeting: false, repeat: null }));
+  await onMac(outcomes);
+  return outcomes;
+}
+
+export async function save(item: Item): Promise<Outcome> {
+  const outcome = await saveHere(item);
+  await onMac([outcome]);
+  return outcome;
 }
 
 /** Writes a line into the note of today, below a heading. */

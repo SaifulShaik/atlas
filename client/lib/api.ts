@@ -1,3 +1,4 @@
+import type { JobEnd, JobEvent } from '../../shared/talk/jobs.ts';
 import type {
   ApiError,
   Bootstrap,
@@ -86,9 +87,34 @@ async function fail(response: Response): Promise<never> {
 
 /** Calls `onText` with each piece of an answer that is still being written. */
 export async function talk(turn: { said: string; done: string }, onText: (text: string) => void, signal: AbortSignal): Promise<void> {
+  let over = false;
+  await listen<TalkEvent>('/api/talk', turn, signal, (event) => {
+    if (event.type === 'text') onText(event.text);
+    else if (event.type === 'problem') throw new ApiFailure(0, 'claude', event.text);
+    else over = true;
+  });
+  if (!over) throw new ApiFailure(0, 'offline', BROKE_OFF);
+}
+
+/** Claude does something in the browser. `onStep` hears what. */
+export async function doJob(job: { said: string; before: string; soFar: string; calendar: string }, onStep: (step: string) => void, signal: AbortSignal): Promise<JobEnd> {
+  let end: JobEnd | null = null;
+  await listen<JobEvent>('/api/talk/job', job, signal, (event) => {
+    if (event.type === 'step') onStep(event.text);
+    else if (event.type === 'problem') throw new ApiFailure(0, 'claude', event.text);
+    else end = event;
+  });
+  if (!end) throw new ApiFailure(0, 'offline', BROKE_OFF);
+  return end;
+}
+
+const BROKE_OFF = 'The answer broke off. Try again.';
+
+/** Sends something and hears one event a line. */
+async function listen<E>(address: string, body: object, signal: AbortSignal, onEvent: (event: E) => void): Promise<void> {
   let response: Response;
   try {
-    response = await fetch('/api/talk', { method: 'POST', headers: { 'x-atlas': '1', 'x-atlas-workspace': WORKSPACE, 'content-type': 'application/json' }, body: JSON.stringify(turn), signal });
+    response = await fetch(address, { method: 'POST', headers: { 'x-atlas': '1', 'x-atlas-workspace': WORKSPACE, 'content-type': 'application/json' }, body: JSON.stringify(body), signal });
   } catch (error) {
     if (signal.aborted) throw error;
     throw new ApiFailure(0, 'offline', 'Atlas is not running. Start it again, then say it once more.');
@@ -96,21 +122,13 @@ export async function talk(turn: { said: string; done: string }, onText: (text: 
   if (!response.ok || !response.body) await fail(response);
   const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
   let rest = '';
-  let over = false;
   for (;;) {
     const { done, value } = await reader.read();
     const lines = (rest + (value ?? '')).split('\n');
     rest = done ? '' : lines.pop()!;
-    for (const line of lines) {
-      if (!line) continue;
-      const event = JSON.parse(line) as TalkEvent;
-      if (event.type === 'text') onText(event.text);
-      else if (event.type === 'problem') throw new ApiFailure(0, 'claude', event.text);
-      else over = true;
-    }
+    for (const line of lines) if (line) onEvent(JSON.parse(line) as E);
     if (done) break;
   }
-  if (!over) throw new ApiFailure(0, 'offline', 'The answer broke off. Try again.');
 }
 
 /** Makes a vault path safe to use inside an address. */

@@ -10,6 +10,7 @@ import { setLanded, setTalkState } from '../../store/talk.ts';
 import type { Undo } from '../../store/tidy.ts';
 import { carryOut, known, savedOf, sayOutcomes, type Place } from './commands.ts';
 import { findApps } from './windows.ts';
+import { forJob, macCalendar, startJob, type Heard } from './job.ts';
 import { groundFor, keepWords, save, undoOf, type Outcome, type Saved } from './save.ts';
 
 export interface Entry {
@@ -49,6 +50,8 @@ let saves: { entry: number; undo: Undo }[] = [];
 /** What the person said in this conversation, and what happened since Claude last heard of it. */
 let before = '';
 let news: string[] = [];
+/** Claude has heard in this conversation what is in the calendar of the Mac. */
+let knowsMac = false;
 let answering: AbortController | null = null;
 /** Takes the next answers instead of Claude, such as during a check-in. */
 let script: ((said: string) => Promise<void>) | null = null;
@@ -93,6 +96,8 @@ export function tell(text: string, more: Partial<Entry> = {}): void {
   show(more.saved ?? []);
   if (text) mouth.say(text);
 }
+
+const heard: Heard = { tell, note: (text) => void news.push(text) };
 
 /** The Mac has said this already, to somebody who came home. */
 export function wasGreeted(text: string): void {
@@ -139,6 +144,7 @@ async function answer(said: string): Promise<void> {
   useTalk.setState({ busy: true });
   setTalkState('thinking');
   try {
+    if (!script && forJob(said, heard)) return;
     await findApps();
     const commands = understand(said, known());
     // In a check-in every word is an answer, except for the two that always work.
@@ -173,8 +179,10 @@ const isTelling = (said: string): boolean => wordsIn(said).length > 12 && !said.
 export async function ask(said: string, quietly = false): Promise<Outcome[]> {
   const id = quietly ? 0 : add({ who: 'atlas', text: '' });
   const ground = groundFor(said, before);
+  const earlier = before;
   before = `${before}\n${said}`.slice(-6000);
   const outcomes: Outcome[] = [];
+  let isJob = false;
   let left = 0;
   let kept: Promise<unknown> | null = null;
   // The words go into the note first. Taking back what was made of them leaves them there.
@@ -207,6 +215,8 @@ export async function ask(said: string, quietly = false): Promise<Outcome[]> {
   };
   const reply = new Reply({
     onItem: (value) => {
+      // Claude only says that there is something to do. What it is are the words of the person.
+      if (!quietly && value && typeof value === 'object' && (value as { do?: unknown }).do === 'job') return void (isJob = true);
       const item = readItem(value, ground);
       if (!item) left++;
       work = work.then(keep).then(async () => void (item && outcomes.push(await save(item))));
@@ -219,6 +229,11 @@ export async function ask(said: string, quietly = false): Promise<Outcome[]> {
 
   const stop = new AbortController();
   if (!quietly) answering = stop;
+  if (!quietly && !knowsMac) {
+    knowsMac = true;
+    const days = await macCalendar(14);
+    if (days) news.push(`In the Calendar app of their Mac, the next 14 days:\n${days}`);
+  }
   const done = news.join('\n');
   news = [];
   let problem: string | null = null;
@@ -238,6 +253,7 @@ export async function ask(said: string, quietly = false): Promise<Outcome[]> {
     change(id, () => ({ isProblem: true }));
     speak(`${problem} Your words are in today's note.`);
   }
+  if (isJob && !problem && !stop.signal.aborted) void startJob(said, earlier, heard);
   // Nothing to show: it was interrupted before the first word.
   if (!useTalk.getState().entries.find((entry) => entry.id === id)?.text) useTalk.setState(({ entries }) => ({ entries: entries.filter((entry) => entry.id !== id) }));
   return outcomes;
@@ -253,6 +269,7 @@ export function finish(): void {
   interrupt();
   before = '';
   news = [];
+  knowsMac = false;
   useTalk.setState({ entries: [] });
   setTalkState('resting');
   setLanded([]);

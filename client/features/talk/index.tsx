@@ -6,6 +6,7 @@ import { useUi } from '../../store/ui.ts';
 import { A, Button, IconButton, NoteLink } from '../../ui/index.ts';
 import { cx } from '../../lib/cx.ts';
 import { begin, finish, interrupt, onStop, say, undo, useTalk, wasGreeted, type Entry } from './talk.ts';
+import { stopJob, useJob } from './job.ts';
 import { start } from './checkin.ts';
 import { likesVoice, loadModel, startVoice, stopVoice, useVoice } from './voice.ts';
 import { findApps } from './windows.ts';
@@ -119,6 +120,7 @@ export default function Talk({ isStage }: { isStage: boolean }) {
         </div>
       )}
       {voice.isOn && <Hearing />}
+      <Working />
       <form
         className={css.write}
         onSubmit={(event) => {
@@ -143,6 +145,20 @@ export default function Talk({ isStage }: { isStage: boolean }) {
         {busy && !text.trim() ? <IconButton label="Stop the answer" icon={Square} onClick={interrupt} /> : <IconButton label="Send" icon={ArrowUp} type="submit" disabled={!text.trim()} />}
       </form>
     </section>
+  );
+}
+
+/** What Atlas is doing in the browser, and the way to stop it. */
+function Working() {
+  const { step } = useJob();
+  if (step === null) return null;
+  return (
+    <div className={css.working} role="status">
+      <span>{step}…</span>
+      <Button size="small" onClick={stopJob}>
+        Stop the job
+      </Button>
+    </div>
   );
 }
 
