@@ -8,6 +8,22 @@
   grid-template-columns: 0 minmax(0, 1fr);
 }
 
+/* A conversation in front of the brain gets the whole window. */
+.stage .main {
+  grid-area: 1 / 1 / -1 / -1;
+}
+
+.stage .sidebar {
+  grid-area: 1 / 1;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity var(--normal) var(--ease), visibility 0s var(--normal);
+}
+
+.stage .expand {
+  display: none;
+}
+
 .main {
   position: relative;
   min-width: 0;
@@ -18,6 +34,18 @@
 .main > section {
   height: 100%;
   outline: none;
+}
+
+/* A new view comes in from just below its place. */
+.main > section > * {
+  animation: arrive 160ms var(--ease);
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 
 .expand {
@@ -35,6 +63,7 @@
   overflow: hidden auto;
   border-right: 1px solid var(--line);
   background: var(--panel);
+  transition: opacity var(--normal) var(--ease);
 }
 
 .collapsed .sidebar {
@@ -87,12 +116,10 @@
 .find {
   display: flex;
   align-items: center;
-  gap: var(--s2);
+  gap: 0.625rem;
   min-height: var(--control);
   padding: 0 0.625rem;
   border-radius: var(--r-md);
-  background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--line);
   color: var(--text-3);
 }
 
@@ -111,6 +138,7 @@
 
 .tell > button:first-child {
   flex: 1;
+  min-width: 0;
 }
 
 .item {
@@ -163,10 +191,21 @@
   padding: 0 var(--s2);
 }
 
-.nav .more {
-  margin-top: var(--s2);
-  padding-top: var(--s2);
-  border-top: 1px solid var(--line);
+/* "More" */
+.item[aria-expanded] {
+  color: var(--text-3);
+}
+
+.item[aria-expanded] svg {
+  transition: rotate var(--fast) var(--ease);
+}
+
+.item[aria-expanded='true'] svg {
+  rotate: 90deg;
+}
+
+.item:disabled {
+  background: none;
 }
 
 .tree {
@@ -243,6 +282,10 @@ a.offline svg {
 }
 
 @media (max-width: 47.5rem) {
+  .stage .main {
+    grid-area: 2 / 1;
+  }
+
   .shell,
   .collapsed {
     grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);

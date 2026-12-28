@@ -1,5 +1,5 @@
-import { AudioLines, Brain, CalendarRange, ChevronDown, Hammer, Inbox, ListTodo, MessageCircleQuestionMark, MoonStar, Network, PanelLeft, Plus, Puzzle, Repeat, Search, Settings2, SquarePen, Stamp, Smartphone, SunMedium, TriangleAlert, Unplug, type LucideIcon } from 'lucide-react';
-import { useEffect, useRef, type FocusEvent } from 'react';
+import { AudioLines, Brain, CalendarRange, ChevronDown, ChevronRight, Hammer, Inbox, ListTodo, MessageCircleQuestionMark, MoonStar, Network, PanelLeft, Plus, Puzzle, Repeat, Search, Settings2, SquarePen, Stamp, Smartphone, SunMedium, TriangleAlert, Unplug, type LucideIcon } from 'lucide-react';
+import { useEffect, useRef, useState, type FocusEvent, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { inboxNotes, isTemplate, useVault, type VaultState } from '../store/vault.ts';
 import { usePhone } from '../store/phone.ts';
@@ -11,8 +11,9 @@ import { AREAS_VIEW, defectCount, DEFECTS_VIEW, KIND, loadWorkspaces, openAddWor
 import Explorer from '../features/explorer/index.tsx';
 import { usePlugins } from '../features/plugins/host.ts';
 import { ON_PHONE, ONLY_ON_COMPUTER } from '../lib/phone.ts';
+import { load, store } from '../lib/storage.ts';
 import { today } from '../lib/time.ts';
-import { A, Button, IconButton, Kbd, Menu, Tip, type MenuEntry } from '../ui/index.ts';
+import { A, IconButton, Menu, Tip, type MenuEntry } from '../ui/index.ts';
 import { commandKeys } from './commands.ts';
 import { go, useRoute, type Route, type ViewId } from './router.ts';
 import css from './shell.module.css';
@@ -84,6 +85,32 @@ function useDrawerFocus() {
 function PluginItems() {
   const names = usePlugins(useShallow(({ pages }) => Object.entries(pages).flatMap(([id, { title }]) => [id, title])));
   return names.map((id, i) => i % 2 === 0 && <Item key={id} to={{ view: 'plugin', id }} icon={Puzzle} label={names[i + 1]!} />);
+}
+
+const REMEMBERED = 'more-views';
+/** Views behind "More". */
+const RARE = new Set<ViewId>(['tidy', 'ask', 'skills', 'defects', 'subscriptions', 'plugin']);
+
+/** What is used now and then. Opens by itself while one of its views is open, so that it is always clear where one is. */
+function More({ children }: { children: ReactNode }) {
+  const [kept, setKept] = useState(() => load(REMEMBERED, false));
+  const isInside = useRoute(({ route }) => RARE.has(route.view));
+  const open = kept || isInside;
+  const toggle = (): void => {
+    setKept(!open);
+    store(REMEMBERED, !open);
+  };
+  return (
+    <>
+      <button type="button" className={css.item} aria-expanded={open} aria-controls="more-views" disabled={isInside && !kept} onClick={toggle}>
+        <ChevronRight size={17} strokeWidth={1.75} aria-hidden />
+        <span>More</span>
+      </button>
+      <ul id="more-views" hidden={!open}>
+        {children}
+      </ul>
+    </>
+  );
 }
 
 /** The name of the open workspace with its kind in words, and the way to the other ones. */
@@ -160,15 +187,12 @@ export function Sidebar() {
           <WorkspaceMenu />
           <IconButton label="Hide the sidebar" icon={PanelLeft} keys={commandKeys('sidebar')} onClick={toggleSidebar} />
         </div>
-        <button type="button" className={css.find} onClick={() => openPalette()}>
-          <Search size={15} strokeWidth={1.75} aria-hidden />
-          <span>Find anything</span>
-          <Kbd keys="mod+k" />
-        </button>
         <div className={css.tell}>
-          <Button icon={SquarePen} onClick={() => openCapture()}>
-            Capture a thought
-          </Button>
+          <button type="button" className={css.find} onClick={() => openPalette()}>
+            <Search size={15} strokeWidth={1.75} aria-hidden />
+            <span>Find anything</span>
+          </button>
+          <IconButton label="Capture a thought" icon={SquarePen} keys={commandKeys('capture')} onClick={() => openCapture()} />
           <TalkButton />
         </div>
       </div>
@@ -176,19 +200,19 @@ export function Sidebar() {
       <nav className={css.nav} aria-label="Views">
         <ul>
           <Item to={{ view: 'brain' }} icon={Brain} label="Brain" />
-          <Item to={{ view: 'company' }} icon={Network} label={AREAS_VIEW[kind]} />
           <Item to={{ view: 'today' }} icon={ListTodo} label="Today" count={due} meaning={plural(due, 'task due', 'tasks due')} />
           <Item to={{ view: 'calendar' }} icon={CalendarRange} label="Calendar" />
-          <Item to={{ view: 'tidy' }} icon={Inbox} label="Tidy up" count={inbox} meaning={plural(inbox, 'note to sort', 'notes to sort')} />
-          <Item to={{ view: 'ask' }} icon={MessageCircleQuestionMark} label="Ask Atlas" />
-          <Item to={{ view: 'skills' }} icon={Hammer} label="Skills" />
+          <Item to={{ view: 'company' }} icon={Network} label={AREAS_VIEW[kind]} />
           <Item to={{ view: 'review' }} icon={Stamp} label="Waiting for you" count={waiting} meaning={plural(waiting, 'draft to approve', 'drafts to approve')} />
         </ul>
-        <ul className={css.more}>
+        <More>
+          <Item to={{ view: 'tidy' }} icon={Inbox} label="Tidy up" count={inbox} meaning={plural(inbox, 'note to sort', 'notes to sort')} />
           <Item to={{ view: 'defects' }} icon={TriangleAlert} label={DEFECTS_VIEW[kind]} count={defects} meaning={defects ? defectCount(defects, kind) : undefined} />
           <Item to={{ view: 'subscriptions' }} icon={Repeat} label="Subscriptions" />
+          <Item to={{ view: 'ask' }} icon={MessageCircleQuestionMark} label="Ask Atlas" />
+          <Item to={{ view: 'skills' }} icon={Hammer} label="Skills" />
           <PluginItems />
-        </ul>
+        </More>
       </nav>
 
       <div className={css.tree}>
