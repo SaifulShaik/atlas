@@ -5,6 +5,7 @@ import type { Resolver } from '../../shared/links.ts';
 import { dirname, freePath, join, safeTitle, stripMd, titleOf } from '../../shared/paths.ts';
 import { addRelated, countLoose, insertTasks, linkName, looseEnds, makeTidyIndex, mergeInto, readThought, retarget, taskFromNote, taskLine, type LooseEnd, type NewTask, type TidyIndex } from '../../shared/tidy.ts';
 import type { NoteMeta, NotePath } from '../../shared/types.ts';
+import { takeBack } from '../../shared/undo.ts';
 import { api, ApiFailure, messageOf } from '../lib/api.ts';
 import { ON_PHONE } from '../lib/phone.ts';
 import { shortDate, today } from '../lib/time.ts';
@@ -114,8 +115,9 @@ export async function editNote(path: NotePath, change: (content: string) => stri
       return async () => {
         await flush(path);
         const now = await api.readNote(path);
-        if (now.content !== next) throw new ApiFailure(409, 'changed', `"${titleOf(path)}" was changed since then, so it stays as it is.`);
-        applyNotes([await api.saveNote(path, content, now.meta.rev)], []);
+        const back = takeBack(now.content, content, next);
+        if (back === null) throw new ApiFailure(409, 'changed', `"${titleOf(path)}" was changed since then, so it stays as it is.`);
+        applyNotes([await api.saveNote(path, back, now.meta.rev)], []);
       };
     } catch (error) {
       if (!(error instanceof ApiFailure && error.code === 'changed') || tries > 2) throw error;
