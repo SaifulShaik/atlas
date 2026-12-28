@@ -61,8 +61,17 @@ function hints(): string[] {
 }
 
 /** Opens the microphone. Call it only after a click or a key. The first time, macOS asks. */
-export async function startVoice(): Promise<void> {
-  if (!hasVoice() || useVoice.getState().isOn) return;
+export function startVoice(): Promise<void> {
+  if (!hasVoice()) return Promise.resolve();
+  // Whoever comes second waits for the same microphone. Words that are said before it is open are lost.
+  if (!useVoice.getState().isOn) opening = open(++round);
+  return opening;
+}
+let opening: Promise<void> = Promise.resolve();
+/** Goes up with every start and stop, so that an old start does not go on. */
+let round = 0;
+
+async function open(mine: number): Promise<void> {
   useVoice.setState({ ...NOTHING, isOn: true });
   leave = onVoiceNews(hear);
   Object.assign(mouth, {
@@ -72,6 +81,7 @@ export async function startVoice(): Promise<void> {
   });
   try {
     let status = await voiceApp.status();
+    if (mine !== round) return;
     if (status.lack === 'model') {
       letGo();
       return fail(`Your Mac needs Apple's speech model${status.language ? ` for ${status.language}` : ''} first. Apple provides it for free, and it stays on your Mac.`, 'download');
@@ -81,19 +91,20 @@ export async function startVoice(): Promise<void> {
       return fail(LACKS[status.lack]);
     }
     if (status.mic === 'unasked') status = await voiceApp.allow();
+    if (mine !== round) return;
     if (status.mic !== 'yes') {
       letGo();
       return fail(DENIED);
     }
-    // Closed again while macOS asked.
-    if (!useVoice.getState().isOn) return;
     const { problem } = await voiceApp.begin(hints());
+    if (mine !== round) return;
     if (problem) {
       letGo();
       return fail(problem);
     }
     store(USED, true);
   } catch (error) {
+    if (mine !== round) return;
     letGo();
     fail(messageOf(error));
   }
@@ -103,6 +114,7 @@ export async function startVoice(): Promise<void> {
 export function stopVoice(isChoice = false): void {
   if (isChoice) store(USED, false);
   if (!useVoice.getState().isOn) return;
+  round++;
   void voiceApp.end();
   letGo();
 }

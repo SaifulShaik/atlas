@@ -255,3 +255,20 @@ test.describe('windows', () => {
     expect(await page.evaluate(() => window.moves.some((order) => order.do === 'restore'))).toBe(false);
   });
 });
+
+test('"Hey Atlas" works on the brain, and the answer waits until the microphone is open', async ({ page }) => {
+  await inMacApp(page, { wake: true });
+  await page.goto('/');
+  const call = (detail: string): Promise<boolean> => page.evaluate((detail) => dispatchEvent(new CustomEvent('atlas:talk', { detail })), detail);
+  for (const visit of [1, 2]) {
+    await expect(page.getByRole('main')).toBeVisible();
+    await page.evaluate(() => void (window.orders = []));
+    await call(visit === 1 ? "what's next?" : '');
+    await expect(listening(page)).toBeVisible();
+    if (visit === 1) await expect.poll(() => spoken(page)).toContain('planned');
+    const given = (await orders(page)).filter((order) => order === 'begin' || order === 'say');
+    expect(given).toEqual(visit === 1 ? ['begin', 'say'] : ['begin']);
+    await page.keyboard.press('Escape');
+    await expect(panel(page)).toBeHidden();
+  }
+});
