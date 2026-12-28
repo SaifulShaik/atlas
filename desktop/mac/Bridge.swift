@@ -1,0 +1,111 @@
+import AVFoundation
+import WebKit
+
+/// The way between the page of Atlas and the voice. Only the page itself can use it: not a plugin, not a frame inside
+/// the page, not another address, and not a phone, which has no app around its page.
+final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
+  static let name = "atlasVoice"
+  private let voice: Voice
+  private let talker: Talker
+  private let isHome: (URL) -> Bool
+
+  init(voice: Voice, talker: Talker, isHome: @escaping (URL) -> Bool) {
+    self.voice = voice
+    self.talker = talker
+    self.isHome = isHome
+  }
+
+  func join(_ configuration: WKWebViewConfiguration) { configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: Bridge.name) }
+
+  func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage, replyHandler: @escaping (Any?, String?) -> Void) {
+    let origin = message.frameInfo.securityOrigin
+    guard message.frameInfo.isMainFrame, let from = URL(string: "\(origin.protocol)://\(origin.host):\(origin.port)"), isHome(from), let page = message.webView?.url, isHome(page) else { return replyHandler(nil, "Only the page of Atlas can do this.") }
+    guard let order = Order.read(message.body) else { return replyHandler(nil, "The app does not know that.") }
+    obey(order) { replyHandler($0, nil) }
+  }
+
+  private func obey(_ order: Order, _ reply: @escaping ([String: Any]) -> Void) {
+    switch order {
+    case .status: talker.status(reply)
+    case .voices: reply(["voices": talker.voices(), "voice": talker.voice() ?? NSNull()])
+    case .allow: talker.allow { self.talker.status(reply) }
+    case .download: talker.download { problem in reply(["problem": problem ?? NSNull()]) }
+    case .begin(let hints): voice.begin(hints: hints) { reply(["problem": $0 ?? NSNull()]) }
+    case .end: voice.end(); reply([:])
+    case .say(let text): voice.say(text); reply([:])
+    case .hush: voice.hush(); reply([:])
+    case .rest: voice.rest(); reply([:])
+    case .choose(let id): reply(["done": talker.choose(id)])
+    case .sample: if voice.state == .resting { talker.sample() }; reply([:])
+    }
+  }
+}
+
+/// What this Mac has for talking. The real one is below, and checks use one that only pretends.
+protocol Talker: AnyObject {
+  /// Asks nobody.
+  func status(_ done: @escaping ([String: Any]) -> Void)
+  /// Lets macOS ask the person for the microphone. It does that once.
+  func allow(_ done: @escaping () -> Void)
+  func download(_ done: @escaping (String?) -> Void)
+  func voices() -> [[String: Any]]
+  func voice() -> String?
+  func choose(_ id: String) -> Bool
+  func sample()
+}
+
+final class MacTalker: Talker {
+  private let mouth: Mouth
+  init(mouth: Mouth) { self.mouth = mouth }
+
+  func status(_ done: @escaping ([String: Any]) -> Void) {
+    let mic: String
+    switch AVCaptureDevice.authorizationStatus(for: .audio) {
+    case .authorized: mic = "yes"
+    case .notDetermined: mic = "unasked"
+    default: mic = "no"
+    }
+    #if compiler(>=6.2)
+    if #available(macOS 26, *) {
+      Task { @MainActor in
+        let lack = await Recogniser.lack()
+        let language = await Recogniser.locale().flatMap { Locale(identifier: "en").localizedString(forIdentifier: $0.identifier) }
+        done(["mic": mic, "lack": lack?.rawValue ?? NSNull(), "language": language ?? NSNull()])
+      }
+      return
+    }
+    #endif
+    done(["mic": mic, "lack": Lack.old.rawValue, "language": NSNull()])
+  }
+
+  func allow(_ done: @escaping () -> Void) {
+    guard AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined else { return done() }
+    AVCaptureDevice.requestAccess(for: .audio) { _ in DispatchQueue.main.async(execute: done) }
+  }
+
+  func download(_ done: @escaping (String?) -> Void) {
+    #if compiler(>=6.2)
+    if #available(macOS 26, *) {
+      Task { @MainActor in
+        do { try await Recogniser.download(); done(nil) } catch { done(error.localizedDescription) }
+      }
+      return
+    }
+    #endif
+    done("This needs macOS 26 or newer.")
+  }
+
+  func voices() -> [[String: Any]] {
+    SpeakingMouth.voices().map { voice in
+      let quality = voice.quality == .default ? "" : voice.quality == .enhanced ? ", enhanced" : ", premium"
+      let place = Locale(identifier: "en").localizedString(forIdentifier: voice.language) ?? voice.language
+      return ["id": voice.identifier, "name": "\(voice.name), \(place)\(quality)", "isGood": voice.quality != .default]
+    }
+  }
+  func voice() -> String? { SpeakingMouth.chosen()?.identifier }
+  func choose(_ id: String) -> Bool { SpeakingMouth.choose(id) }
+  func sample() {
+    mouth.hush()
+    mouth.say("Hi, this is how I sound.")
+  }
+}
