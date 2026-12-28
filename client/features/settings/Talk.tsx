@@ -1,11 +1,12 @@
 import { Fragment } from 'react';
 import type { CheckIn } from '../../../shared/talk/checkin.ts';
 import { commandKeys } from '../../app/commands.ts';
-import { hasVoice } from '../../lib/macApp.ts';
+import { hasHome, hasVoice } from '../../lib/macApp.ts';
 import { updateSettings } from '../../store/actions.ts';
 import { toggleTalk } from '../../store/ui.ts';
 import { useSettings } from '../../store/vault.ts';
 import { Button, Kbd, Switch, TextField } from '../../ui/index.ts';
+import { HomeSettings } from './Home.tsx';
 import { save } from './save.ts';
 import { SavedField } from './SavedField.tsx';
 import css from './settings.module.css';
@@ -46,6 +47,7 @@ export function TalkSettings() {
           </Fragment>
         ))}
       </div>
+      {hasHome() && <HomeSettings />}
       <SetupSettings />
       <SavedField
         label="Model for talking"
