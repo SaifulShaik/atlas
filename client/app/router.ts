@@ -132,3 +132,6 @@ export function go(route: Route, { replace = false } = {}): void {
 export const currentRoute = (): Route => useRoute.getState().route;
 
 addEventListener('popstate', () => useRoute.setState({ route: readPlace() }));
+
+/** The brain with nothing chosen. A conversation that is held here gets the whole window. */
+export const useIsHome = (): boolean => useRoute(({ route }) => route.view === 'brain' && !route.note);
