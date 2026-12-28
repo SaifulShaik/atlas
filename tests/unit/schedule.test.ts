@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { readEvents } from '../../shared/events.ts';
 import { parseNote } from '../../shared/parse.ts';
 import { readRoutines } from '../../shared/routines.ts';
-import { clashesOf, meetingsOn, nextThing, partOn, sideBySide, tasksByDay, whatIsOn, type CalendarWorld } from '../../shared/schedule.ts';
+import { clashesOf, meetingsOn, nextThing, partOn, sideBySide, stepNow, tasksByDay, whatIsOn, type CalendarWorld } from '../../shared/schedule.ts';
 import { readSubscriptions } from '../../shared/subscriptions.ts';
 import { ticksByDay } from '../../shared/ticks.ts';
 
@@ -113,5 +113,24 @@ describe('side by side', () => {
   it('shares the width only while things overlap', () => {
     expect(sideBySide([{ from: 0, to: 60 }, { from: 30, to: 90 }, { from: 60, to: 80 }, { from: 90, to: 100 }])).toEqual([{ column: 0, of: 2 }, { column: 1, of: 2 }, { column: 0, of: 2 }, { column: 0, of: 1 }]);
     expect(sideBySide([])).toEqual([]);
+  });
+});
+
+describe('the step to do now', () => {
+  const at = (time: string): Date => new Date(`2026-03-04T${time}:00`);
+  const now = (time: string, ticks = ''): string | undefined =>
+    stepNow(worldOf({ 'Daily/Mine.md': routine('- 06:00 Get up\n- 06:20 Run (15 min)\n- 06:40 Cold shower\n- Read\n- 21:00 Write\n'), 'Daily/2026-03-04.md': `## Routine\n${ticks}` }), at(time))?.thing.title;
+
+  it('is the last one that has begun, and the one before it once that is ticked', () => {
+    expect(now('05:59')).toBeUndefined();
+    expect(now('06:00')).toBe('Get up');
+    expect(now('06:45')).toBe('Cold shower');
+    expect(now('06:45', '- [x] 06:40 Cold shower\n')).toBe('Run');
+  });
+
+  it('is forgotten two hours after its end', () => {
+    expect(now('08:39')).toBe('Cold shower');
+    expect(now('08:41')).toBeUndefined();
+    expect(now('22:00')).toBe('Write');
   });
 });

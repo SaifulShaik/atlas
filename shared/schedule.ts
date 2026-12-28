@@ -4,7 +4,7 @@ import { isOn, type CalendarEvent } from './events.ts';
 import { inFolder } from './paths.ts';
 import { stepKey, stepsOn, type Routine, type Step } from './routines.ts';
 import { upcomingReminders, type Reminder, type Subscription } from './subscriptions.ts';
-import { DAY_MINUTES, momentOf } from './times.ts';
+import { DAY_MINUTES, momentOf, minutesOf } from './times.ts';
 
 /** Everything the calendar is made of. It is worked out from the notes, and nothing here changes them. */
 export interface CalendarWorld {
@@ -95,6 +95,19 @@ export function nextThing(world: CalendarWorld, now: Date): { thing: Thing; at: 
     if (next) return next;
   }
   return null;
+}
+
+/** Minutes after the end of a step in which it can still be the one to do now. */
+const LATE = 120;
+
+/**
+ * The step to do now: the last one that has begun and is not done, unless it is long over. `until` is when that
+ * changes by itself, in minutes of today.
+ */
+export function stepNow(world: Pick<CalendarWorld, 'routines' | 'ticks'>, now: Date): { thing: Extract<Thing, { kind: 'step' }>; until: number } | null {
+  const minutes = minutesOf(now);
+  const open = routineOn(world, toDay(now)).flatMap((thing) => (thing.kind === 'step' && !thing.done && thing.start !== null && thing.start <= minutes ? { thing, until: (thing.end ?? thing.start) + LATE } : []));
+  return open.filter(({ until }) => until > minutes).sort((a, b) => b.thing.start! - a.thing.start! || b.thing.step.line - a.thing.step.line)[0] ?? null;
 }
 
 /** The meetings of a day, in the order of the clock. */
