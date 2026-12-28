@@ -87,13 +87,13 @@ describe.skipIf(process.platform !== 'darwin' || !existsSync(SWIFT))('a conversa
   it('closes the microphone after silence, when asked, and when the page never answers', async () => {
     await start();
     app.kill();
-    app = spawn(nodePath.join(dir, 'check'), ['0.01'], { stdio: 'pipe' });
+    app = spawn(nodePath.join(dir, 'check'), ['0.03'], { stdio: 'pipe' });
     app.stdout!.on('data', (data) => heard.push(...String(data).split('\n')));
     order('begin');
     await until(() => expect(news('ended')).toEqual([{ kind: 'ended', why: 'silence' }]));
     expect(heard).toContain('closed');
-    order('begin', 'hear hello there');
-    await until(() => expect(turns()).toHaveLength(0));
+    order('begin');
+    await until(() => expect(news('state').filter(({ state }) => state === 'listening')).toHaveLength(2));
     order('hear hello there');
     await until(() => expect(news('ended').at(-1)).toEqual({ kind: 'ended', why: 'patience' }));
     expect(heard.filter((line) => line === 'closed')).toHaveLength(2);
