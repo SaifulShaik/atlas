@@ -13,7 +13,7 @@ swiftc -O -swift-version 5 desktop/mac/*.swift -o "$app/Contents/MacOS/Atlas"
 
 # Everything the server needs travels inside, so the app also works without this folder.
 cp -R dist/client dist/server "$app/Contents/Resources/dist/"
-cp -R templates package.json desktop/mac/server.mjs "$app/Contents/Resources/"
+cp -R templates package.json desktop/mac/server.mjs desktop/mac/human.mjs "$app/Contents/Resources/"
 cp -R node_modules/diff node_modules/yaml "$app/Contents/Resources/node_modules/"
 
 for size in 16 32 128 256 512; do
