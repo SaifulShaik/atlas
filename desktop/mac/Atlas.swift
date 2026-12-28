@@ -18,6 +18,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
   private lazy var mouth = SpeakingMouth(sound: sound)
   private lazy var voice = Voice(makeEar: { [sound] in App.makeEar(sound) }, mouth: mouth, tell: { [weak self] in self?.tellPage($0) })
   private lazy var bridge = Bridge(voice: voice, talker: MacTalker(mouth: mouth, waking: { [weak self] in self?.isWaking.map { ($0, self?.onlyPlugged ?? true) } }, onWake: { [weak self] in self?.setWaking($0) }, onOnlyPlugged: { [weak self] in self?.setOnlyPlugged($0) }), isHome: { [weak self] in self?.isHome($0) == true })
+  private lazy var greeter = makeGreeter()
+  private lazy var greeterBridge = HomeBridge(home: greeter, isHome: { [weak self] in self?.isHome($0) == true })
   private lazy var sides = SideWindows(main: { [unowned self] in window }, home: { [weak self] in self?.home }, adopt: { [unowned self] in ($0.navigationDelegate, $0.uiDelegate) = (self, self) }, onTalk: { [weak self] in self?.talk() })
   private lazy var waiter: Waiter? = makeWaiter()
   private lazy var power = PowerWatch { [weak self] in self?.followWaking() }
@@ -116,6 +118,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     home = url
     web.load(URLRequest(url: url))
     followWaking()
+    greeter.start()
     // The window can open behind another one, or while the screen is locked.
     followSight()
   }
@@ -196,10 +199,28 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     web.callAsyncJavaScript("dispatchEvent(new CustomEvent('atlas:talk', { detail: words }))", arguments: ["words": words], in: nil, in: .page)
   }
 
+  // MARK: Coming home
+
+  private func makeGreeter() -> Home {
+    let home = Home()
+    home.isFree = { [weak self] in self?.voice.state == .resting }
+    home.onGreeted = { [weak self] in self?.showGreeting() }
+    return home
+  }
+
+  /// The conversation goes on in the window. Behind a locked screen it waits until somebody has unlocked it.
+  private func showGreeting() {
+    guard !isAway, greeter.isWaiting else { return }
+    window.makeKeyAndOrderFront(nil)
+    NSApp.activate(ignoringOtherApps: true)
+    // A page that has to load first asks by itself.
+    web.evaluateJavaScript("dispatchEvent(new Event('atlas:home')); 0") { _, _ in }
+  }
+
   private func setAway(_ away: Bool) {
     // A screen that wakes up can still be locked.
     isAway = away || isLocked
-    if isAway { stopTalking() }
+    if isAway { stopTalking() } else { showGreeting() }
     followWaking()
   }
 
@@ -278,6 +299,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     guard !quitting, home != nil else { quitting = true; return .terminateNow }
     quitting = true
     stopTalking()
+    greeter.stop()
     followWaking()
     sides.leave()
     // The page saves what was typed a moment ago when it hears this.
@@ -296,6 +318,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     stopTalking()
     let configuration = WKWebViewConfiguration()
     bridge.join(configuration)
+    greeterBridge.join(configuration)
     sides.join(configuration)
     web = WKWebView(frame: .zero, configuration: configuration)
     web.navigationDelegate = self

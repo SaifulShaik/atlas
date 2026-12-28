@@ -25,6 +25,8 @@ let voice = Voice(makeEar: PretendEar.init, mouth: PretendMouth(), tell: { _ in 
 let bridge = Bridge(voice: voice, talker: PretendTalker(), isHome: { $0.scheme == home.scheme && $0.host == home.host && $0.port == home.port })
 let configuration = WKWebViewConfiguration()
 bridge.join(configuration)
+let greeter = HomeBridge(home: Home(), isHome: { $0.scheme == home.scheme && $0.host == home.host && $0.port == home.port })
+greeter.join(configuration)
 let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 200, height: 200), styleMask: [.titled], backing: .buffered, defer: false)
 let sides = SideWindows(main: { window }, home: { home }, adopt: { _ in }, onTalk: { print("talk") })
 sides.join(configuration)

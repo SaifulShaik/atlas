@@ -39,6 +39,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>NSHighResolutionCapable</key><true/>
   <key>NSMicrophoneUsageDescription</key><string>Atlas listens while you talk to it. Your voice is turned into words on this Mac. It is not recorded and does not leave it.</string>
   <key>NSSpeechRecognitionUsageDescription</key><string>Atlas turns what you say into words on this Mac.</string>
+  <key>NSBluetoothAlwaysUsageDescription</key><string>Atlas notices when the phone you choose comes near this Mac, so that it can greet you. It keeps no history, and nothing leaves this Mac.</string>
   <key>NSRemindersFullAccessUsageDescription</key><string>Atlas puts your payments and dated tasks into a list of its own, so that your iPhone reminds you. It touches no other reminders.</string>
   <key>NSRemindersUsageDescription</key><string>Atlas puts your payments and dated tasks into a list of its own, so that your iPhone reminds you. It touches no other reminders.</string>
   <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>

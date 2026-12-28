@@ -18,10 +18,16 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
   func join(_ configuration: WKWebViewConfiguration) { configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: Bridge.name) }
 
   func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage, replyHandler: @escaping (Any?, String?) -> Void) {
-    let origin = message.frameInfo.securityOrigin
-    guard message.frameInfo.isMainFrame, let from = URL(string: "\(origin.protocol)://\(origin.host):\(origin.port)"), isHome(from), let page = message.webView?.url, isHome(page) else { return replyHandler(nil, "Only the page of Atlas can do this.") }
+    guard Bridge.isFromHome(message, isHome) else { return replyHandler(nil, "Only the page of Atlas can do this.") }
     guard let order = Order.read(message.body) else { return replyHandler(nil, "The app does not know that.") }
     obey(order) { replyHandler($0, nil) }
+  }
+
+  /// Whether the page of Atlas asks, and nothing inside it.
+  static func isFromHome(_ message: WKScriptMessage, _ isHome: (URL) -> Bool) -> Bool {
+    let origin = message.frameInfo.securityOrigin
+    guard message.frameInfo.isMainFrame, let from = URL(string: "\(origin.protocol)://\(origin.host):\(origin.port)"), let page = message.webView?.url else { return false }
+    return isHome(from) && isHome(page)
   }
 
   private func obey(_ order: Order, _ reply: @escaping ([String: Any]) -> Void) {
