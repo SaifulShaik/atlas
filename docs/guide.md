@@ -178,6 +178,16 @@ It needs macOS 26 and Apple's free speech model for the language of your Mac. If
 
 In Settings, Talk you can choose the voice. The best ones have to be loaded in the System Settings of your Mac, under Accessibility.
 
+### When you come home
+
+In the Mac app, Atlas can say hello when your phone comes near. Choose the phone in Settings, Talk, **When you come home**, and how near it has to be. Before you leave, say "Hey Atlas, I'm going out for a run". When you are back, your Mac asks "Hey Ana, how was your run?", and the conversation goes on from there. Without an outing it asks about your day in the afternoon and evening, or just welcomes you back. "I'm back" works too, also without a phone, and "Call me Ana" tells it your name. None of this uses Claude.
+
+- Your Mac listens for the Bluetooth signal of that one phone, for three seconds at a time. It knows no places, keeps no history and sends nothing anywhere. Bluetooth has to be on, on both.
+- After an outing it greets you once the phone was away for 3 minutes, otherwise after 20, so that a quiet phone does not count as a return.
+- A sleeping Mac notices nobody. While you are out it can stay awake with a dark screen, only while it is charging and for up to 12 hours. A closed lid still puts it to sleep.
+- While the screen is locked it only speaks. The microphone opens after you have unlocked it, and only if you talked out loud before.
+- The distance is an estimate. Walls and pockets make a signal weaker.
+
 ### Windows and screens
 
 The Mac app can put views in windows of their own: "Open my calendar on my monitor", "on the other screen", "on both", "Open today and Pricing side by side", "on the left of my monitor". They come back where they were the next time you start Atlas. With one screen, everything goes there. "Open Safari" opens another app by its name. Atlas cannot choose the screen for other apps.
