@@ -71,17 +71,22 @@ export class ClaudeStream {
   /** Reason why there will be no draft, in plain words. */
   problem: string | null = null;
   readonly #tell: (step: string) => void;
+  readonly #write: (text: string) => void;
+  readonly #done: () => void;
   readonly #vault: string;
   readonly #skill: string | null;
   readonly #tools: readonly string[];
   #finished = false;
   #refused = 0;
 
-  constructor({ vault, skill, tools = TOOLS, onStep }: { vault: string; skill: string | null; tools?: readonly string[]; onStep: (step: string) => void }) {
+  /** `onText` gets every piece of plain text as it is written, and `onEnd` hears when an answer is complete. */
+  constructor({ vault, skill, tools = TOOLS, onStep, onText = () => {}, onEnd = () => {} }: { vault: string; skill: string | null; tools?: readonly string[]; onStep: (step: string) => void; onText?: (text: string) => void; onEnd?: () => void }) {
     this.#vault = vault;
     this.#skill = skill;
     this.#tools = tools;
     this.#tell = onStep;
+    this.#write = onText;
+    this.#done = onEnd;
   }
 
   /** The draft of a skill, or null when there is none. */
@@ -143,6 +148,8 @@ export class ClaudeStream {
 
   /** The draft is one long tool call, so its beginning is worth a step of its own. */
   #partial(event: Loose): void {
+    const { type, text: words } = object(event.delta);
+    if (event.type === 'content_block_delta' && type === 'text_delta') this.#write(text(words));
     const block = object(event.content_block);
     if (event.type === 'content_block_start' && block.type === 'tool_use' && block.name === 'StructuredOutput') this.#tell(WRITING);
   }
@@ -153,6 +160,7 @@ export class ClaudeStream {
     const output = object(event.structured_output);
     if (Object.keys(output).length) this.output = output;
     else if (event.is_error === true || event.subtype !== 'success') this.problem = resultProblem(event);
+    this.#done();
   }
 }
 
