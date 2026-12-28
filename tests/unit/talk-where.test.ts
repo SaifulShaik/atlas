@@ -44,8 +44,8 @@ describe('where windows go', () => {
     expect(opens('open calendar')).toEqual(['calendar']);
     expect(opens('open visual studio code')).toEqual(['app Visual Studio Code']);
     expect(opens('run Safari')).toEqual(['app Safari']);
-    for (const text of ['open Saf', 'open Mail']) expect(opens(text), text).toEqual(['missing']);
-    for (const text of ['open /Applications/Safari.app', 'open safari.com']) expect(opens(text), text).toBeNull();
+    for (const text of ['open Saf', 'open Photoshop']) expect(opens(text), text).toEqual(['missing']);
+    for (const text of ['open /Applications/Safari.app', 'open safari.com', 'open Mail']) expect(opens(text), text).toBeNull();
     expect(opens('open Notes', { apps: [] })).toBeNull();
   });
 });
