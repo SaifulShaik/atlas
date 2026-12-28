@@ -11,7 +11,7 @@ import { today } from '../../lib/time.ts';
 import { whatIsOn } from '../../store/calendar.ts';
 import { sayBrief, savedOf } from './commands.ts';
 import { keepLine, save, type Outcome, type Saved } from './save.ts';
-import { ask, checkIn, follow, interrupt, isSame, tell } from './talk.ts';
+import { ask, checkIn, follow, interrupt, isSame, mouth, tell } from './talk.ts';
 
 type Done = Partial<Record<CheckIn, string>>;
 const DONE = 'checked-in';
@@ -109,7 +109,7 @@ export function start(when: CheckIn | null): void {
     const end = saved.length ? "It's all written down." : 'Nothing to write down then.';
     tell([...failed, failed.length ? '' : end, kind === 'evening' ? 'Sleep well.' : 'Have a good day.'].filter(Boolean).join(' '), { saved, isProblem: failed.length > 0 });
   };
-  void next();
+  void next().then(() => mouth.rest());
 }
 
 checkIn.start = start;
