@@ -18,6 +18,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
   private lazy var mouth = SpeakingMouth(sound: sound)
   private lazy var voice = Voice(makeEar: { [sound] in App.makeEar(sound) }, mouth: mouth, tell: { [weak self] in self?.tellPage($0) })
   private lazy var bridge = Bridge(voice: voice, talker: MacTalker(mouth: mouth), isHome: { [weak self] in self?.isHome($0) == true })
+  private lazy var sides = SideWindows(main: { [unowned self] in window }, home: { [weak self] in self?.home }, adopt: { [unowned self] in ($0.navigationDelegate, $0.uiDelegate) = (self, self) }, onTalk: { [weak self] in self?.talk() })
   private var titleWatch: NSKeyValueObservation?
   /// Counts while nobody can see the window.
   private var unseen: Timer?
@@ -160,7 +161,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
   func windowWillClose(_ note: Notification) { stopTalking() }
 
   /// Another page, or the same one again. Whoever began to talk is gone.
-  func webView(_ web: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { stopTalking() }
+  func webView(_ web: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { if web === self.web { stopTalking() } }
 
   // MARK: Closing
 
@@ -207,6 +208,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     guard !quitting, home != nil else { quitting = true; return .terminateNow }
     quitting = true
     stopTalking()
+    sides.leave()
     // The page saves what was typed a moment ago when it hears this.
     if left == nil { web.evaluateJavaScript("dispatchEvent(new Event('pagehide')); 0") { _, _ in } }
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
@@ -223,6 +225,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     stopTalking()
     let configuration = WKWebViewConfiguration()
     bridge.join(configuration)
+    sides.join(configuration)
     web = WKWebView(frame: .zero, configuration: configuration)
     web.navigationDelegate = self
     web.uiDelegate = self
@@ -266,17 +269,17 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
   }
 
   func webViewWebContentProcessDidTerminate(_ web: WKWebView) {
-    stopTalking()
+    if web === self.web { stopTalking() }
     web.reload()
   }
 
   func webView(_ web: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
     let panel = NSOpenPanel()
     panel.allowsMultipleSelection = parameters.allowsMultipleSelection
-    panel.beginSheetModal(for: window) { completionHandler($0 == .OK ? panel.urls : nil) }
+    panel.beginSheetModal(for: web.window ?? window) { completionHandler($0 == .OK ? panel.urls : nil) }
   }
 
-  @objc private func reload() { web.reload() }
+  @objc private func reload() { ((NSApp.keyWindow?.contentView as? WKWebView) ?? web).reload() }
 
   // MARK: The menu. Without it, copy and paste would not work.
 
