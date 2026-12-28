@@ -116,6 +116,18 @@ export interface WindowWish extends Where {
 
 /** A window that shows one view, next to the one of Atlas. */
 export const isSideWindow = !!(window as { atlasSideWindow?: boolean }).atlasSideWindow;
+export const hasCalendar = (): boolean => !isSideWindow && !!wayTo('atlasCalendar');
+const note = <T>(body: object): Promise<T> => wayTo('atlasCalendar')?.postMessage(body) as Promise<T>;
+
+/** The Calendar app of this Mac. */
+export const calendarApp = {
+  /** Asks nobody. Without permission it is empty. */
+  read: (days: number) => note<{ events: { title: string; day: string; start: number | null }[] }>({ do: 'read', days }),
+  /** macOS asks for permission the first time. Goes into a calendar called Atlas. */
+  add: (events: { title: string; day: string; start: number | null; minutes: number | null; place: string | null }[]) => note<{ ids: string[]; problem: string | null }>({ do: 'add', events }),
+  remove: (ids: string[]) => note({ do: 'remove', ids }),
+};
+
 export const hasWindows = (): boolean => !isSideWindow && !!wayTo('atlasWindows');
 const ask = <T>(body: object): Promise<T> => wayTo('atlasWindows')?.postMessage(body) as Promise<T>;
 

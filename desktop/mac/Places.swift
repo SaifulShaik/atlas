@@ -166,7 +166,7 @@ enum Apps {
 /// The websites that open by name. The page knows the same names, in shared/talk/apps.ts.
 enum Sites {
   static let all = [
-    "YouTube": "https://www.youtube.com", "Google": "https://www.google.com", "Gmail": "https://mail.google.com", "Google Drive": "https://drive.google.com",
+    "YouTube": "https://www.youtube.com", "Google": "https://www.google.com", "Gmail": "https://mail.google.com", "New Google Doc": "https://docs.google.com/document/create", "Google Drive": "https://drive.google.com",
     "Google Docs": "https://docs.google.com/document", "Google Sheets": "https://docs.google.com/spreadsheets", "Google Slides": "https://docs.google.com/presentation",
     "Google Calendar": "https://calendar.google.com", "Google Maps": "https://www.google.com/maps", "GitHub": "https://github.com", "Claude": "https://claude.ai", "ChatGPT": "https://chatgpt.com",
     "Notion": "https://www.notion.so", "Spotify": "https://open.spotify.com", "WhatsApp": "https://web.whatsapp.com", "Instagram": "https://www.instagram.com", "TikTok": "https://www.tiktok.com",

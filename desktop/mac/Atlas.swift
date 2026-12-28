@@ -19,6 +19,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
   private lazy var voice = Voice(makeEar: { [sound] in App.makeEar(sound) }, mouth: mouth, tell: { [weak self] in self?.tellPage($0) })
   private lazy var bridge = Bridge(voice: voice, talker: MacTalker(mouth: mouth, waking: { [weak self] in self?.isWaking.map { ($0, self?.onlyPlugged ?? true) } }, onWake: { [weak self] in self?.setWaking($0) }, onOnlyPlugged: { [weak self] in self?.setOnlyPlugged($0) }), isHome: { [weak self] in self?.isHome($0) == true })
   private lazy var greeter = makeGreeter()
+  private lazy var calendarBridge = CalendarBridge(isHome: { [weak self] in self?.isHome($0) == true })
   private lazy var greeterBridge = HomeBridge(home: greeter, isHome: { [weak self] in self?.isHome($0) == true })
   private lazy var sides = SideWindows(main: { [unowned self] in window }, home: { [weak self] in self?.home }, adopt: { [unowned self] in ($0.navigationDelegate, $0.uiDelegate) = (self, self) }, onTalk: { [weak self] in self?.talk() })
   private lazy var waiter: Waiter? = makeWaiter()
@@ -321,6 +322,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     let configuration = WKWebViewConfiguration()
     bridge.join(configuration)
     greeterBridge.join(configuration)
+    calendarBridge.join(configuration)
     sides.join(configuration)
     web = WKWebView(frame: .zero, configuration: configuration)
     web.navigationDelegate = self
