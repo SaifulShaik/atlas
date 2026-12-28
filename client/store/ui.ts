@@ -44,6 +44,8 @@ interface UiState {
   capture: { text: string; folder?: string } | null;
   /** The "use a skill" window, with what is already known. */
   run: { skillId?: string; notePath?: NotePath; instruction?: string; revises?: string } | null;
+  /** The conversation with Atlas is open. */
+  talk: boolean;
   toasts: Toast[];
   dialog: ConfirmRequest | TextRequest | null;
 }
@@ -56,6 +58,7 @@ export const useUi = create<UiState>()(() => ({
   palette: null,
   capture: null,
   run: null,
+  talk: false,
   toasts: [],
   dialog: null,
 }));
@@ -78,6 +81,7 @@ export const toggleSidePanel = (): void =>
 
 export const openPalette = (palette: 'all' | 'commands' = 'all'): void => useUi.setState({ palette });
 export const openCapture = (text = '', folder?: string): void => useUi.setState({ capture: { text, folder } });
+export const toggleTalk = (): void => useUi.setState(({ talk }) => ({ talk: !talk }));
 export const openRun = (run: NonNullable<UiState['run']> = {}): void => useUi.setState({ run });
 
 let nextToast = 1;
