@@ -104,6 +104,8 @@ export class Stage {
   /** When it may turn by itself again. */
   private restEnds = Infinity;
   private alarm = 0;
+  /** The next picture of something slow is on its way. */
+  private pacing = false;
   private readonly pointers = new Map<number, { x: number; y: number }>();
   private press: { x: number; y: number; moved: boolean } | null = null;
   private pointer: { x: number; y: number } | null = null;
@@ -217,14 +219,15 @@ export class Stage {
   /** How the conversation goes, for the dots. */
   hear(state: TalkState, level: number): void {
     this.mood.hear(state, level);
-    this.next();
+    // While it moves slowly the next picture has its time already, and a louder voice does not bring it forward.
+    if (!this.pacing) this.next();
   }
 
   /** Something was saved in these notes: their areas light up, one after the other. None ends it. */
   land(ids: readonly string[]): void {
     this.landings = ids.slice(0, MOST_LANDINGS);
     if (!ids.length && this.landed >= 0) this.landedAt = Math.min(this.landedAt, performance.now() - LAND_TIME + 300);
-    this.next();
+    if (!this.pacing) this.next();
   }
 
   /** Works out where the brain should stand, next to what covers the edges. */
@@ -374,6 +377,7 @@ export class Stage {
     clearTimeout(this.alarm);
     this.frame = 0;
     this.last = 0;
+    this.pacing = false;
   }
 
   private readonly step = (now: number): void => {
@@ -392,6 +396,7 @@ export class Stage {
       if (this.labels.place(view, this.quietly ? (this.landed >= 0 ? [this.landed] : []) : this.order, most, this.names, this.still ? 1000 : passed)) this.dirty = true;
       if (props.onAnchors) this.reportAnchors(props.onAnchors);
     } else if (this.pointer && !this.press) this.hover();
+    this.pacing = pace === 'slow';
     if (pace === 'slow') this.sleep(SLOW);
     else if (pace === 'quick' || this.dirty) {
       this.dirty = true;
