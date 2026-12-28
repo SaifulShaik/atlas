@@ -1,0 +1,102 @@
+import { join } from '../../../shared/paths.ts';
+import { stepNamed } from '../../../shared/routines.ts';
+import { allSteps, whatIsOn } from '../../../shared/schedule.ts';
+import { addUnder, LEARNED, SAID } from '../../../shared/talk/day.ts';
+import type { Ground, Item } from '../../../shared/talk/items.ts';
+import { receiptOf, type Names, type Receipt } from '../../../shared/talk/receipt.ts';
+import { sayTime } from '../../../shared/talk/words.ts';
+import { appendBlock } from '../../../shared/tidy.ts';
+import { minutesOf } from '../../../shared/times.ts';
+import type { NotePath } from '../../../shared/types.ts';
+import { api, messageOf } from '../../lib/api.ts';
+import { today } from '../../lib/time.ts';
+import { addEvent, addRoutineStep, calendarOf, currentRoutine, tickStep } from '../../store/calendar.ts';
+import { addDefect } from '../../store/defects.ts';
+import { addSubscription } from '../../store/subscriptions.ts';
+import { addTasks, editNote, onDailyNote, placeName, trashQuietly, undoAll, type Undo } from '../../store/tidy.ts';
+import { applyNotes, isTemplate, useVault } from '../../store/vault.ts';
+
+export interface Saved extends Receipt {
+  item: Item;
+  path?: NotePath;
+  undo: Undo;
+}
+
+/** What became of one thing: saved, already there, or not possible and why. */
+export type Outcome = { saved: Saved } | { known: string } | { failed: string };
+
+export const names = (): Names => ({ today: today(), inbox: useVault.getState().settings.folders.inbox, placeName });
+
+/** The one note with this name. Two of them, or a template, are none. */
+export function noteNamed(title: string): { path: NotePath; title: string } | null {
+  const { notes, settings } = useVault.getState();
+  const wanted = title.trim().toLowerCase();
+  const found = [...notes.values()].filter((note) => (note.title.toLowerCase() === wanted || note.aliases.some((alias) => alias.toLowerCase() === wanted)) && !isTemplate(note.path, settings));
+  return found.length === 1 ? { path: found[0]!.path, title: found[0]!.title } : null;
+}
+
+/** The workspace as it is now, to check against what Claude proposes. */
+export function groundFor(said: string, before: string): Ground {
+  const state = useVault.getState();
+  return { today: today(), said, before, settings: state.settings, folders: state.folders, steps: allSteps(calendarOf(state, today())), noteNamed: (title) => noteNamed(title)?.path ?? null };
+}
+
+type Kept = { path?: NotePath; undo: Undo } | string;
+
+/** A sentence instead of a change says that it is there already. */
+async function keep(item: Item): Promise<Kept> {
+  const state = useVault.getState();
+  const now = today();
+  switch (item.do) {
+    case 'task': {
+      const same = [...state.notes.values()].some(({ path, tasks }) => !isTemplate(path, state.settings) && tasks.some((task) => !task.done && task.text.toLowerCase() === item.text.toLowerCase()));
+      return same ? `"${item.text}" is on your list already.` : addTasks([{ text: item.text, due: item.due, high: false }]);
+    }
+    case 'event': {
+      const { title, day: date, start, length, place, people, meeting, repeat } = item;
+      const same = whatIsOn(calendarOf(state, now), date).some((thing) => thing.kind === 'event' && thing.title.toLowerCase() === title.toLowerCase() && (start === null || thing.start === start));
+      return same ? `"${title}" is in your calendar already.` : addEvent({ title, date, start, length, place, people, meeting, repeat });
+    }
+    case 'step': {
+      const steps = currentRoutine()?.steps ?? [];
+      const same = steps.find((step) => step.name.toLowerCase() === item.step.name.toLowerCase());
+      return same && (item.step.start === null || item.step.start === same.start) ? `"${same.name}" is in your routine already.` : addRoutineStep(item.step, item.kind);
+    }
+    case 'tick': {
+      const done = whatIsOn(calendarOf(state, now), now).some((thing) => thing.kind === 'step' && thing.done && stepNamed([thing.step], item.step.name));
+      return done ? `"${item.step.name}" is ticked already.` : tickStep(item.step);
+    }
+    case 'note': {
+      const note = await api.createNote(join(item.spot.folder, `${item.title}.md`), `${item.text}\n`, true);
+      applyNotes([note], []);
+      return { path: note.path, undo: () => trashQuietly(note.path) };
+    }
+    case 'add':
+      return { path: item.note, undo: await editNote(item.note, (content) => appendBlock(content, item.text)) };
+    case 'learned':
+      return onDailyNote((path) => editNote(path, (content) => addUnder(content, LEARNED, `- ${item.text}`)));
+    case 'folder':
+      await api.createFolder(item.spot.folder);
+      // With notes in it by now, it stays.
+      return { undo: () => api.removeFolder(item.spot.folder).catch(() => {}) };
+    case 'defect':
+      return addDefect({ title: item.title, area: item.area, severity: item.severity, nextStep: item.next, text: '' });
+    case 'subscription':
+      return addSubscription(item.name, { price: item.price, currency: item.currency, every: item.every, next: item.next });
+  }
+}
+
+export async function save(item: Item): Promise<Outcome> {
+  try {
+    const kept = await keep(item);
+    return typeof kept === 'string' ? { known: kept } : { saved: { ...receiptOf(item, names()), item, path: kept.path, undo: kept.undo } };
+  } catch (error) {
+    return { failed: `"${receiptOf(item, names()).what}" could not be saved. ${messageOf(error)}` };
+  }
+}
+
+/** The words themselves, in the note of today. Whatever Claude makes of them, they are still there. */
+export const keepWords = (said: string, heading = SAID): Promise<{ path: NotePath; undo: Undo }> =>
+  onDailyNote((path) => editNote(path, (content) => addUnder(content, heading, `- ${sayTime(minutesOf(new Date()))}: ${said.replace(/\s+/g, ' ').trim()}`)));
+
+export const undoOf = (saved: Saved[]): Undo => undoAll(saved.map(({ undo }) => undo));
