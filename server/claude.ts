@@ -4,6 +4,7 @@ import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import nodePath from 'node:path';
 import { createInterface } from 'node:readline';
+import type { Writable } from 'node:stream';
 import type { ClaudeStatus } from '../shared/types.ts';
 import { APP_DIR } from './vault.ts';
 
@@ -140,8 +141,14 @@ const MAX_LINE = 20 * 1024 * 1024;
 
 /** Starts Claude Code with nothing but permission to read. Calls `onLine` with every line it prints. */
 export function startClaude(file: string, task: ClaudeTask, onLine: (line: string) => void): ClaudeProcess {
+  const { stdin, ...claude } = run(file, claudeArgs(task), task.cwd, task.connector ? FOR_CONNECTORS : {}, onLine);
+  stdin.end(task.prompt);
+  return claude;
+}
+
+function run(file: string, args: string[], cwd: string, env: NodeJS.ProcessEnv, onLine: (line: string) => void): ClaudeProcess & { stdin: Writable } {
   // A group of its own lets us end the children too. Never through a shell.
-  const child = spawn(...launch(file, claudeArgs(task)), { cwd: task.cwd, env: task.connector ? { ...cleanEnv(process.env), ...FOR_CONNECTORS } : cleanEnv(process.env), stdio: 'pipe', detached: !WINDOWS, windowsHide: true });
+  const child = spawn(...launch(file, args), { cwd, env: { ...cleanEnv(process.env), ...env }, stdio: 'pipe', detached: !WINDOWS, windowsHide: true });
   const kill = (signal: NodeJS.Signals): void => {
     if (!child.pid) return;
     if (WINDOWS) execFile('taskkill', ['/pid', String(child.pid), '/t', '/f'], () => {});
@@ -159,7 +166,6 @@ export function startClaude(file: string, task: ClaudeTask, onLine: (line: strin
   createInterface({ input: child.stdout }).on('line', (line) => line.length < MAX_LINE && onLine(line));
   // It may end before it has read everything. That is not an error of its own.
   child.stdin.on('error', () => {});
-  child.stdin.end(task.prompt);
 
   let force: NodeJS.Timeout | undefined;
   const ended = new Promise<{ code: number | null; errors: string }>((resolve) => {
@@ -171,6 +177,7 @@ export function startClaude(file: string, task: ClaudeTask, onLine: (line: strin
     });
   });
   return {
+    stdin: child.stdin,
     ended,
     stop: () => {
       kill('SIGTERM');
