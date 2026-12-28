@@ -145,7 +145,7 @@ export const api = {
     request<SearchResult>('GET', `/api/search?q=${encodeURIComponent(query)}${limit ? `&limit=${limit}` : ''}`, { signal }),
 
   phone: () => request<PhoneStatus>('GET', '/api/phone'),
-  setPhoneReminders: (change: { on?: boolean; tasks?: boolean; time?: string }) => request<PhoneStatus>('PUT', '/api/phone/reminders', { body: change }),
+  setPhoneReminders: (change: { on?: boolean; tasks?: boolean; routine?: boolean; events?: boolean; time?: string }) => request<PhoneStatus>('PUT', '/api/phone/reminders', { body: change }),
   setPhoneAccess: (on: boolean) => request<PhoneStatus>('PUT', '/api/phone/access', { body: { on } }),
   /** The address for one phone, with a code in it that works once. */
   newPhoneCode: () => request<{ url: string; until: number }>('POST', '/api/phone/code'),

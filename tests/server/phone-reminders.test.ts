@@ -55,6 +55,20 @@ describe('reminders on the phone', () => {
     expect(await fs.readFile(nodePath.join(desk.at('Business'), '.atlas/settings.json'), 'utf8')).not.toContain('07:30');
   });
 
+  it('bring events and the routine only with switches of their own', async () => {
+    await begin();
+    await desk.api('POST', '/api/notes', { path: 'Daily/Call.md', content: '---\ntype: event\ndate: 2026-03-05\nstart: 10:00\n---\n' });
+    await desk.api('POST', '/api/notes', { path: 'Daily/Mine.md', content: '---\ntype: routine\nstarts: 2026-03-09\n---\n- 06:10 Run\n' });
+    expect((await change({ on: true })).body.reminders).toMatchObject({ routine: false, events: false, count: 1 });
+    await change({ events: true });
+    expect(mac.lists.business!.find(({ title }) => title === 'Call')?.at).toBe('2026-03-05T10:00');
+    expect((await change({ routine: true })).body.reminders).toMatchObject({ routine: true, events: true, count: 4 });
+    expect(mac.lists.business!.filter(({ title }) => title === 'Run').map(({ at }) => at).sort()).toEqual(['2026-03-09T06:10', '2026-03-10T06:10']);
+    expect((await change({ routine: 'yes' })).status).toBe(400);
+    await change({ events: false, routine: false });
+    expect(titles()).toEqual(['Server: payment, £20, 20 Mar']);
+  });
+
   it('stay off when macOS or the person says no', async () => {
     await begin({ access: 'unasked' });
     mac.says = 'no';

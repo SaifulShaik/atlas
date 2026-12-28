@@ -41,7 +41,7 @@ export default function PhoneSettings() {
 }
 
 function Reminders({ reminders }: { reminders: PhoneReminders }) {
-  const { able, on, tasks, time, count, list, account, checkedAt, problem } = reminders;
+  const { able, on, tasks, routine, events, time, count, list, account, checkedAt, problem } = reminders;
   const { busy, problem: failed, change } = useChange();
   const [wanted, setWanted] = useState<string | null>(null);
   const personal = useKind() === 'personal';
@@ -64,8 +64,10 @@ function Reminders({ reminders }: { reminders: PhoneReminders }) {
         onChange={(next) => void change(() => api.setPhoneReminders({ on: next }))}
       />
       <Switch label="Also tasks with a date" checked={tasks} disabled={busy} onChange={(next) => void change(() => api.setPhoneReminders({ tasks: next }))} />
+      <Switch label="Also events" hint="When they begin." checked={events} disabled={busy} onChange={(next) => void change(() => api.setPhoneReminders({ events: next }))} />
+      <Switch label="Also steps of your routine" hint="Those with a time, for the next seven days." checked={routine} disabled={busy} onChange={(next) => void change(() => api.setPhoneReminders({ routine: next }))} />
       <div className={css.time}>
-        <TextField type="time" label="Time of day" value={wanted ?? time} onChange={(event) => setWanted(event.target.value)} onBlur={saveTime} onKeyDown={(event) => event.key === 'Enter' && saveTime()} />
+        <TextField type="time" label="Time of day" hint="For everything without a time of its own." value={wanted ?? time} onChange={(event) => setWanted(event.target.value)} onBlur={saveTime} onKeyDown={(event) => event.key === 'Enter' && saveTime()} />
       </div>
       {(failed ?? problem) && <Problem>{failed ?? problem}</Problem>}
       {on && !problem && checkedAt !== null && (

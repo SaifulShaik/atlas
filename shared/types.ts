@@ -431,6 +431,10 @@ export interface PhoneReminders {
   on: boolean;
   /** Dated tasks as well as subscriptions. */
   tasks: boolean;
+  /** Steps of a routine, at their own times. */
+  routine: boolean;
+  /** Events, when they begin. */
+  events: boolean;
   /** Time of day to ring, as HH:MM. */
   time: string;
   /** How many there are for the next weeks. */

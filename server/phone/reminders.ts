@@ -20,6 +20,8 @@ const NOT_ALLOWED = 'macOS does not let Atlas use Reminders. Allow it in System 
 interface Saved {
   on: boolean;
   tasks: boolean;
+  routine: boolean;
+  events: boolean;
   time: string;
   /** Which list was used last. */
   list: WorkspaceKind | null;
@@ -27,7 +29,7 @@ interface Saved {
   known: Record<string, string>;
 }
 
-const OFF: Saved = { on: false, tasks: false, time: '09:00', list: null, known: {} };
+const OFF: Saved = { on: false, tasks: false, routine: false, events: false, time: '09:00', list: null, known: {} };
 const isTime = (value: unknown): value is string => typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
 
 function readSaved(input: unknown): Saved {
@@ -36,6 +38,8 @@ function readSaved(input: unknown): Saved {
   return {
     on: from.on === true,
     tasks: from.tasks === true,
+    routine: from.routine === true,
+    events: from.events === true,
     time: isTime(from.time) ? from.time : OFF.time,
     list: from.list === 'business' || from.list === 'personal' ? from.list : null,
     known: Object.fromEntries(known.filter((pair): pair is [string, string] => typeof pair[1] === 'string')),
@@ -99,22 +103,22 @@ export class ReminderDesk {
   }
 
   status(ctx: Ctx): PhoneReminders {
-    const { on, tasks, time } = this.#of(ctx);
+    const { on, tasks, routine, events, time } = this.#of(ctx);
     const seen = this.#seen?.workspace === ctx.info.workspace ? this.#seen : null;
-    return { able: !!this.#options.link, on, tasks, time, count: this.#wanted(ctx).length, list: LISTS[ctx.info.kind], account: seen?.account ?? null, checkedAt: seen?.checkedAt ?? null, problem: seen?.problem ?? null };
+    return { able: !!this.#options.link, on, tasks, routine, events, time, count: this.#wanted(ctx).length, list: LISTS[ctx.info.kind], account: seen?.account ?? null, checkedAt: seen?.checkedAt ?? null, problem: seen?.problem ?? null };
   }
 
   /** Only a press on the switch comes here, so only here macOS may ask for permission. */
-  change(ctx: Ctx, input: { on?: unknown; tasks?: unknown; time?: unknown }): Promise<void> {
-    const { on, tasks, time } = input;
-    if ([on, tasks].some((value) => value !== undefined && typeof value !== 'boolean')) throw badRequest('Say true or false.');
+  change(ctx: Ctx, input: { on?: unknown; tasks?: unknown; routine?: unknown; events?: unknown; time?: unknown }): Promise<void> {
+    const { on, tasks, routine, events, time } = input;
+    if ([on, tasks, routine, events].some((value) => value !== undefined && typeof value !== 'boolean')) throw badRequest('Say true or false.');
     if (time !== undefined && !isTime(time)) throw badRequest('Write the time as 09:00.');
     if (ctx.info.demo) throw conflict('demo', 'This is a sample company. Its reminders are not real, so they stay here.');
     return this.#next(async () => {
       const { link } = this.#options;
       const before = this.#of(ctx);
       if (on !== undefined && !link) throw conflict('no_app', 'Only the Mac app can write into Reminders. Open Atlas there to change this.');
-      const next: Saved = { ...before, on: (on as boolean | undefined) ?? before.on, tasks: (tasks as boolean | undefined) ?? before.tasks, time: time ?? before.time };
+      const next: Saved = { ...before, on: (on as boolean | undefined) ?? before.on, tasks: (tasks as boolean | undefined) ?? before.tasks, routine: (routine as boolean | undefined) ?? before.routine, events: (events as boolean | undefined) ?? before.events, time: time ?? before.time };
       if (next.on && !before.on) {
         const { access } = await link!.ask<{ access: string }>('reminders.access', { prompt: true }, PATIENCE);
         if (access !== 'yes') throw conflict('not_allowed', NOT_ALLOWED);
@@ -183,7 +187,7 @@ export class ReminderDesk {
     const seen = this.#seen?.workspace === workspace ? this.#seen : null;
     try {
       const wanted = this.#wanted(ctx);
-      const stampOf = (one: Wanted): string => [one.title, one.from, one.date, saved.time].join('|');
+      const stampOf = (one: Wanted): string => [one.title, one.from, one.date, one.at ?? saved.time].join('|');
       const same = wanted.length === Object.keys(saved.known).length && wanted.every((one) => saved.known[one.key] === stampOf(one));
       // Most changes to notes change nothing here, so the app is left alone.
       if (same && !always && seen?.checkedAt && !seen.problem && toDay(new Date(seen.checkedAt)) === this.#today()) return;
@@ -220,7 +224,8 @@ export class ReminderDesk {
 
   #wanted(ctx: Ctx): Wanted[] {
     const { info, settings, notebook } = ctx;
-    return wantedReminders(notebook.list(), { settings: settings.value, workspace: info.workspace, today: this.#today(), tasks: this.#of(ctx).tasks });
+    const { tasks, routine, events } = this.#of(ctx);
+    return wantedReminders(notebook.list(), { settings: settings.value, workspace: info.workspace, today: this.#today(), tasks, routine, events });
   }
 
   #of(ctx: Ctx): Saved {
