@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { readStep, type Step } from '../../shared/routines.ts';
 import { core, takeTime, understand, type Known } from '../../shared/talk/fast.ts';
@@ -91,4 +92,12 @@ it('takes times out of a sentence', () => {
   expect(takeTime('call at noon')).toEqual({ rest: 'call', start: 720, length: null });
   expect(takeTime('gym at 7:30 for 45 minutes')).toEqual({ rest: 'gym', start: 450, length: 45 });
   expect(takeTime('buy 2 pears')).toEqual({ rest: 'buy 2 pears', start: null, length: null });
+});
+
+it('understands every example in the guide', async () => {
+  const guide = await readFile(new URL('../../docs/guide.md', import.meta.url), 'utf8');
+  const part = guide.slice(guide.indexOf('**Clear words work at once**'), guide.indexOf('They are in English for now.'));
+  const examples = [...part.matchAll(/"([^"]+)"/g)].map((found) => found[1]!);
+  expect(examples.length).toBeGreaterThan(12);
+  for (const words of examples) expect(understand(words, known), words).not.toBeNull();
 });

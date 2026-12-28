@@ -149,6 +149,35 @@ It also shows loose ends: notes that nothing links to, links that lead nowhere, 
 
 From Friday to Sunday, **Today** offers a weekly review. It shows what still waits and ends in a note with three things for next week.
 
+## Talking to Atlas
+
+Press `Cmd .` or `Ctrl .` anywhere, or choose the button next to **Capture a thought**. Then say or type what is on your mind, in your own words and as long as you like.
+
+**Clear words work at once**, cost nothing and need no Claude:
+
+- "Open my calendar and meeting notes for today", "Show me tomorrow's calendar", "Open Pricing"
+- "Good morning" or "What's my day?", "What's next?", "What's on tomorrow?", "What do I have to do today?"
+- "I did my run", "Remind me to call Ana on Friday", "Put lunch with Ben in my calendar tomorrow at noon"
+- "Undo that", "Stop", "That's all"
+
+They are in English for now.
+
+**Everything else goes to your own Claude Code.** Tell it about your day, and Atlas puts each thought where it belongs: tasks, events, steps of your routine, things to take, lines in a note, new notes and folders, defects, subscriptions. What it saved stands below the answer with links. **Undo** or "undo that" takes back everything from that answer. When Atlas is not sure about a place it uses the inbox and says so. Your own words are always kept in the note of the day, under **Said**.
+
+**Check-ins.** In Settings, Talk you can choose a time in the morning and in the evening. Then a small question waits in the corner. In the evening Atlas asks how the day was, what you did of your routine, what you learned and what is left for tomorrow, and writes it into the note of the day. You can also say "Ask me about my day".
+
+### Out loud, in the Mac app
+
+Choose the microphone in the panel. macOS asks for permission the first time. Talk, and pause when you are done. Talk again to interrupt Atlas. It stops listening when you say "that's all", close the panel, or say nothing for half a minute. After that, the panel listens as soon as you open it, until you switch the microphone off there.
+
+It needs macOS 26 and Apple's free speech model for the language of your Mac. If the model is missing, Atlas says so and offers the download. In Settings, Talk you can choose the voice. The best ones have to be loaded in the System Settings of your Mac, under Accessibility.
+
+### Windows and screens
+
+The Mac app can put views in windows of their own: "Open my calendar on my monitor", "on the other screen", "on both", "Open today and Pricing side by side", "on the left of my monitor". They come back where they were the next time you start Atlas. With one screen, everything goes there. "Open Safari" opens another app by its name. Atlas cannot choose the screen for other apps.
+
+**Setups** open several things with a few words: "When I say work time, open my calendar on the monitor and today's meeting notes here." From then on "work time" is enough. They are listed in Settings, Talk, where you can also write or remove them. Each workspace has its own.
+
 ## Ask Atlas
 
 **Ask Atlas** in the sidebar lets Claude work with your notes, without any skill. It needs [Claude Code](https://claude.com/claude-code) on your computer, signed in with your own account. Everything it makes waits under **Waiting for you** until you say yes.
