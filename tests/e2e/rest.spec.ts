@@ -114,6 +114,29 @@ test('the brain rests while someone works in another window', async ({ page }) =
   expect(await during(page, 10)).toEqual(NOTHING);
 });
 
+test('the calendar looks at the clock once a minute, and not at all while it is hidden', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/calendar/day');
+  const line = page.locator('[data-now]');
+  await line.waitFor();
+  await page.evaluate(() => {
+    const counts = Object.assign(window, { asked: 0, drawn: 0, moved: 0 });
+    const ask = window.requestAnimationFrame;
+    window.requestAnimationFrame = (run) => (counts.asked++, ask.call(window, run));
+    new MutationObserver((all) => (counts.moved += all.length)).observe(document.querySelector('[data-now]')!, { attributes: true });
+  });
+  const moved = (): Promise<number> => page.evaluate(() => (window as unknown as { moved: number }).moved);
+  expect(await during(page, 300)).toEqual(NOTHING);
+  expect(await moved()).toBeGreaterThanOrEqual(4);
+  expect(await moved()).toBeLessThanOrEqual(5);
+  await setHidden(page, true);
+  const before = await moved();
+  await during(page, 600);
+  expect(await moved()).toBe(before);
+  await setHidden(page, false);
+  await expect.poll(moved).toBe(before + 1);
+});
+
 test('leaving the brain gives everything back', async ({ page }) => {
   await open(page, '/');
   await page.evaluate(() => {
@@ -137,7 +160,7 @@ test('views without a brain load no part of it', async ({ page }) => {
   // The brain's own files, the 3D library, the skills, and what turns Markdown into pages.
   const heavy = /three|BrainCanvas|MiniBrain|brain\/(?!data|types)|dots|worker|markdown-it|\/Markdown|api\/(?:skills|claude)/;
   const loaded = (): string[] => asked.filter((path) => heavy.test(path));
-  for (const path of ['/today', '/tidy', '/subscriptions', '/defects', '/settings']) {
+  for (const path of ['/today', '/calendar', '/calendar/routine', '/tidy', '/subscriptions', '/defects', '/settings']) {
     await page.goto(path);
     await page.getByRole('heading', { level: 1 }).waitFor();
     await page.waitForLoadState('networkidle').catch(() => {});
