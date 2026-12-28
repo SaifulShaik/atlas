@@ -1,0 +1,67 @@
+.home {
+  position: absolute;
+  z-index: 1;
+  bottom: var(--s5);
+  left: calc((100% - var(--open)) / 2);
+  display: grid;
+  justify-items: center;
+  gap: var(--s3);
+  width: max-content;
+  max-width: calc(100% - var(--open) - 27rem);
+  translate: -50% 0;
+}
+
+.now {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s1) var(--s5);
+  max-width: 100%;
+  color: var(--text-2);
+}
+
+.now label {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+  min-height: 1.5rem;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.now a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.now a:hover {
+  text-decoration: underline;
+}
+
+.talk {
+  padding: 0 var(--s3) 0 var(--s4);
+}
+
+.talk > span {
+  margin-left: var(--s1);
+  color: inherit;
+}
+
+/* The same width as NARROW in index.tsx. */
+@container brain (width < 640px) {
+  .home {
+    bottom: 4rem;
+    left: 50%;
+    width: calc(100% - 2 * var(--s4));
+    max-width: none;
+  }
+
+  .now {
+    flex-direction: column;
+  }
+
+  .now label {
+    min-height: 2.5rem;
+  }
+}
