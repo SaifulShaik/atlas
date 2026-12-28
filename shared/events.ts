@@ -132,5 +132,21 @@ export function moveAll(event: CalendarEvent, day: string, move: Move): Change {
   };
 }
 
+/** What the form says, for every time it comes. The form shows the day somebody looked at, so the first day moves by as much. */
+export function editAll(event: CalendarEvent, day: string, plan: Omit<EventPlan, 'title'>): Change {
+  const change = eventProps(plan, event);
+  if (event.repeat === null) return change;
+  const moved = moveAll(event, day, { day: plan.date, start: plan.start, length: plan.length });
+  const stays = plan.repeat !== null && repeatText(plan.repeat) === repeatText(event.repeat);
+  return {
+    ...change,
+    date: moved.date ?? event.date,
+    // Days that were chosen in the form count as they are.
+    repeat: (stays && moved.repeat) || change.repeat,
+    until: (plan.until === event.until && moved.until) || change.until,
+    except: moved.except,
+  };
+}
+
 /** Leaves out one day. */
 export const leaveOut = ({ except }: CalendarEvent, day: string): Change => ({ except: [...new Set([...except, day])].sort() });

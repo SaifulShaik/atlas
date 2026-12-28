@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_AREAS } from '../../shared/areas.ts';
-import { eventProps, isOn, leaveOut, moveAll, readEvents, withoutDay, type CalendarEvent } from '../../shared/events.ts';
+import { editAll, eventProps, isOn, leaveOut, moveAll, readEvents, withoutDay, type CalendarEvent } from '../../shared/events.ts';
 import { parseNote } from '../../shared/parse.ts';
 import { changeProps } from '../../shared/records.ts';
 import type { Settings } from '../../shared/types.ts';
@@ -48,6 +48,14 @@ describe('changing events', () => {
   });
 
   it('touches only the times when the day stays', () => expect(moveAll(event, '2026-03-11', { day: '2026-03-11', start: 615, length: null })).toEqual({ start: '10:15', end: null }));
+
+  it('saves a form that was opened on a later day', () => {
+    const plan = { ...event, date: '2026-03-11' };
+    expect(editAll(event, '2026-03-11', { ...plan, place: 'Tower' })).toMatchObject({ date: '2026-03-04', repeat: 'Mon, Wed', until: '2026-05-01', place: 'Tower' });
+    expect(editAll(event, '2026-03-11', { ...plan, date: '2026-03-12' })).toMatchObject({ date: '2026-03-05', repeat: 'Tue, Thu', until: '2026-05-02', except: ['2026-03-10'] });
+    expect(editAll(event, '2026-03-11', { ...plan, date: '2026-03-12', repeat: 'week' })).toMatchObject({ date: '2026-03-05', repeat: 'weekly' });
+    expect(editAll({ ...event, repeat: null }, '2026-03-04', { ...plan, repeat: null })).toMatchObject({ date: '2026-03-11', repeat: null });
+  });
 
   it('leaves out one day, once', () => expect(leaveOut(event, '2026-03-04')).toEqual({ except: ['2026-03-04', '2026-03-09'] }));
 
