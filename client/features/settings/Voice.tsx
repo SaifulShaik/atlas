@@ -15,11 +15,21 @@ const words = ({ mic, lack, language }: VoiceStatus): string => {
 export function VoiceSettings() {
   const [status, setStatus] = useState<VoiceStatus | null>(null);
   const [voices, setVoices] = useState<Voices | null>(null);
+  const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
     void voiceApp.status().then(setStatus);
     void voiceApp.voices().then(setVoices);
   }, []);
+  const getVoice = async (): Promise<void> => {
+    setBusy(true);
+    setProblem(null);
+    const { problem } = await voiceApp.getVoice();
+    setProblem(problem);
+    setVoices(await voiceApp.voices());
+    setBusy(false);
+    if (!problem) void voiceApp.sample();
+  };
   const wake = async (on: boolean): Promise<void> => {
     if (on && status?.mic === 'unasked') await voiceApp.allow();
     const { problem } = await voiceApp.wake(on);
@@ -51,6 +61,14 @@ export function VoiceSettings() {
           <Button size="small" onClick={() => void voiceApp.sample()}>
             Hear it
           </Button>
+          {voices.canGetHuman && (
+            <>
+              <p>There is a voice that sounds much more human: Kokoro, which is free and open source. It speaks on this Mac, without the internet, and needs about 400 MB of disk. The download is about 330 MB, from GitHub and npm.</p>
+              <Button size="small" busy={busy} onClick={() => void getVoice()}>
+                Get the human voice
+              </Button>
+            </>
+          )}
         </>
       )}
       {typeof status?.wake === 'boolean' && (
