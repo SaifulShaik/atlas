@@ -92,6 +92,8 @@ enum WindowOrder: Equatable {
   case apps
   /// By the exact name of an app on this Mac. There is no way to say an address, a file or a command.
   case launch(String)
+  /// A website from the list below, by its name, or what it finds for some words. An address cannot be said.
+  case visit(String, words: String?)
   /// Somebody wants to talk, in a window that only shows something.
   case talk
 
@@ -106,6 +108,11 @@ enum WindowOrder: Equatable {
     case "restore": return isWorkspace(workspace) ? .restore(workspace: workspace) : nil
     case "apps": return .apps
     case "launch": return (body["name"] as? String).flatMap { (1...100).contains($0.count) ? .launch($0) : nil }
+    case "visit":
+      guard let site = body["name"] as? String, Sites.all[site] != nil else { return nil }
+      guard let words = body["words"] else { return .visit(site, words: nil) }
+      guard let words = words as? String, (1...200).contains(words.count), Sites.searches[site] != nil else { return nil }
+      return .visit(site, words: words)
     case "talk": return .talk
     default: return nil
     }
@@ -132,19 +139,47 @@ enum WindowOrder: Equatable {
 enum Apps {
   static let folders = ["/Applications", "/Applications/Utilities", "/System/Applications", "/System/Applications/Utilities", "\(NSHomeDirectory())/Applications"]
 
+  private static func files(in folder: String) -> [String] { ((try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []).filter { !$0.hasPrefix(".") }.sorted() }
+
   static func all(in folders: [String] = folders) -> [String: URL] {
     var found: [String: URL] = [:]
     for folder in folders {
-      for file in (try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? [] where file.hasSuffix(".app") && !file.hasPrefix(".") {
-        let name = String(file.dropLast(4))
-        if found[name] == nil { found[name] = URL(fileURLWithPath: folder).appendingPathComponent(file) }
+      for file in files(in: folder) {
+        // Some apps, such as DaVinci Resolve, come with a folder of their own.
+        let inside = file.hasSuffix(".app") ? [file] : files(in: "\(folder)/\(file)").filter { $0.hasSuffix(".app") }.map { "\(file)/\($0)" }
+        for path in inside {
+          let url = URL(fileURLWithPath: folder).appendingPathComponent(path)
+          let name = url.deletingPathExtension().lastPathComponent
+          if found[name] == nil { found[name] = url }
+        }
       }
     }
     return found
   }
 
-  /// Only a whole name counts.
+  /// Only a whole name counts. The page has matched it to what somebody said.
   static func named(_ name: String, in folders: [String] = folders) -> (name: String, url: URL)? {
     all(in: folders).first { $0.key.compare(name, options: .caseInsensitive) == .orderedSame }.map { ($0.key, $0.value) }
+  }
+}
+
+/// The websites that open by name. The page knows the same names, in shared/talk/apps.ts.
+enum Sites {
+  static let all = [
+    "YouTube": "https://www.youtube.com", "Google": "https://www.google.com", "Gmail": "https://mail.google.com", "Google Drive": "https://drive.google.com",
+    "Google Docs": "https://docs.google.com/document", "Google Sheets": "https://docs.google.com/spreadsheets", "Google Slides": "https://docs.google.com/presentation",
+    "Google Calendar": "https://calendar.google.com", "Google Maps": "https://www.google.com/maps", "GitHub": "https://github.com", "Claude": "https://claude.ai", "ChatGPT": "https://chatgpt.com",
+    "Notion": "https://www.notion.so", "Spotify": "https://open.spotify.com", "WhatsApp": "https://web.whatsapp.com", "Instagram": "https://www.instagram.com", "TikTok": "https://www.tiktok.com",
+    "LinkedIn": "https://www.linkedin.com", "Reddit": "https://www.reddit.com", "X": "https://x.com", "Netflix": "https://www.netflix.com", "Amazon": "https://www.amazon.com",
+  ]
+  static let searches = ["Google": ("https://www.google.com/search", "q"), "YouTube": ("https://www.youtube.com/results", "search_query"), "Google Maps": ("https://www.google.com/maps/search/", "query")]
+
+  static func url(_ name: String, words: String?) -> URL? {
+    guard let words else { return all[name].flatMap(URL.init) }
+    guard let (address, key) = searches[name], var parts = URLComponents(string: address) else { return nil }
+    parts.queryItems = (name == "Google Maps" ? [URLQueryItem(name: "api", value: "1")] : []) + [URLQueryItem(name: key, value: words)]
+    // A plus would be read as a space.
+    parts.percentEncodedQuery = parts.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+    return parts.url
   }
 }

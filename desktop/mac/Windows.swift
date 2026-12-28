@@ -52,6 +52,9 @@ final class SideWindows: NSObject, NSWindowDelegate, WKScriptMessageHandlerWithR
       if sides.isEmpty { restore() }
       replyHandler([:] as [String: Any], nil)
     case .apps: replyHandler(["apps": Apps.all().keys.sorted()], nil)
+    case .visit(let name, let words):
+      let isOpen = Sites.url(name, words: words).map { NSWorkspace.shared.open($0) } ?? false
+      replyHandler(["name": isOpen ? name : NSNull()] as [String: Any], nil)
     case .launch(let name):
       guard let app = Apps.named(name) else { return replyHandler(["name": NSNull()], nil) }
       NSWorkspace.shared.openApplication(at: app.url, configuration: .init()) { _, error in
