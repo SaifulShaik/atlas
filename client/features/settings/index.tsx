@@ -8,6 +8,7 @@ import { BrainSettings, NoteSettings } from './Notes.tsx';
 import { ReminderSettings } from './Reminders.tsx';
 import css from './settings.module.css';
 import { SkillSettings } from './Skills.tsx';
+import { TalkSettings } from './Talk.tsx';
 import { WorkspaceSettings } from './Workspace.tsx';
 
 const PhoneSettings = lazy(() => import('./Phone.tsx'));
@@ -20,6 +21,7 @@ const SECTIONS = [
   { id: 'notes', name: 'Notes', View: NoteSettings },
   { id: 'brain', name: 'Brain', View: BrainSettings },
   { id: 'reminders', name: 'Reminders', View: ReminderSettings },
+  { id: 'talk', name: 'Talk', View: TalkSettings },
   { id: 'phone', name: 'Phone', View: PhoneSettings },
   { id: 'skills', name: 'Skills', View: SkillSettings },
   { id: 'sources', name: 'Sources', View: SourceSettings },
