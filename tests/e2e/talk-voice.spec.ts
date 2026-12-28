@@ -4,14 +4,16 @@ import { expect, test } from './fixtures.ts';
 declare global {
   interface Window {
     orders: { do: string; text?: string; hints?: string[] }[];
-    app: { mic: string; lack: string | null; asks: string };
+    moves: { do: string; name?: string; windows?: { path: string; screen: string; side: string | null; isMain: boolean }[] }[];
+    app: { mic: string; lack: string | null; asks: string; screens: number };
   }
 }
 
 /** Puts a page into a Mac app that only pretends. It writes down every order and never hears anything by itself. */
-async function inMacApp(page: Page, { mic = 'yes', lack = null as string | null, asks = 'yes' } = {}): Promise<void> {
+async function inMacApp(page: Page, { mic = 'yes', lack = null as string | null, asks = 'yes', screens = 2 } = {}): Promise<void> {
   await page.addInitScript((app) => {
     window.orders = [];
+    window.moves = [];
     window.app = app;
     const status = () => ({ mic: window.app.mic, lack: window.app.lack, language: 'English (Canada)' });
     const answers: Record<string, () => unknown> = {
@@ -36,11 +38,22 @@ async function inMacApp(page: Page, { mic = 'yes', lack = null as string | null,
         return answers[order.do]?.() ?? {};
       },
     };
-    Object.assign(window, { webkit: { messageHandlers: { atlasVoice } } });
-  }, { mic, lack, asks });
+    const atlasWindows = {
+      postMessage: async (order: { do: string; name?: string }) => {
+        window.moves.push(order);
+        return { apps: { apps: ['Notes', 'Safari'] }, launch: { name: order.name }, open: { isMissing: window.app.screens === 1 } }[order.do] ?? {};
+      },
+    };
+    Object.assign(window, { webkit: { messageHandlers: { atlasVoice, atlasWindows } } });
+  }, { mic, lack, asks, screens });
 }
 const orders = (page: Page): Promise<string[]> => page.evaluate(() => window.orders.map((order) => order.do));
 const spoken = (page: Page): Promise<string> => page.evaluate(() => window.orders.flatMap((order) => (order.do === 'say' ? order.text : [])).join(' '));
+const moves = (page: Page) => page.evaluate(() => window.moves.filter((order) => order.do !== 'apps' && order.do !== 'restore'));
+const type = async (page: Page, words: string): Promise<void> => {
+  await panel(page).getByRole('textbox').fill(words);
+  await page.keyboard.press('Enter');
+};
 const tell = (page: Page, detail: object): Promise<void> => page.evaluate((detail) => void dispatchEvent(new CustomEvent('atlas:voice', { detail })), detail);
 const panel = (page: Page) => page.getByRole('dialog', { name: 'Talk to Atlas' });
 const listening = (page: Page) => panel(page).getByRole('status').filter({ hasText: 'Listening' });
@@ -127,4 +140,75 @@ test('the settings offer the voices of the Mac, and open no microphone', async (
   await page.getByRole('button', { name: 'Hear it' }).click();
   expect(await orders(page)).not.toContain('allow');
   expect(await orders(page)).not.toContain('begin');
+});
+
+test.describe('windows', () => {
+  test('views open on the screens somebody names, and apps by their names', async ({ page }) => {
+    await inMacApp(page);
+    await page.goto('/company');
+    expect(await page.evaluate(() => window.moves.map((order) => order.do))).toEqual(['restore']);
+    await page.keyboard.press('ControlOrMeta+.');
+    await type(page, 'Hey Atlas, open my calendar on my monitor');
+    await expect(panel(page)).toContainText('Here is your calendar.');
+    expect(await moves(page)).toEqual([{ do: 'open', workspace: expect.any(String), windows: [{ path: '/calendar', screen: 'monitor', side: null, isMain: false }] }]);
+    await expect(page).toHaveURL(/\/company$/);
+
+    await type(page, 'open today and the brain side by side');
+    await expect(page).toHaveURL(/\/today$/);
+    await expect.poll(async () => (await moves(page)).at(-1)!.windows).toEqual([
+      { path: '/today', screen: 'here', side: 'split', isMain: true },
+      { path: '/', screen: 'here', side: 'split', isMain: false },
+    ]);
+
+    await type(page, 'open Notes');
+    await expect(panel(page)).toContainText('Notes is open.');
+    expect((await moves(page)).at(-1)).toEqual({ do: 'launch', name: 'Notes' });
+  });
+
+  test('a setup is made with words, used with fewer, and can be taken back or removed', async ({ page, app }) => {
+    await inMacApp(page, { screens: 1 });
+    await page.goto('/company');
+    await page.keyboard.press('ControlOrMeta+.');
+    await type(page, 'When I say work time, open my calendar on the monitor and today here.');
+    await expect(panel(page)).toContainText('From now on, just say "work time".');
+    expect(await moves(page)).toEqual([]);
+    expect(app.ctx.settings.value.talk.setups).toEqual([{ name: 'work time', say: 'open my calendar on the monitor and today here' }]);
+    await type(page, 'Work time');
+    await expect(panel(page)).toContainText('I only see one screen, so everything is on it.');
+    await expect(page).toHaveURL(/\/today$/);
+    expect((await moves(page)).at(-1)!.windows).toEqual([{ path: '/calendar', screen: 'monitor', side: null, isMain: false }]);
+    await type(page, 'undo that');
+    await expect(panel(page)).toContainText('Taken back');
+    expect(app.ctx.settings.value.talk.setups).toEqual([]);
+
+    await page.goto('/settings/talk');
+    await page.getByLabel('When I say').fill('deep work');
+    await page.getByLabel('Do this').fill('call Ana');
+    await page.getByRole('button', { name: 'Add the setup' }).click();
+    await expect(page.getByText('Begin with "open"')).toBeVisible();
+    await page.getByLabel('Do this').fill('open my calendar and Safari');
+    await page.getByRole('button', { name: 'Add the setup' }).click();
+    await page.getByRole('button', { name: 'Remove deep work' }).click();
+    await expect(page.getByRole('button', { name: 'Remove deep work' })).toBeHidden();
+    expect(app.ctx.settings.value.talk.setups).toEqual([]);
+  });
+
+  test('a browser opens it here and says why', async ({ page }) => {
+    await page.goto('/company');
+    await page.keyboard.press('ControlOrMeta+.');
+    await type(page, 'open my calendar on my monitor');
+    await expect(panel(page)).toContainText('Windows of their own need the Atlas app on a Mac.');
+    await expect(page).toHaveURL(/\/calendar$/);
+  });
+
+  test('a window with one view has no sidebar, and sends talking to the first window', async ({ page }) => {
+    await inMacApp(page);
+    await page.addInitScript(() => Object.assign(window, { atlasSideWindow: true }));
+    await page.goto('/calendar');
+    await expect(page.getByRole('button', { name: 'Show the sidebar' })).toBeVisible();
+    await page.keyboard.press('ControlOrMeta+.');
+    await expect.poll(() => moves(page)).toEqual([{ do: 'talk' }]);
+    await expect(panel(page)).toBeHidden();
+    expect(await page.evaluate(() => window.moves.some((order) => order.do === 'restore'))).toBe(false);
+  });
 });
