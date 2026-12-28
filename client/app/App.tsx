@@ -25,7 +25,7 @@ const LinkPreview = lazy(() => import('../features/notes/LinkPreview.tsx'));
 const AddWorkspace = lazy(() => import('../features/workspaces/AddWorkspace.tsx'));
 const Welcome = lazy(() => import('../features/welcome/index.tsx'));
 
-const TITLES: Record<string, string> = { brain: 'Brain', today: 'Today', tidy: 'Tidy up', subscriptions: 'Subscriptions', skills: 'Skills', review: 'Waiting for you', search: 'Search', settings: 'Settings', plugin: 'Plugin' };
+const TITLES: Record<string, string> = { brain: 'Brain', today: 'Today', calendar: 'Calendar', tidy: 'Tidy up', subscriptions: 'Subscriptions', skills: 'Skills', review: 'Waiting for you', search: 'Search', settings: 'Settings', plugin: 'Plugin' };
 
 function Shell() {
   useWorkspaceCommands();

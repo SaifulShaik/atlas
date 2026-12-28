@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { AreaId, AskKind, NotePath } from '../../shared/types.ts';
+import { isDay } from '../../shared/dates.ts';
 import { encodePath } from '../lib/api.ts';
 import { WORKSPACE } from '../lib/workspace.ts';
 
@@ -8,6 +9,8 @@ export type Route =
   | { view: 'company'; area?: AreaId }
   /** `part` opens the weekly review, or the loose ends. */
   | { view: 'today'; part?: 'review' }
+  /** `at` is the day to show, or the note of the routine. Without `mode` it opens as it was last time. */
+  | { view: 'calendar'; mode?: CalendarMode; at?: string }
   | { view: 'tidy'; part?: 'loose-ends' }
   | { view: 'subscriptions' }
   | { view: 'defects' }
@@ -19,6 +22,9 @@ export type Route =
   | { view: 'settings'; section?: string }
   | { view: 'plugin'; id: string }
   | { view: 'note'; path: NotePath; line?: number };
+
+export type CalendarMode = 'day' | 'week' | 'month' | 'routine';
+const MODES: CalendarMode[] = ['day', 'week', 'month', 'routine'];
 
 export type ViewId = Route['view'];
 
@@ -44,6 +50,8 @@ export function toHref(route: Route): string {
       return `/note/${encodePath(route.path)}${route.line ? `#L${route.line}` : ''}`;
     case 'ask':
       return `/ask${route.job ? `/${route.job}${route.area ? `/${encodeURIComponent(route.area)}` : ''}` : ''}`;
+    case 'calendar':
+      return `/calendar${route.mode ? `/${route.mode}${route.at ? `/${encodePath(route.at)}` : ''}` : ''}`;
     case 'subscriptions':
     case 'defects':
       return `/${route.view}`;
@@ -80,6 +88,12 @@ export function fromHref(href: string): Route {
       return { view, query: url.searchParams.get('q') ?? undefined };
     case 'settings':
       return { view, section: tail || undefined };
+    case 'calendar': {
+      const [name, ...at] = tail.split('/');
+      const mode = MODES.find((one) => one === name);
+      const where = at.join('/');
+      return { view, mode, at: mode && (mode === 'routine' ? where : isDay(where) && where) || undefined };
+    }
     case 'subscriptions':
     case 'defects':
       return { view };
