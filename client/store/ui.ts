@@ -44,8 +44,8 @@ interface UiState {
   capture: { text: string; folder?: string } | null;
   /** The "use a skill" window, with what is already known. */
   run: { skillId?: string; notePath?: NotePath; instruction?: string; revises?: string } | null;
-  /** The conversation with Atlas is open. */
-  talk: boolean;
+  /** The conversation with Atlas is open. A check-in begins with its own questions. */
+  talk: boolean | 'morning' | 'evening';
   toasts: Toast[];
   dialog: ConfirmRequest | TextRequest | null;
 }

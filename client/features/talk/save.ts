@@ -17,7 +17,8 @@ import { addTasks, editNote, onDailyNote, placeName, trashQuietly, undoAll, type
 import { applyNotes, isTemplate, useVault } from '../../store/vault.ts';
 
 export interface Saved extends Receipt {
-  item: Item;
+  /** Words that were written down as they are have none. */
+  item?: Item;
   path?: NotePath;
   undo: Undo;
 }
@@ -95,8 +96,11 @@ export async function save(item: Item): Promise<Outcome> {
   }
 }
 
+/** Writes a line into the note of today, below a heading. */
+export const keepLine = (heading: string, line: string): Promise<{ path: NotePath; undo: Undo }> =>
+  onDailyNote((path) => editNote(path, (content) => addUnder(content, heading, `- ${line.replace(/\s+/g, ' ').trim()}`)));
+
 /** The words themselves, in the note of today. Whatever Claude makes of them, they are still there. */
-export const keepWords = (said: string, heading = SAID): Promise<{ path: NotePath; undo: Undo }> =>
-  onDailyNote((path) => editNote(path, (content) => addUnder(content, heading, `- ${sayTime(minutesOf(new Date()))}: ${said.replace(/\s+/g, ' ').trim()}`)));
+export const keepWords = (said: string): Promise<unknown> => keepLine(SAID, `${sayTime(minutesOf(new Date()))}: ${said}`);
 
 export const undoOf = (saved: Saved[]): Undo => undoAll(saved.map(({ undo }) => undo));

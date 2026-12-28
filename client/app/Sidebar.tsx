@@ -133,7 +133,7 @@ function PhoneNote() {
 
 /** Opens the conversation from anywhere, and ends it. */
 function TalkButton() {
-  const open = useUi((state) => state.talk);
+  const open = useUi((state) => !!state.talk);
   const start = (): void => {
     useUi.setState({ drawerOpen: false });
     toggleTalk();

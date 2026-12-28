@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { CheckIn } from '../../../shared/talk/checkin.ts';
 import { understand } from '../../../shared/talk/fast.ts';
 import { readItem } from '../../../shared/talk/items.ts';
 import { Reply } from '../../../shared/talk/reply.ts';
@@ -48,10 +49,20 @@ let saves: { entry: number; undo: Undo }[] = [];
 let before = '';
 let news: string[] = [];
 let answering: AbortController | null = null;
+/** Takes the next answers instead of Claude, such as during a check-in. */
+let script: ((said: string) => Promise<void>) | null = null;
+export const follow = (next: typeof script): void => void (script = next);
+/** Begins a check-in. Set by checkin.ts. */
+export const checkIn: { start: (when: CheckIn | null) => void } = { start: () => {} };
 /** One turn after the other. */
 let turn: Promise<unknown> = Promise.resolve();
 /** Goes up when the conversation ends, so that a late answer does not begin a new one. */
 let round = 0;
+/** Gives a way to ask later whether it is still the same conversation. */
+export const isSame = (): (() => boolean) => {
+  const now = round;
+  return () => now === round;
+};
 
 function add(entry: Pick<Entry, 'who' | 'text'> & Partial<Entry>): number {
   const id = nextId++;
@@ -115,7 +126,11 @@ async function answer(said: string): Promise<void> {
   setTalkState('thinking');
   try {
     const commands = understand(said, known());
-    if (!commands) return await ask(said);
+    // In a check-in every word is an answer, except for the two that always work.
+    if (script && !commands?.every((command) => command.do === 'stop' || command.do === 'undo')) return await script(said);
+    if (!commands) return void (await ask(said));
+    const asked = commands.find((command) => command.do === 'checkIn');
+    if (asked) return checkIn.start(asked.when);
     const rest = commands.filter((command) => command.do !== 'stop' && command.do !== 'undo');
     if (commands.some((command) => command.do === 'undo')) await undo();
     if (rest.length) {
@@ -136,19 +151,22 @@ async function answer(said: string): Promise<void> {
 /** Long enough to be worth keeping, and no question. */
 const isTelling = (said: string): boolean => wordsIn(said).length > 12 && !said.endsWith('?');
 
-/** Claude answers. What it proposes is checked and saved here, before the answer is said. */
-async function ask(said: string): Promise<void> {
-  const id = add({ who: 'atlas', text: '' });
+/**
+ * Claude answers. What it proposes is checked and saved here, before the answer is said. Quietly means that somebody
+ * else is talking, and only the saving counts. Then the words are kept already.
+ */
+export async function ask(said: string, quietly = false): Promise<Outcome[]> {
+  const id = quietly ? 0 : add({ who: 'atlas', text: '' });
   const ground = groundFor(said, before);
   before = `${before}\n${said}`.slice(-6000);
   const outcomes: Outcome[] = [];
   let left = 0;
   let kept: Promise<unknown> | null = null;
   // The words go into the note first. Taking back what was made of them leaves them there.
-  const keep = (): Promise<unknown> => (kept ??= keepWords(said).catch((error: unknown) => outcomes.push({ failed: `Your words could not be kept. ${messageOf(error)}` })));
+  const keep = (): Promise<unknown> => (kept ??= quietly ? Promise.resolve() : keepWords(said).catch((error: unknown) => outcomes.push({ failed: `Your words could not be kept. ${messageOf(error)}` })));
 
   const speak = (text: string): void => {
-    if (!text) return;
+    if (!text || quietly) return;
     change(id, (entry) => ({ text: join(entry.text, text) }));
     mouth.say(text);
   };
@@ -163,7 +181,7 @@ async function ask(said: string): Promise<void> {
       const unsorted = left - toldLeft;
       [told, toldLeft] = [outcomes.length, left];
       const text = join(sayOutcomes(fresh), unsorted ? `${unsorted === 1 ? 'One thing' : `${unsorted} things`} I didn't sort, because I wasn't sure. Your words are in today's note.` : '');
-      if (!text) return;
+      if (!text || quietly) return;
       const saved = savedOf(outcomes);
       change(id, () => ({ saved }));
       remember(id, saved);
@@ -184,7 +202,7 @@ async function ask(said: string): Promise<void> {
   });
 
   const stop = new AbortController();
-  answering = stop;
+  if (!quietly) answering = stop;
   const done = news.join('\n');
   news = [];
   let problem: string | null = null;
@@ -199,12 +217,14 @@ async function ask(said: string): Promise<void> {
   if (problem || isTelling(said)) work = work.then(keep);
   settle();
   await speech;
+  if (quietly) return outcomes;
   if (problem) {
     change(id, () => ({ isProblem: true }));
     speak(`${problem} Your words are in today's note.`);
   }
   // Nothing to show: it was interrupted before the first word.
   if (!useTalk.getState().entries.find((entry) => entry.id === id)?.text) useTalk.setState(({ entries }) => ({ entries: entries.filter((entry) => entry.id !== id) }));
+  return outcomes;
 }
 
 /** Somebody is about to talk. Says what stands in the way of Claude, or null. */
@@ -213,6 +233,7 @@ export const begin = (): Promise<string | null> => api.talkReady().then(({ probl
 /** Ends the conversation. What was saved can still be taken back with "undo that" in the next one. */
 export function finish(): void {
   round++;
+  script = null;
   interrupt();
   before = '';
   news = [];

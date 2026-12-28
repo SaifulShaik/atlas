@@ -4,6 +4,7 @@ import { useUi } from '../../store/ui.ts';
 import { A, Button, IconButton, NoteLink } from '../../ui/index.ts';
 import { cx } from '../../lib/cx.ts';
 import { begin, finish, interrupt, onStop, say, undo, useTalk, type Entry } from './talk.ts';
+import { start } from './checkin.ts';
 import css from './talk.module.css';
 
 const close = (): void => useUi.setState({ talk: false });
@@ -27,6 +28,8 @@ export default function Talk() {
     field.current?.focus();
     void begin().then((found) => here && setProblem(found));
     onStop.add(close);
+    const { talk } = useUi.getState();
+    if (typeof talk === 'string') start(talk);
     return () => {
       here = false;
       onStop.delete(close);
