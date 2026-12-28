@@ -36,7 +36,9 @@ export default function Talk() {
   }, []);
   useEffect(() => void (draft = text), [text]);
   // The latest words stay in sight.
-  useLayoutEffect(() => log.current?.scrollTo({ top: log.current.scrollHeight }), [entries]);
+  useLayoutEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [entries]);
 
   const send = (words = text): void => {
     if (!words.trim()) return;
