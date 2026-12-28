@@ -46,12 +46,17 @@ Every note has a `rev`, a hash of its content. A save sends the `rev` it started
 
 ## Notes with a type
 
-A subscription or a defect is a note with `type:` in its front matter. There is no other storage.
+A subscription, a defect, an event or a routine is a note with `type:` in its front matter. There is no other storage.
 
 - `shared/records.ts` reads single values from any front matter and never throws. `changeProps()` changes some and leaves the rest as written, with comments and order.
 - `shared/subscriptions.ts` works out the next payment, totals and folders. `upcomingReminders()` lists what to be reminded of in the next days, with ids that stay the same. Nothing is written until someone says it was paid.
 - `shared/defects.ts` reads defects and works out how red each area is. `shared/noticed.ts` holds the rules behind "Atlas noticed". What was left is kept in `.atlas/tidy.json` with keys that start with `noticed:`.
 - `client/store/records.ts` reads both once after each change, for all views.
+- `shared/times.ts` and `shared/repeats.ts` read times of day and days of the week the way people write them. A time is minutes since midnight and a day is a text, so a change of the clocks moves nothing. Only `momentOf()` makes a real moment of them.
+- `shared/events.ts` reads events and says what to change when one moves, for all days or for one.
+- `shared/routines.ts` reads and changes the lines of a routine. The server sends those lines with what is known of the note, so no view has to load it. `shared/ticks.ts` keeps what was done as checkbox lines in the note of the day. Ticking looks for the step first, so twice is the same as once, and each save compares the version of the note.
+- `shared/schedule.ts` puts it all together: `whatIsOn()`, `nextThing()`, `meetingsOn()`, `clashesOf()`.
+- `client/store/calendar.ts` is the way in for everything that acts for the person: `whatIsOn(day)`, `nextThing(now)`, `meetingNotesFor(day)`, `addEvent()`, `moveEvent()`, `addRoutineStep()`, `tickStep()`. What changes a note gives back a message and a way to undo it. `tickStep()` also takes some words of a name, and refuses when they fit more than one step.
 
 ## Workspaces
 
@@ -127,6 +132,7 @@ Atlas is open all day, so it must cost nothing while nobody uses it.
 - The brain draws only when something changes. After a touch it turns by itself for 20 seconds, at most 30 pictures a second, and then stops: no frames and no timers. It also stops while another window is in front, and at once when the page is hidden.
 - Leaving a view with a brain gives its WebGL context and buffers back. The points of the brain (0.6 MB) stay, because making them again costs more. The code of three.js stays in memory until the page loads again.
 - Views without a brain load neither three.js nor the skills. The small brain in the side panel is one still 2D picture, made when the panel is in sight.
+- The line for the time in the calendar looks at the clock once a minute, only in a view that shows today and only while the page can be seen.
 - A page tells the server when it is hidden (`PUT /api/looking`). The server follows the notes folder through the system. In case the system drops a change it also looks itself: every 30 seconds while someone watches, every 5 minutes otherwise, and right when someone comes back.
 - The Mac app drops a page that nobody saw for ten minutes and loads it again on return. The page can refuse with the event `atlas:let-go`, see `client/lib/letGo.ts`: it does while something is not saved, a dialog is open, a field holds words or a plugin runs.
 
