@@ -17,8 +17,12 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
   private let sound = Sound()
   private lazy var mouth = SpeakingMouth(sound: sound)
   private lazy var voice = Voice(makeEar: { [sound] in App.makeEar(sound) }, mouth: mouth, tell: { [weak self] in self?.tellPage($0) })
-  private lazy var bridge = Bridge(voice: voice, talker: MacTalker(mouth: mouth), isHome: { [weak self] in self?.isHome($0) == true })
+  private lazy var bridge = Bridge(voice: voice, talker: MacTalker(mouth: mouth, isWaking: { [weak self] in self?.isWaking }, onWake: { [weak self] in self?.setWaking($0) }), isHome: { [weak self] in self?.isHome($0) == true })
   private lazy var sides = SideWindows(main: { [unowned self] in window }, home: { [weak self] in self?.home }, adopt: { [unowned self] in ($0.navigationDelegate, $0.uiDelegate) = (self, self) }, onTalk: { [weak self] in self?.talk() })
+  private lazy var waiter: Waiter? = makeWaiter()
+  /// The screen is locked or dark, so nobody is there to say it.
+  private var isAway = false
+  private var isLocked = false
   private var titleWatch: NSKeyValueObservation?
   /// Counts while nobody can see the window.
   private var unseen: Timer?
@@ -110,6 +114,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     guard home == nil, let found = text.range(of: #"http://127\.0\.0\.1:\d+$"#, options: .regularExpression), let url = URL(string: String(text[found])) else { return }
     home = url
     web.load(URLRequest(url: url))
+    followWaking()
     // The window can open behind another one, or while the screen is locked.
     followSight()
   }
@@ -134,8 +139,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
   }
 
   private func tellPage(_ news: [String: Any]) {
-    // Seen in the Dock too, while the window is behind another one.
-    if news["kind"] as? String == "state" { NSApp.dockTile.badgeLabel = news["state"] as? String == "resting" ? nil : "On" }
+    if news["kind"] as? String == "state" { followWaking() }
     guard let url = web.url, isHome(url) else { return }
     web.callAsyncJavaScript("dispatchEvent(new CustomEvent('atlas:voice', { detail: news }))", arguments: ["news": news], in: nil, in: .page)
   }
@@ -143,12 +147,70 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
   /// Nobody is there, so nobody is listened to.
   private func stopTalking() { voice.end("away") }
 
+  // MARK: "Hey Atlas"
+
+  /// Nil while it cannot be chosen. It was only measured without a real microphone, so the settings leave it out until
+  /// somebody has measured that too: open Atlas.app --args -ShowHeyAtlas YES
+  private var isWaking: Bool? {
+    guard UserDefaults.standard.bool(forKey: "ShowHeyAtlas"), waiter != nil else { return nil }
+    return UserDefaults.standard.bool(forKey: "HeyAtlas")
+  }
+
+  private func makeWaiter() -> Waiter? {
+    #if compiler(>=6.2)
+    if #available(macOS 26, *) {
+      let wake = Wake(source: MicrophoneSource())
+      wake.onWake = { [weak self] in self?.wasCalled($0) }
+      return wake
+    }
+    #endif
+    return nil
+  }
+
+  private func setWaking(_ isOn: Bool) -> String? {
+    guard isWaking != nil else { return "This Mac cannot wait for \"Hey Atlas\"." }
+    UserDefaults.standard.set(isOn, forKey: "HeyAtlas")
+    followWaking()
+    return isOn && voice.state == .resting && waiter?.isOn != true && !ProcessInfo.processInfo.isLowPowerModeEnabled ? "The microphone could not be opened." : nil
+  }
+
+  /// Waits only while somebody could say it: not in a conversation, not behind a locked screen and not on low power.
+  private func followWaking() {
+    let isTalking = voice.state != .resting
+    if isWaking == true, !isTalking, !isAway, !quitting, home != nil, !ProcessInfo.processInfo.isLowPowerModeEnabled { try? waiter?.start() } else if waiter?.isOn == true { waiter?.stop() }
+    // Seen in the Dock whenever the microphone is open, while the window is behind another one too.
+    NSApp.dockTile.badgeLabel = isTalking ? "On" : isWaking == true && waiter?.isOn == true ? "Hey" : nil
+  }
+
+  private func wasCalled(_ words: String) {
+    guard let url = web.url, isHome(url), voice.state == .resting else { return }
+    window.makeKeyAndOrderFront(nil)
+    NSApp.activate(ignoringOtherApps: true)
+    web.callAsyncJavaScript("dispatchEvent(new CustomEvent('atlas:talk', { detail: words }))", arguments: ["words": words], in: nil, in: .page)
+  }
+
+  private func setAway(_ away: Bool) {
+    // A screen that wakes up can still be locked.
+    isAway = away || isLocked
+    if isAway { stopTalking() }
+    followWaking()
+  }
+
   private func watchForLeaving() {
     let center = NSWorkspace.shared.notificationCenter
     for name in [NSWorkspace.screensDidSleepNotification, NSWorkspace.willSleepNotification, NSWorkspace.sessionDidResignActiveNotification] {
-      center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in self?.stopTalking() }
+      center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in self?.setAway(true) }
     }
-    DistributedNotificationCenter.default().addObserver(forName: .init("com.apple.screenIsLocked"), object: nil, queue: .main) { [weak self] _ in self?.stopTalking() }
+    for name in [NSWorkspace.screensDidWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification] {
+      center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in self?.setAway(false) }
+    }
+    for (name, locked) in [("com.apple.screenIsLocked", true), ("com.apple.screenIsUnlocked", false)] {
+      DistributedNotificationCenter.default().addObserver(forName: .init(name), object: nil, queue: .main) { [weak self] _ in
+        self?.isLocked = locked
+        self?.setAway(locked)
+      }
+    }
+    NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { [weak self] _ in self?.followWaking() }
   }
 
   @objc private func talk() {
@@ -187,7 +249,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
 
   /// Frees the memory of the page, unless the page says that something would be lost. Then it asks again later.
   private func dropPage() {
-    guard left == nil, let url = web.url, isHome(url), window.attachedSheet == nil, voice.state == .resting else { return }
+    guard left == nil, let url = web.url, isHome(url), window.attachedSheet == nil, voice.state == .resting, waiter?.isOn != true else { return }
     web.evaluateJavaScript("dispatchEvent(new Event('atlas:let-go', { cancelable: true }))") { answer, _ in
       guard answer as? Bool == true, self.unseen != nil, !self.quitting else { return }
       self.unseen?.invalidate()
@@ -208,6 +270,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     guard !quitting, home != nil else { quitting = true; return .terminateNow }
     quitting = true
     stopTalking()
+    followWaking()
     sides.leave()
     // The page saves what was typed a moment ago when it hears this.
     if left == nil { web.evaluateJavaScript("dispatchEvent(new Event('pagehide')); 0") { _, _ in } }

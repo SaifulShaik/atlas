@@ -37,6 +37,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
     case .say(let text): voice.say(text); reply([:])
     case .hush: voice.hush(); reply([:])
     case .rest: voice.rest(); reply([:])
+    case .wake(let isOn): reply(["problem": talker.wake(isOn) ?? NSNull()])
     case .choose(let id): reply(["done": talker.choose(id)])
     case .sample: if voice.state == .resting { talker.sample() }; reply([:])
     }
@@ -56,11 +57,20 @@ protocol Talker: AnyObject {
   func sample()
   /// Gets ready to speak.
   func warm()
+  /// Starts or stops waiting for "Hey Atlas". Answers with what went wrong.
+  func wake(_ isOn: Bool) -> String?
 }
 
 final class MacTalker: Talker {
   private let mouth: SpeakingMouth
-  init(mouth: SpeakingMouth) { self.mouth = mouth }
+  private let isWaking: () -> Bool?
+  private let onWake: (Bool) -> String?
+  init(mouth: SpeakingMouth, isWaking: @escaping () -> Bool?, onWake: @escaping (Bool) -> String?) {
+    self.mouth = mouth
+    self.isWaking = isWaking
+    self.onWake = onWake
+  }
+  func wake(_ isOn: Bool) -> String? { onWake(isOn) }
 
   func status(_ done: @escaping ([String: Any]) -> Void) {
     let mic: String
@@ -74,12 +84,12 @@ final class MacTalker: Talker {
       Task { @MainActor in
         let lack = await Recogniser.lack()
         let language = await Recogniser.locale().flatMap { Locale(identifier: "en").localizedString(forIdentifier: $0.identifier) }
-        done(["mic": mic, "lack": lack?.rawValue ?? NSNull(), "language": language ?? NSNull()])
+        done(["mic": mic, "lack": lack?.rawValue ?? NSNull(), "language": language ?? NSNull(), "wake": self.isWaking() ?? NSNull()])
       }
       return
     }
     #endif
-    done(["mic": mic, "lack": Lack.old.rawValue, "language": NSNull()])
+    done(["mic": mic, "lack": Lack.old.rawValue, "language": NSNull(), "wake": NSNull()])
   }
 
   func allow(_ done: @escaping () -> Void) {

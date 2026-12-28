@@ -304,6 +304,8 @@ enum Order: Equatable {
   case begin(hints: [String])
   case say(String)
   case choose(voice: String)
+  /// Whether to wait for "Hey Atlas" from now on.
+  case wake(Bool)
 
   static let mostHints = 100
 
@@ -322,6 +324,7 @@ enum Order: Equatable {
       let hints = (body["hints"] as? [Any] ?? []).prefix(mostHints).compactMap { line($0, 60) }
       return .begin(hints: hints)
     case "say": return line(body["text"], 1000).map { .say($0) }
+    case "wake": return (body["on"] as? Bool).map { .wake($0) }
     case "choose": return line(body["voice"], 200).map { .choose(voice: $0) }
     default: return nil
     }
