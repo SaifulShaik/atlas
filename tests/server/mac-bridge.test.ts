@@ -1,0 +1,81 @@
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import * as fs from 'node:fs/promises';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import os from 'node:os';
+import nodePath from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { PROJECT } from '../../server/project.ts';
+
+const SWIFT = '/usr/bin/swiftc';
+/** Tries an order from wherever this runs, and gives the answer to the page around it. */
+const TRY = (who: string, order: string) => `
+  const say = (what) => parent === window ? fetch('/say', { method: 'POST', body: '${who}: ' + what }) : parent.postMessage('${who}: ' + what, '*');
+  const way = window.webkit?.messageHandlers?.atlasVoice;
+  if (!way) say('no way'); else way.postMessage(${order}).then((answer) => say('yes ' + JSON.stringify(answer)), (error) => say('no ' + error.message));`;
+
+/** What a page may reach in the Mac app, in the web view of macOS itself. */
+describe.skipIf(process.platform !== 'darwin' || !existsSync(SWIFT))('the way to the voice', () => {
+  let dir: string;
+  let server: Server;
+  let port: number;
+  let said: string[] = [];
+
+  beforeAll(async () => {
+    dir = await fs.mkdtemp(nodePath.join(os.tmpdir(), 'atlas-bridge-'));
+    const mac = nodePath.join(PROJECT, 'desktop/mac');
+    execFileSync(SWIFT, ['-swift-version', '5', ...['Line', 'Voice', 'Ear', 'Sound', 'Mouth', 'Bridge', 'check/Pretend', 'check/bridge/main'].map((name) => nodePath.join(mac, `${name}.swift`)), '-o', nodePath.join(dir, 'check')], { stdio: 'pipe' });
+    server = createServer((req, res) => {
+      if (req.url === '/say') return void req.on('data', (data) => said.push(String(data))).on('end', () => res.end());
+      res.setHeader('content-type', 'text/html');
+      if (req.url === '/inside') return void res.end(`<script>${TRY('same address inside', '{ do: "allow" }')}</script>`);
+      if (req.url === '/other') return void res.end(`<script>${TRY('other address inside', '{ do: "begin" }')}</script>`);
+      res.end(`<script>
+        onmessage = ({ data }) => fetch('/say', { method: 'POST', body: data });
+        ${TRY('page', '{ do: "status" }')}
+        way?.postMessage({ do: 'shell', text: 'ls' }).then(() => say('ran'), (error) => say(error.message));
+      </script>
+      <iframe sandbox="allow-scripts" srcdoc="<script>${TRY('plugin', '{ do: `begin` }').replaceAll('"', '&quot;')}</script>"></iframe>
+      <iframe src="/inside"></iframe><iframe src="http://localhost:${port}/other"></iframe>`);
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    port = (server.address() as AddressInfo).port;
+  }, 180_000);
+  afterAll(async () => {
+    server.close();
+    await fs.rm(dir, { recursive: true, force: true });
+  });
+
+  const open = async (home: string, url: string, answers: number): Promise<string> => {
+    said = [];
+    let printed = '';
+    const app = spawn(nodePath.join(dir, 'check'), [home, url], { stdio: 'pipe' });
+    app.stdout.on('data', (data) => (printed += data));
+    try {
+      await expect.poll(() => said.length, { timeout: 20_000 }).toBeGreaterThanOrEqual(answers);
+    } finally {
+      app.kill();
+    }
+    return printed;
+  };
+
+  it('is open for the page of Atlas, and closed for everything inside it', async () => {
+    const home = `http://127.0.0.1:${port}`;
+    const printed = await open(home, `${home}/`, 5);
+    expect(said.sort()).toEqual([
+      'other address inside: no Only the page of Atlas can do this.',
+      'page: The app does not know that.',
+      'page: yes {"mic":"unasked"}',
+      'plugin: no Only the page of Atlas can do this.',
+      'same address inside: no Only the page of Atlas can do this.',
+    ]);
+    expect(printed).toBe('');
+  }, 30_000);
+
+  it('is closed for every other address', async () => {
+    const printed = await open('http://127.0.0.1:1', `http://127.0.0.1:${port}/other`, 1);
+    expect(said).toEqual(['other address inside: no Only the page of Atlas can do this.']);
+    expect(printed).toBe('');
+  }, 30_000);
+});
