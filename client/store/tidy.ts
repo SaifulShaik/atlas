@@ -160,9 +160,9 @@ export async function fileFolder(from: string, into: string): Promise<Done> {
   return { message: `Moved the folder "${titleOf(from)}" to ${placeName(into)}.`, undo: await move(from, to) };
 }
 
-/** Runs a step on today's note. If the note was only made for this, undo takes it away again. */
-async function onDailyNote(step: (path: NotePath) => Promise<Undo>): Promise<{ path: NotePath; undo: Undo }> {
-  const { made, ...note } = await api.daily(today());
+/** Runs a step on the note of a day. If the note was only made for this, undo takes it away again. */
+export async function onDailyNote(step: (path: NotePath) => Promise<Undo>, day = today()): Promise<{ path: NotePath; undo: Undo }> {
+  const { made, ...note } = await api.daily(day);
   applyNotes([note], []);
   const undo = await step(note.path);
   // The step goes back first. It stops here when someone wrote in the note since then.
