@@ -143,8 +143,8 @@ test('leaving the brain gives everything back', async ({ page }) => {
     const canvas = document.querySelector('canvas')!;
     Object.assign(window, { left: { canvas, context: canvas.getContext('webgl2') } });
   });
-  await page.getByRole('navigation', { name: 'Views' }).getByRole('link', { name: 'Tidy up' }).click();
-  await expect(page.getByRole('heading', { name: 'Tidy up', level: 1 })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Views' }).getByRole('link', { name: /^Today/ }).click();
+  await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
   await expect(page.locator('canvas')).toHaveCount(0);
   const left = await page.evaluate(() => {
     const { canvas, context } = (window as unknown as { left: { canvas: HTMLCanvasElement; context: WebGL2RenderingContext } }).left;
@@ -214,4 +214,82 @@ test('a conversation that is open but silent asks for nothing, and a closed one 
   const before = loaded.length;
   expect(await during(page, 30)).toEqual(NOTHING);
   expect(loaded.slice(before).filter((url) => url.includes('/api/talk'))).toEqual([]);
+});
+
+/** Says how the conversation goes, the way the voice of the Mac app does. */
+const setMood = (page: Page, state: string, level = 0): Promise<void> =>
+  page.evaluate(
+    async ([state, level]) => {
+      const detail = (more: object) => new CustomEvent('atlas:voice', { detail: more });
+      dispatchEvent(detail({ kind: 'state', state }));
+      if (level) dispatchEvent(detail({ kind: 'level', level }));
+    },
+    [state, level] as const,
+  );
+
+/** A Mac app that only pretends, so that there is a voice. */
+async function pretendVoice(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const atlasVoice = { postMessage: async ({ do: what }: { do: string }) => (what === 'status' ? { mic: 'yes', lack: null, language: 'English', wake: null } : { problem: null }) };
+    Object.assign(window, { webkit: { messageHandlers: { atlasVoice } } });
+  });
+}
+
+test('the brain moves with a conversation, at most 30 times a second, and draws nothing two seconds after it', async ({ page }) => {
+  await pretendVoice(page);
+  await open(page, '/');
+  await during(page, 40);
+  await page.keyboard.press('ControlOrMeta+.');
+  await page.getByRole('button', { name: 'Talk out loud' }).click();
+  await expect(page.getByRole('button', { name: 'Stop listening' })).toBeVisible();
+
+  await setMood(page, 'listening');
+  await during(page, 3);
+  // Nobody speaks, so nothing moves.
+  expect(await during(page, 30)).toEqual(NOTHING);
+  for (const state of ['listening', 'thinking', 'speaking']) {
+    await setMood(page, state, 0.9);
+    const moved = await during(page, 1);
+    expect(moved.drawn, state).toBeGreaterThan(10);
+    expect(moved.asked, state).toBeLessThanOrEqual(34);
+  }
+  await setMood(page, 'thinking');
+  expect((await during(page, 20)).drawn).toBeGreaterThan(300);
+
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Talk to Atlas' })).toBeHidden();
+  await during(page, 2);
+  expect(await during(page, 60)).toEqual(NOTHING);
+});
+
+test('something that was saved is shown once, and then the brain rests', async ({ page }) => {
+  await open(page, '/');
+  await during(page, 40);
+  await page.keyboard.press('ControlOrMeta+.');
+  await page.getByRole('textbox', { name: 'What is on your mind?' }).fill('Remind me to call Ana tomorrow');
+  await during(page, 3);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('log')).toContainText("There's a task for tomorrow.");
+  expect((await during(page, 1)).drawn).toBeGreaterThan(20);
+  await during(page, 2);
+  expect(await during(page, 60)).toEqual(NOTHING);
+});
+
+test.describe('with reduced motion', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+  test('a conversation only changes how bright the brain is', async ({ page }) => {
+    await pretendVoice(page);
+    await open(page, '/');
+    await page.keyboard.press('ControlOrMeta+.');
+    await page.getByRole('button', { name: 'Talk out loud' }).click();
+    await expect(page.getByRole('button', { name: 'Stop listening' })).toBeVisible();
+    await during(page, 3);
+    for (const state of ['listening', 'thinking', 'speaking']) {
+      await setMood(page, state, 0.9);
+      const { asked, drawn } = await during(page, 5);
+      expect(drawn, state).toBeGreaterThan(0);
+      expect(asked, state).toBeLessThanOrEqual(3);
+    }
+  });
 });
