@@ -45,6 +45,35 @@ describe('what the phone is told', () => {
   });
 });
 
+describe('events and routines on the phone', () => {
+  const notes = {
+    'A/Call.md': '---\ntype: event\ndate: 2026-03-02\nstart: 10:00\nplace: Town hall\nrepeat: weekly\n---\n',
+    'A/Fair.md': '---\ntype: event\ndate: 2026-03-05\n---\n',
+    'Daily/Mine.md': '---\ntype: routine\n---\n- 06:10 Run (15 min) on weekdays\n- No phone\n',
+    'Daily/2026-03-04.md': '## Routine\n\n- [x] 06:10 Run\n',
+  };
+  const some = (more: object, given: Record<string, string> = notes) => wantedReminders(Object.entries(given).map(([path, content]) => parse(path, content)), { settings: DEFAULT_SETTINGS, workspace: 'aaaa', today, tasks: false, ...more });
+
+  it('stay at home until each is asked for', () => {
+    expect(some({})).toEqual([]);
+    expect(some({ events: true }).slice(0, 2)).toMatchObject([{ title: 'Fair', date: '2026-03-05' }, { title: 'Call, Town hall', date: '2026-03-09', at: '10:00' }]);
+    expect(some({ events: true })[0]).not.toHaveProperty('at');
+  });
+
+  it('bring a week of steps with a time, without what is done', () => {
+    expect(some({ routine: true }).map(({ title, date, at }) => [title, date, at])).toEqual(['2026-03-05', '2026-03-06', '2026-03-09', '2026-03-10'].map((day) => ['Run (15 min)', day, '06:10']));
+  });
+
+  it('keep the key when only the time changes', () => {
+    const later = { ...notes, 'A/Call.md': notes['A/Call.md'].replace('10:00', '11:00') };
+    expect(some({ events: true }, later).map(({ key }) => key)).toEqual(some({ events: true }).map(({ key }) => key));
+  });
+
+  it('ring at their own time', () => {
+    expect(ringAt({ from: '2026-03-05', date: '2026-03-05', at: '06:10' }, '09:00', new Date('2026-03-04T12:00:00'))).toBe('2026-03-05T06:10');
+  });
+});
+
 describe('when it rings', () => {
   const at = (time: string): Date => new Date(`2026-03-04T${time}:00`);
   it('rings on the first day of warning', () => expect(ringAt({ from: '2026-03-17', date: '2026-03-20' }, '09:00', at('12:00'))).toBe('2026-03-17T09:00'));
