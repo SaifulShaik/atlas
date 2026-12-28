@@ -197,6 +197,8 @@ function ticked(text: string, { steps }: Known): Command[] | null {
 /* ---------- Opening ---------- */
 
 const OPEN = /^(?:open(?: up)?|launch|start(?: up)?|run|fire up|show(?: me)?|bring up|pull up|go to|take me to|let me see|switch to)\s+(.+)$/i;
+/** What is on the web and not on this Mac. Claude looks for it there. */
+const ONLINE = /\b(?:brightspace|canvas|blackboard|moodle|classroom|syllabus|assignments?|homework|docs?|documents?|sheet|slides|site|website|page|portal|account|e?mails?|inbox)\b|\.\w{2,}/i;
 /** With these, nothing but opening can be meant. */
 const SURELY = /^(?:open(?: up)?|launch|pull up|bring up|fire up)\s/i;
 /** These mean opening only together with a place: "put my calendar on the monitor". */
@@ -279,7 +281,7 @@ function opened(text: string, known: Known): Command[] | null {
   const commands: Command[] = [];
   for (const { rest, day, where } of names) {
     const target = targetOf(rest, day ?? last, known) ?? targetOf(rest, null, known);
-    if (!target) return SURELY.test(text) && known.apps?.length && names.length === 1 && rest.split(' ').length <= 3 ? [{ do: 'missing', name: rest.replace(/^(?:(?:up|my|the) )+/i, '') }] : null;
+    if (!target) return SURELY.test(text) && !ONLINE.test(rest) && known.apps?.length && names.length === 1 && rest.split(' ').length <= 3 ? [{ do: 'missing', name: rest.replace(/^(?:(?:up|my|the) )+/i, '') }] : null;
     const there = where ?? place;
     const isHere = there?.screen === 'here' && !there.side && names.some((one) => one.where && one.where.screen !== 'here');
     commands.push({ do: 'open', target, ...(there && !isHere && { where: isSplit ? { ...there, side: 'split' } : there }) });

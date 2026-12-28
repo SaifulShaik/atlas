@@ -1,0 +1,75 @@
+import { addDays, isDay } from '../dates.ts';
+import { readTime } from '../times.ts';
+
+/** A date that a job has found, to be written into the calendar. */
+export interface Found {
+  title: string;
+  day: string;
+  start: number | null;
+  length: number | null;
+  place: string | null;
+}
+
+/** What came of a job. */
+export interface JobEnd {
+  answer: string;
+  /** What has to be known, or allowed, before it can go on. */
+  question: string;
+  /** Where it stopped. */
+  page: string;
+  events: Found[];
+}
+export type JobEvent = { type: 'step'; text: string } | ({ type: 'done' } & JobEnd) | { type: 'problem'; text: string };
+
+const MOST = 150;
+const plain = (value: unknown, most: number): string => (typeof value === 'string' ? value.replace(/[\p{Cc}\p{Cf}[\]<>|#^]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, most) : '');
+
+/** Dates come from web pages. Only plain words and real days get through, each once. */
+export function readFound(value: unknown, today: string): Found[] {
+  const seen = new Set<string>();
+  return (Array.isArray(value) ? value : []).slice(0, MOST).flatMap((one: Record<string, unknown> | null) => {
+    const title = plain(one?.title, 120);
+    const day = one?.day;
+    if (!title || typeof day !== 'string' || !isDay(day) || day < addDays(today, -200) || day > addDays(today, 800)) return [];
+    const start = typeof one!.start === 'string' ? readTime(one!.start) : null;
+    const key = `${day} ${start} ${title.toLowerCase()}`;
+    if (seen.has(key)) return [];
+    seen.add(key);
+    const minutes = Number(one!.minutes);
+    return [{ title, day, start, length: start !== null && Number.isInteger(minutes) && minutes > 0 && minutes <= 24 * 60 ? minutes : null, place: plain(one!.place, 120) || null }];
+  });
+}
+
+export function readJobEnd(value: Record<string, unknown>, today: string): JobEnd {
+  const page = typeof value.page === 'string' && /^https:\/\/\S{1,2000}$/.test(value.page) ? value.page : '';
+  return { answer: plain(value.answer, 1200), question: plain(value.question, 400), page, events: readFound(value.events, today) };
+}
+
+/** What a job is doing, in a few words. */
+export function sayStep(tool: string, input: Record<string, unknown>): string | null {
+  const name = tool.replace(/^mcp__claude-in-chrome__/, '');
+  if (name === tool) return null;
+  if (name === 'navigate') return opening(input.url);
+  if (name === 'browser_batch') {
+    const steps = Array.isArray(input.actions) ? (input.actions as { name?: string; input?: Record<string, unknown> }[]) : [];
+    const going = steps.find((step) => step?.name === 'navigate');
+    return going ? opening(going.input?.url) : 'Working on the page';
+  }
+  if (name === 'form_input') return 'Filling something in';
+  if (name === 'computer') return input.action === 'type' ? 'Writing' : /click|key|drag/.test(String(input.action)) ? 'Working on the page' : 'Looking at the page';
+  return name.startsWith('tabs') ? 'Getting Chrome ready' : 'Reading the page';
+}
+function opening(url: unknown): string {
+  try {
+    return `Opening ${new URL(/^https?:/.test(String(url)) ? String(url) : `https://${String(url)}`).hostname.replace(/^www\./, '')}`;
+  } catch {
+    return 'Going to another page';
+  }
+}
+
+const YES = /^(?:yes|yeah|yep|yup|sure|ok(?:ay)?|go ahead|do it|please do|go on|continue|done|i(?:'m| am) (?:signed|logged) in|signed in|logged in)\b/i;
+const NO = /^(?:no|nope|nah|stop|cancel|never ?mind|forget it|don't|do not|leave it)\b/i;
+/** What an answer to the question of a job means. Null when it may be about something else. */
+export const readReply = (said: string): 'yes' | 'no' | null => (NO.test(said) ? 'no' : YES.test(said) ? 'yes' : null);
+/** Said while a job is running. */
+export const isHalt = (said: string): boolean => /^(?:(?:hey )?atlas,? )?(?:please )?(?:stop|cancel)(?: (?:it|that|the job|working|doing that))?[.!]?$/i.test(said.trim());

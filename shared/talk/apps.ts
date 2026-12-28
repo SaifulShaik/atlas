@@ -48,6 +48,7 @@ export const SITES: Record<string, string[]> = {
   YouTube: ['youtube', 'you tube'],
   Google: ['google'],
   Gmail: ['gmail', 'g mail', 'google mail'],
+  'New Google Doc': ['google doc', 'a google doc', 'new google doc', 'a new google doc'],
   'Google Drive': ['google drive', 'drive', 'my drive'],
   'Google Docs': ['google docs'],
   'Google Sheets': ['google sheets'],

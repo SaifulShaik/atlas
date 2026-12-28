@@ -188,6 +188,36 @@ export function startTalk(file: string, talk: ClaudeTalk, onLine: (line: string)
   };
 }
 
+export interface ClaudeHands extends Pick<ClaudeTask, 'prompt' | 'rules' | 'cwd'> {
+  answer: object;
+  /** Tools of the browser it may use, and those that are taken away. */
+  allow: string[];
+  deny: string[];
+}
+
+/** A job gets the browser and nothing else. What nobody allowed is refused without a question. */
+export function handsArgs({ rules, answer, allow, deny }: Omit<ClaudeHands, 'prompt' | 'cwd'>): string[] {
+  return [
+    ...['-p', '--restricted', '--safe-mode', '--strict-mcp-config', '--chrome', '--no-session-persistence'],
+    ...['--tools', ''],
+    ...['--allowedTools', ...allow],
+    ...['--disallowedTools', ...deny],
+    ...['--permission-prompts', 'none'],
+    ...['--max-budget-usd', '4'],
+    ...['--output-format', 'stream-json', '--verbose'],
+    ...['--json-schema', JSON.stringify(answer)],
+    // Pages can try to talk a small model into something. The large one withstands that better, and low effort keeps it quick.
+    ...['--effort', 'low', '--model=opus'],
+    ...['--system-prompt', rules],
+  ];
+}
+
+export function startHands(file: string, task: ClaudeHands, onLine: (line: string) => void): ClaudeProcess {
+  const { stdin, ...claude } = run(file, handsArgs(task), task.cwd, FOR_CONNECTORS, onLine);
+  stdin.end(task.prompt);
+  return claude;
+}
+
 function run(file: string, args: string[], cwd: string, env: NodeJS.ProcessEnv, onLine: (line: string) => void): ClaudeProcess & { stdin: Writable } {
   // A group of its own lets us end the children too. Never through a shell.
   const child = spawn(...launch(file, args), { cwd, env: { ...cleanEnv(process.env), ...env }, stdio: 'pipe', detached: !WINDOWS, windowsHide: true });
