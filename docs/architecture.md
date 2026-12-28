@@ -175,6 +175,18 @@ Measured in December 2026 with `node scripts/measure.ts` on an M2, in Chrome wit
 | Brain, left alone | 13.1 + 13.1 | 0 + 0 | 60, now 0 |
 | Today, a note, the company | about 0 | about 0 | 0 |
 
+A conversation in front of the brain, `node scripts/measure.ts --talk`, with a voice that only pretends. The brain that turns by itself cost 10.4 + 8.3 in the same run:
+
+| | Page + graphics | Frames a second |
+| --- | --- | --- |
+| Listening, nobody speaks | below 1 + 1 | about 1, 0 once it has settled |
+| Listening to a voice | 6.5 + 7.7 | 30 at most |
+| Thinking | 5.8 + 7.8 | 30 |
+| Speaking | 5.4 + 6.3 | 29 |
+| Two seconds after the talk | 0.1 + 0.1 | 0 |
+
+The page works about 0.3 ms for one frame. Speech recognition in the Mac app is not in these numbers.
+
 The first load of Today went from 866 to 707 KB. The memory of the browser hardly changed: about 100 MB for graphics and 7 MB of JavaScript after a visit to the brain, before and after. Dropping the page is what frees memory. `tests/e2e/rest.spec.ts` keeps all this true.
 
 ## Adding to the API
@@ -191,6 +203,7 @@ npm run build && npm run test:e2e   Browser tests, in your installed Chrome
 node scripts/look.ts /today      A picture of one view, in shots/
 node scripts/look.ts /company --theme light --size 1100x800 --vault demo
 npm run build && node scripts/measure.ts   What Atlas costs while idle, in about four minutes
+node scripts/measure.ts --talk   The same for a conversation, in about two minutes
 ```
 
 `tests/helpers/server.ts` starts a real server with a temporary vault. `tests/helpers/workspaces.ts` does the same with a list of workspaces. `tests/helpers/browser.ts` has `withApp()` for longer checks in a real browser: it opens a throwaway vault, collects console errors and cleans up.
