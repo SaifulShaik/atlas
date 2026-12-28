@@ -166,9 +166,14 @@ export async function fileFolder(from: string, into: string): Promise<Done> {
 export async function onDailyNote(step: (path: NotePath) => Promise<Undo>, day = today()): Promise<{ path: NotePath; undo: Undo }> {
   const { made, ...note } = await api.daily(day);
   applyNotes([note], []);
+  if (!made || ON_PHONE) return { path: note.path, undo: await step(note.path) };
+  const { content } = await api.readNote(note.path);
   const undo = await step(note.path);
-  // The step goes back first. It stops here when someone wrote in the note since then.
-  return { path: note.path, undo: made && !ON_PHONE ? undoAll([() => trash(note.path), undo]) : undo };
+  const remove: Undo = async () => {
+    // Somebody may have written in it since then, and that stays.
+    if ((await api.readNote(note.path)).content === content) await trash(note.path);
+  };
+  return { path: note.path, undo: undoAll([remove, undo]) };
 }
 
 const onNote = async (into: NotePath | null, step: (path: NotePath) => Promise<Undo>): Promise<{ path: NotePath; undo: Undo }> =>
