@@ -30,6 +30,8 @@ export type Command =
   | { do: 'next' }
   | { do: 'day'; day: string }
   | { do: 'tasks' }
+  /** The day in short, as in the morning. */
+  | { do: 'brief' }
   | { do: 'tick'; steps: Step[] }
   | { do: 'task'; text: string; due: string | null }
   | { do: 'event'; event: NewEvent }
@@ -86,12 +88,14 @@ function one(text: string, known: Known): Command[] | null {
 /* ---------- Questions ---------- */
 
 const NEXT = /^(?:(?:what's|whats|what is|what do i have|what have i got)(?: coming)?(?: up)? next(?: up)?(?: today)?|next up|what now)$/i;
+const BRIEF = /^(?:good morning|morning|(?:what's|whats|what is|how's|how is) my day(?: (?:look(?:ing)?(?: like)?|like))?(?: today)?|(?:give me )?(?:my|the) (?:morning )?brief(?:ing)?|brief me)$/i;
 const TASKS = /^(?:what do i (?:have|need|still have) to do(?: today)?|what(?:'s| is) due(?: today)?|what(?:'s| is) on my (?:to[- ]?do )?list(?: today)?|what are my tasks(?: (?:for )?today)?)$/i;
 const ABOUT_DAY = /^(?:what|whats|what's|how|how's|do i have|is there|have i got)\b/i;
 const DAY_WORDS = /\b(?:on|have|got|happening|planned|calendar|schedule|agenda|day|doing|plans?)\b/i;
 const FILLER = /\b(?:what's|whats|how's|what|how|is|are|am|do|does|i|have|got|doing|on|my|the|schedule|calendar|agenda|day|looks?|looking|like|planned|happening|going|for|there|anything|plans?|coming up)\b/gi;
 
 function asked(text: string, { today }: Known): Command[] | null {
+  if (BRIEF.test(text)) return [{ do: 'brief' }];
   if (NEXT.test(text)) return [{ do: 'next' }];
   if (TASKS.test(text)) return [{ do: 'tasks' }];
   if (!ABOUT_DAY.test(text) || !DAY_WORDS.test(text)) return null;
