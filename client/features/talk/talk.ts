@@ -6,7 +6,7 @@ import { Reply } from '../../../shared/talk/reply.ts';
 import { wordsIn } from '../../../shared/talk/words.ts';
 import { api, messageOf, talk } from '../../lib/api.ts';
 import { keepPageWhile } from '../../lib/letGo.ts';
-import { setTalkState } from '../../store/talk.ts';
+import { setLanded, setTalkState } from '../../store/talk.ts';
 import type { Undo } from '../../store/tidy.ts';
 import { carryOut, known, savedOf, sayOutcomes, type Place } from './commands.ts';
 import { groundFor, keepWords, save, undoOf, type Outcome, type Saved } from './save.ts';
@@ -79,10 +79,17 @@ function remember(entry: number, saved: Saved[]): void {
   if (saved.length) saves = [...saves.filter((one) => one.entry !== entry).slice(-30), { entry, undo: undoOf(saved) }];
 }
 
+/** Lets the brain show where new things are. */
+const show = (saved: Saved[]): void => {
+  const paths = saved.flatMap(({ path }) => path ?? []);
+  if (paths.length) setLanded(paths);
+};
+
 /** Shows an answer that is complete, and says it. */
 export function tell(text: string, more: Partial<Entry> = {}): void {
   const id = add({ who: 'atlas', text, ...more });
   remember(id, more.saved ?? []);
+  show(more.saved ?? []);
   if (text) mouth.say(text);
 }
 
@@ -185,6 +192,7 @@ export async function ask(said: string, quietly = false): Promise<Outcome[]> {
       const saved = savedOf(outcomes);
       change(id, () => ({ saved }));
       remember(id, saved);
+      show(savedOf(fresh));
       news.push(text);
       speak(text);
     });
@@ -239,6 +247,7 @@ export function finish(): void {
   news = [];
   useTalk.setState({ entries: [] });
   setTalkState('resting');
+  setLanded([]);
   void api.endTalk().catch(() => {});
 }
 
