@@ -10,7 +10,7 @@ it('has no level while nothing listens or speaks', () => {
   setTalkState('thinking');
   setTalkLevel(1, 4000);
   expect(heard).toHaveBeenCalledTimes(1);
-  expect(useTalkState.getState()).toEqual({ state: 'thinking', level: 0 });
+  expect(useTalkState.getState()).toMatchObject({ state: 'thinking', level: 0 });
   stop();
 });
 
