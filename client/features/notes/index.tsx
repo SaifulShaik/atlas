@@ -73,7 +73,8 @@ function Note({ session, path }: { session: Session; path: NotePath }) {
     if (!ready || opened.current === session) return;
     const first = opened.current === null && document.activeElement === document.body;
     opened.current = session;
-    if (first || document.activeElement?.closest('[role=tablist]')) return;
+    // Somebody who asked Atlas for the note goes on talking to it.
+    if (first || document.activeElement?.closest('[role=tablist], [role=dialog]')) return;
     // A note needs a moment to open. Someone who does something else meanwhile keeps the focus there.
     if ((hasActed() || !hasMoved()) && document.activeElement !== document.body) return;
     if (isNew(session.path) && !session.text.trim()) title.current?.focus();
