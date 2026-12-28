@@ -4,9 +4,13 @@ import { describe, expect, it } from 'vitest';
 import type { Area, NoteMeta, Run } from '../../shared/types.ts';
 import { DEFAULT_AREAS, PERSONAL_AREAS } from '../../shared/areas.ts';
 import { addDays } from '../../shared/dates.ts';
+import { isOn, readEvents } from '../../shared/events.ts';
 import { buildGraph, type Graph } from '../../shared/links.ts';
 import { parseNote } from '../../shared/parse.ts';
+import { TICKS, ticksByDay } from '../../shared/ticks.ts';
 import { titleProblem } from '../../shared/paths.ts';
+import { readRoutines } from '../../shared/routines.ts';
+import { clashesOf } from '../../shared/schedule.ts';
 import { DEMO_DAY } from '../../server/demo.ts';
 
 interface TestVault {
@@ -122,7 +126,7 @@ describe('starter workspace', () => {
 
   it('is small enough not to scare', () => {
     expect(notes.length).toBeGreaterThanOrEqual(35);
-    expect(notes.length).toBeLessThanOrEqual(48);
+    expect(notes.length).toBeLessThanOrEqual(50);
     expect(notes.filter(isPlaybook).length).toBeGreaterThanOrEqual(12);
     expect(notes.filter(isPlaybook).length).toBeLessThanOrEqual(16);
     for (const note of notes) expect(note.words, note.path).toBeLessThan(450);
@@ -139,7 +143,7 @@ describe('starter workspace', () => {
 
   it('has a template for everything that comes back', () => {
     const templates = notes.filter((note) => note.folder === 'Templates').map((note) => note.title);
-    expect(templates.sort()).toEqual(['Brain dump', 'Customer', 'Daily note', 'Decision', 'Defect', 'Experiment', 'Meeting', 'Person', 'Playbook', 'Project', 'Subscription', 'Weekly review']);
+    expect(templates.sort()).toEqual(['Brain dump', 'Customer', 'Daily note', 'Decision', 'Defect', 'Event', 'Experiment', 'Meeting', 'Person', 'Playbook', 'Project', 'Routine', 'Subscription', 'Weekly review']);
   });
 });
 
@@ -150,7 +154,7 @@ describe('personal workspace', () => {
 
   it('is smaller than the one for a company', () => {
     expect(notes.length).toBeGreaterThanOrEqual(24);
-    expect(notes.length).toBeLessThanOrEqual(32);
+    expect(notes.length).toBeLessThanOrEqual(34);
     for (const note of notes) expect(note.words, note.path).toBeLessThan(400);
   });
 
@@ -199,7 +203,8 @@ describe('sample company', async () => {
   });
 
   it('has work that is late, due today and ahead', () => {
-    const tasks = notes.flatMap((note) => note.tasks);
+    // Ticks of the routine stand in the note of their day.
+    const tasks = notes.flatMap((note) => note.tasks.filter(({ line }) => note.headings.findLast((heading) => heading.line < line)?.text !== TICKS));
     const due = tasks.filter((task) => !task.done && task.due).map((task) => task.due!);
     expect(due.filter((day) => day < DEMO_DAY).sort()).toEqual([-3, -2, -1].map((days) => addDays(DEMO_DAY, days)));
     expect(due.filter((day) => day === DEMO_DAY).length).toBeGreaterThanOrEqual(3);
@@ -221,6 +226,21 @@ describe('sample company', async () => {
     }
     for (const note of daily) expect(note.title <= DEMO_DAY && note.title > addDays(DEMO_DAY, -30), note.title).toBe(true);
     expect(daily.map((note) => note.title)).toContain(DEMO_DAY);
+  });
+
+  it('has a routine that is ticked on some days, and events around today', () => {
+    const settings = { folders: { inbox: 'Inbox', daily: 'Daily', templates: 'Templates', files: 'Files' } };
+    const routines = readRoutines(notes, settings);
+    const days = ticksByDay(notes, routines, settings);
+    expect(routines).toHaveLength(1);
+    expect(routines[0]!.steps.length).toBeGreaterThanOrEqual(6);
+    expect(days.get(DEMO_DAY)?.size).toBeGreaterThan(1);
+    // Every tick is about a step.
+    for (const [day, done] of days) expect(done.size, day).toBe(texts.get(`Daily/${day}.md`)!.split(`## ${TICKS}`)[1]!.match(/- \[x\]/g)!.length);
+    const events = readEvents(notes, settings);
+    expect(events.length).toBeGreaterThanOrEqual(5);
+    expect(events.some((event) => isOn(event, DEMO_DAY))).toBe(true);
+    expect(clashesOf(routines[0]!, events, DEMO_DAY)).toHaveLength(1);
   });
 
   it('has drafts on the approval desk that fit the notes', () => {
