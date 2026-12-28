@@ -55,21 +55,26 @@ function Card({ plugin, row, before, after, moveTo }: CardProps) {
 export function Columns({ plugin, columns, move }: { plugin: string; columns: ShownColumn[]; move: number | null }) {
   const box = useRef<HTMLDivElement>(null);
   const dragged = useRef<ShownRow | null>(null);
-  const follow = useRef<string | null>(null);
+  const follow = useRef<{ card: string; to: string } | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const [said, setSaid] = useState('');
 
-  // The card that was moved keeps the focus in its new column.
+  // The card that was moved keeps the focus in its new column. The lists can be drawn again for another reason
+  // before it gets there, so this waits for it, unless the person has gone on to something else.
   useLayoutEffect(() => {
-    if (follow.current === null) return;
-    const card = [...box.current!.querySelectorAll<HTMLElement>('[data-card]')].find((one) => one.dataset.card === follow.current);
+    if (!follow.current) return;
+    const { card: id, to } = follow.current;
+    const card = [...box.current!.querySelectorAll<HTMLElement>('[data-card]')].find((one) => one.dataset.card === id);
+    const at = document.activeElement;
+    const elsewhere = at !== null && at !== document.body && !card?.contains(at);
+    if (!elsewhere && !columns.find((column) => column.id === to)?.rows.some((row) => row.id === id)) return;
     follow.current = null;
-    card?.querySelector<HTMLElement>('a, button')?.focus();
+    if (!elsewhere) card?.querySelector<HTMLElement>('a, button')?.focus();
   }, [columns]);
 
   const moveTo = (row: ShownRow, column: ShownColumn): void => {
     if (move === null || column.rows.includes(row)) return;
-    follow.current = row.id;
+    follow.current = { card: row.id, to: column.id };
     setSaid(`${row.title}: ${column.title}`);
     void use(plugin, move, row.id, column.id);
   };
