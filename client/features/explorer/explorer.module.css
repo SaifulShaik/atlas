@@ -95,7 +95,6 @@
 
 .area {
   color: var(--text);
-  font-weight: 500;
 }
 
 .chevron {
@@ -147,7 +146,7 @@
 
 .current,
 .current:hover {
-  background: var(--accent-tint);
+  background: var(--pressed);
   color: var(--text);
   font-weight: 500;
 }
