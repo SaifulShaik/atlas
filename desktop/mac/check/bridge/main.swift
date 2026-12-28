@@ -12,6 +12,7 @@ final class PretendTalker: Talker {
   func choose(_ id: String) -> Bool { id == "a" }
   func warm() {}
   func wake(_ isOn: Bool) -> String? { print("wake"); return nil }
+  func onlyPlugged(_ isOn: Bool) { print("only plugged") }
   func sample() { print("sample") }
 }
 

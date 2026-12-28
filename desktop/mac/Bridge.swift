@@ -38,6 +38,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
     case .hush: voice.hush(); reply([:])
     case .rest: voice.rest(); reply([:])
     case .wake(let isOn): reply(["problem": talker.wake(isOn) ?? NSNull()])
+    case .onlyPlugged(let isOn): talker.onlyPlugged(isOn); reply([:])
     case .choose(let id): reply(["done": talker.choose(id)])
     case .sample: if voice.state == .resting { talker.sample() }; reply([:])
     }
@@ -59,18 +60,24 @@ protocol Talker: AnyObject {
   func warm()
   /// Starts or stops waiting for "Hey Atlas". Answers with what went wrong.
   func wake(_ isOn: Bool) -> String?
+  /// Whether it waits only while the Mac is plugged in.
+  func onlyPlugged(_ isOn: Bool)
 }
 
 final class MacTalker: Talker {
   private let mouth: SpeakingMouth
-  private let isWaking: () -> Bool?
+  /// Whether it waits, and whether only while the Mac is plugged in. Nil when this Mac cannot.
+  private let waking: () -> (isOn: Bool, onlyPlugged: Bool)?
   private let onWake: (Bool) -> String?
-  init(mouth: SpeakingMouth, isWaking: @escaping () -> Bool?, onWake: @escaping (Bool) -> String?) {
+  private let onOnlyPlugged: (Bool) -> Void
+  init(mouth: SpeakingMouth, waking: @escaping () -> (isOn: Bool, onlyPlugged: Bool)?, onWake: @escaping (Bool) -> String?, onOnlyPlugged: @escaping (Bool) -> Void) {
     self.mouth = mouth
-    self.isWaking = isWaking
+    self.waking = waking
     self.onWake = onWake
+    self.onOnlyPlugged = onOnlyPlugged
   }
   func wake(_ isOn: Bool) -> String? { onWake(isOn) }
+  func onlyPlugged(_ isOn: Bool) { onOnlyPlugged(isOn) }
 
   func status(_ done: @escaping ([String: Any]) -> Void) {
     let mic: String
@@ -84,7 +91,8 @@ final class MacTalker: Talker {
       Task { @MainActor in
         let lack = await Recogniser.lack()
         let language = await Recogniser.locale().flatMap { Locale(identifier: "en").localizedString(forIdentifier: $0.identifier) }
-        done(["mic": mic, "lack": lack?.rawValue ?? NSNull(), "language": language ?? NSNull(), "wake": self.isWaking() ?? NSNull()])
+        let waking = self.waking()
+        done(["mic": mic, "lack": lack?.rawValue ?? NSNull(), "language": language ?? NSNull(), "wake": waking?.isOn ?? NSNull(), "onlyPlugged": waking?.onlyPlugged ?? true])
       }
       return
     }

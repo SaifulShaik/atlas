@@ -17,9 +17,10 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
   private let sound = Sound()
   private lazy var mouth = SpeakingMouth(sound: sound)
   private lazy var voice = Voice(makeEar: { [sound] in App.makeEar(sound) }, mouth: mouth, tell: { [weak self] in self?.tellPage($0) })
-  private lazy var bridge = Bridge(voice: voice, talker: MacTalker(mouth: mouth, isWaking: { [weak self] in self?.isWaking }, onWake: { [weak self] in self?.setWaking($0) }), isHome: { [weak self] in self?.isHome($0) == true })
+  private lazy var bridge = Bridge(voice: voice, talker: MacTalker(mouth: mouth, waking: { [weak self] in self?.isWaking.map { ($0, self?.onlyPlugged ?? true) } }, onWake: { [weak self] in self?.setWaking($0) }, onOnlyPlugged: { [weak self] in self?.setOnlyPlugged($0) }), isHome: { [weak self] in self?.isHome($0) == true })
   private lazy var sides = SideWindows(main: { [unowned self] in window }, home: { [weak self] in self?.home }, adopt: { [unowned self] in ($0.navigationDelegate, $0.uiDelegate) = (self, self) }, onTalk: { [weak self] in self?.talk() })
   private lazy var waiter: Waiter? = makeWaiter()
+  private lazy var power = PowerWatch { [weak self] in self?.followWaking() }
   /// The screen is locked or dark, so nobody is there to say it.
   private var isAway = false
   private var isLocked = false
@@ -149,12 +150,13 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
 
   // MARK: "Hey Atlas"
 
-  /// Nil while it cannot be chosen. Atlas itself needs less than one percent of a core for it, but macOS spends about
-  /// fifteen on any sound device that stays open, and nobody has measured a real microphone yet. So the settings leave
-  /// it out. To try and measure it: open Atlas.app --args -ShowHeyAtlas YES
-  private var isWaking: Bool? {
-    guard UserDefaults.standard.bool(forKey: "ShowHeyAtlas"), waiter != nil else { return nil }
-    return UserDefaults.standard.bool(forKey: "HeyAtlas")
+  /// Nil on a Mac that cannot do it. Off until somebody chooses it, because macOS spends about fifteen percent of a
+  /// core on any microphone that stays open.
+  private var isWaking: Bool? { waiter == nil ? nil : UserDefaults.standard.bool(forKey: "HeyAtlas") }
+  private var onlyPlugged: Bool { UserDefaults.standard.object(forKey: "HeyAtlasOnlyPlugged") as? Bool ?? true }
+
+  private var wakeRule: WakeRule {
+    WakeRule(isChosen: isWaking == true, onlyPlugged: onlyPlugged, isPlugged: PowerWatch.isPlugged, isTalking: voice.state != .resting, isAway: isAway, isLowPower: ProcessInfo.processInfo.isLowPowerModeEnabled, isReady: home != nil && !quitting)
   }
 
   private func makeWaiter() -> Waiter? {
@@ -172,15 +174,19 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     guard isWaking != nil else { return "This Mac cannot wait for \"Hey Atlas\"." }
     UserDefaults.standard.set(isOn, forKey: "HeyAtlas")
     followWaking()
-    return isOn && voice.state == .resting && waiter?.isOn != true && !ProcessInfo.processInfo.isLowPowerModeEnabled ? "The microphone could not be opened." : nil
+    return wakeRule.mayWait && waiter?.isOn != true ? "The microphone could not be opened." : nil
   }
 
-  /// Waits only while somebody could say it: not in a conversation, not behind a locked screen and not on low power.
+  private func setOnlyPlugged(_ isOn: Bool) {
+    UserDefaults.standard.set(isOn, forKey: "HeyAtlasOnlyPlugged")
+    followWaking()
+  }
+
+  /// Waits only while the rule allows it, see Power.swift. Comes again whenever one of its reasons changes.
   private func followWaking() {
-    let isTalking = voice.state != .resting
-    if isWaking == true, !isTalking, !isAway, !quitting, home != nil, !ProcessInfo.processInfo.isLowPowerModeEnabled { try? waiter?.start() } else if waiter?.isOn == true { waiter?.stop() }
+    if wakeRule.mayWait { try? waiter?.start() } else if waiter?.isOn == true { waiter?.stop() }
     // Seen in the Dock whenever the microphone is open, while the window is behind another one too.
-    NSApp.dockTile.badgeLabel = isTalking ? "On" : isWaking == true && waiter?.isOn == true ? "Hey" : nil
+    NSApp.dockTile.badgeLabel = voice.state != .resting ? "On" : waiter?.isOn == true ? "Hey" : nil
   }
 
   private func wasCalled(_ words: String) {
@@ -198,6 +204,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
   }
 
   private func watchForLeaving() {
+    _ = power
     let center = NSWorkspace.shared.notificationCenter
     for name in [NSWorkspace.screensDidSleepNotification, NSWorkspace.willSleepNotification, NSWorkspace.sessionDidResignActiveNotification] {
       center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in self?.setAway(true) }

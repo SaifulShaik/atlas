@@ -306,6 +306,8 @@ enum Order: Equatable {
   case choose(voice: String)
   /// Whether to wait for "Hey Atlas" from now on.
   case wake(Bool)
+  /// Whether to do that only while the Mac is plugged in.
+  case onlyPlugged(Bool)
 
   static let mostHints = 100
 
@@ -325,6 +327,7 @@ enum Order: Equatable {
       return .begin(hints: hints)
     case "say": return line(body["text"], 1000).map { .say($0) }
     case "wake": return (body["on"] as? Bool).map { .wake($0) }
+    case "onlyPlugged": return (body["on"] as? Bool).map { .onlyPlugged($0) }
     case "choose": return line(body["voice"], 200).map { .choose(voice: $0) }
     default: return nil
     }
