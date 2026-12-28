@@ -31,9 +31,9 @@ describe.skipIf(process.platform !== 'darwin' || !existsSync(SWIFT))('a conversa
   const turns = (): unknown[] => news('turn').map(({ text }) => text);
   const until = (check: () => void): Promise<unknown> => eventually(() => check());
 
-  const start = async (): Promise<void> => {
+  const start = async (factor = FASTER): Promise<void> => {
     heard = [];
-    app = spawn(nodePath.join(dir, 'check'), [String(FASTER)], { stdio: 'pipe' });
+    app = spawn(nodePath.join(dir, 'check'), [String(factor)], { stdio: 'pipe' });
     let rest = '';
     app.stdout!.on('data', (data) => {
       const lines = (rest + data).split('\n');
@@ -85,16 +85,14 @@ describe.skipIf(process.platform !== 'darwin' || !existsSync(SWIFT))('a conversa
   });
 
   it('closes the microphone after silence, when asked, and when the page never answers', async () => {
-    await start();
-    app.kill();
-    app = spawn(nodePath.join(dir, 'check'), ['0.03'], { stdio: 'pipe' });
-    app.stdout!.on('data', (data) => heard.push(...String(data).split('\n')));
+    await start(0.03);
     order('begin');
     await until(() => expect(news('ended')).toEqual([{ kind: 'ended', why: 'silence' }]));
     expect(heard).toContain('closed');
-    order('begin');
-    await until(() => expect(news('state').filter(({ state }) => state === 'listening')).toHaveLength(2));
-    order('hear hello there');
+    // The page says one sentence and never the rest. No clock runs while it speaks, so a slow computer is no trouble.
+    order('begin', 'say One moment.');
+    await until(() => expect(heard).toContain('says One moment.'));
+    order('said');
     await until(() => expect(news('ended').at(-1)).toEqual({ kind: 'ended', why: 'patience' }));
     expect(heard.filter((line) => line === 'closed')).toHaveLength(2);
   });
