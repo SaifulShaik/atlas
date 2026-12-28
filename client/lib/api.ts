@@ -19,6 +19,7 @@ import type {
   SourceId,
   SourceInfo,
   StarterNote,
+  TalkEvent,
   WorkspaceInfo,
   WorkspaceKind,
 } from '../../shared/types.ts';
@@ -72,13 +73,44 @@ export async function request<T>(method: string, path: string, { body, signal, k
     if (signal?.aborted) throw error;
     throw new ApiFailure(0, 'offline', ON_PHONE ? 'Your computer does not answer. Atlas must run there, and both must be in the same Wi-Fi.' : 'Atlas is not running. Start it again in the terminal, then try once more.');
   }
-  const value: unknown = await response.json().catch(() => null);
-  if (!response.ok) {
-    const failure = (value as ApiError | null)?.error;
-    if (failure?.code === 'other_workspace' || failure?.code === 'not_connected') for (const tell of onOtherWorkspace) tell();
-    throw new ApiFailure(response.status, failure?.code ?? 'unknown', failure?.message ?? 'Something went wrong. Try again.', failure?.details);
+  if (!response.ok) await fail(response);
+  return (await response.json().catch(() => null)) as T;
+}
+
+/** Turns an answer that says no into an error that says why. */
+async function fail(response: Response): Promise<never> {
+  const failure = ((await response.json().catch(() => null)) as ApiError | null)?.error;
+  if (failure?.code === 'other_workspace' || failure?.code === 'not_connected') for (const tell of onOtherWorkspace) tell();
+  throw new ApiFailure(response.status, failure?.code ?? 'unknown', failure?.message ?? 'Something went wrong. Try again.', failure?.details);
+}
+
+/** Calls `onText` with each piece of an answer that is still being written. */
+export async function talk(turn: { said: string; done: string }, onText: (text: string) => void, signal: AbortSignal): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch('/api/talk', { method: 'POST', headers: { 'x-atlas': '1', 'x-atlas-workspace': WORKSPACE, 'content-type': 'application/json' }, body: JSON.stringify(turn), signal });
+  } catch (error) {
+    if (signal.aborted) throw error;
+    throw new ApiFailure(0, 'offline', 'Atlas is not running. Start it again, then say it once more.');
   }
-  return value as T;
+  if (!response.ok || !response.body) await fail(response);
+  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+  let rest = '';
+  let over = false;
+  for (;;) {
+    const { done, value } = await reader.read();
+    const lines = (rest + (value ?? '')).split('\n');
+    rest = done ? '' : lines.pop()!;
+    for (const line of lines) {
+      if (!line) continue;
+      const event = JSON.parse(line) as TalkEvent;
+      if (event.type === 'text') onText(event.text);
+      else if (event.type === 'problem') throw new ApiFailure(0, 'claude', event.text);
+      else over = true;
+    }
+    if (done) break;
+  }
+  if (!over) throw new ApiFailure(0, 'offline', 'The answer broke off. Try again.');
 }
 
 /** Makes a vault path safe to use inside an address. */
@@ -96,6 +128,10 @@ export interface TaskChange {
 }
 
 export const api = {
+  /** Somebody is about to talk. Says whether Claude can be used. */
+  talkReady: () => request<ClaudeStatus>('POST', '/api/talk/ready'),
+  endTalk: () => request<{ ok: true }>('DELETE', '/api/talk', { keepalive: true }),
+
   vault: () => request<Bootstrap>('GET', '/api/vault'),
   workspaces: () => request<WorkspaceInfo[]>('GET', '/api/workspaces'),
   addWorkspace: (workspace: { name: string; kind: WorkspaceKind; folder: string }) => request<WorkspaceInfo>('POST', '/api/workspaces', { body: workspace }),
