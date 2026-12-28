@@ -5,7 +5,7 @@ test.use({ vault: 'empty' });
 
 test('sets up a workspace with the chosen areas and opens the first note', async ({ page, app }) => {
   await page.goto('/');
-  await expect(page.getByText(/^47 notes in 12 folders, saved in /)).toBeVisible();
+  await expect(page.getByText(/^49 notes in 12 folders, saved in /)).toBeVisible();
   await page.getByLabel('Company name').fill('Kitewright');
   await page.getByRole('checkbox', { name: 'Use Engineering' }).uncheck();
   const people = page.getByRole('textbox', { name: 'Name of the area People' });
@@ -17,7 +17,7 @@ test('sets up a workspace with the chosen areas and opens the first note', async
   await expect(preview.getByRole('heading', { name: 'Kitewright' })).toBeVisible();
   await expect(preview.getByText('Team')).toBeVisible();
   await expect(preview.getByText('Engineering')).toBeHidden();
-  await expect(page.getByText(/^44 notes in 11 folders/)).toBeVisible();
+  await expect(page.getByText(/^46 notes in 11 folders/)).toBeVisible();
 
   await page.getByRole('button', { name: 'Set up my workspace' }).click();
   await expect(page).toHaveURL(/\/note\/Start%20here\.md$/);
