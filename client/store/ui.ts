@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { NotePath } from '../../shared/types.ts';
+import { isSideWindow, windowsApp } from '../lib/macApp.ts';
 import { load, store } from '../lib/storage.ts';
 
 export interface Toast {
@@ -51,7 +52,7 @@ interface UiState {
 }
 
 export const useUi = create<UiState>()(() => ({
-  sidebarOpen: load('sidebar', true),
+  sidebarOpen: !isSideWindow && load('sidebar', true),
   drawerOpen: false,
   sidePanelOpen: load('side-panel', true),
   sidePanelOver: false,
@@ -65,7 +66,8 @@ export const useUi = create<UiState>()(() => ({
 
 export const toggleSidebar = (): void =>
   useUi.setState(({ sidebarOpen }) => {
-    store('sidebar', !sidebarOpen);
+    // A window with one view hides its sidebar without a word to the others.
+    if (!isSideWindow) store('sidebar', !sidebarOpen);
     return { sidebarOpen: !sidebarOpen };
   });
 
@@ -81,7 +83,7 @@ export const toggleSidePanel = (): void =>
 
 export const openPalette = (palette: 'all' | 'commands' = 'all'): void => useUi.setState({ palette });
 export const openCapture = (text = '', folder?: string): void => useUi.setState({ capture: { text, folder } });
-export const toggleTalk = (): void => useUi.setState(({ talk }) => ({ talk: !talk }));
+export const toggleTalk = (): void => (isSideWindow ? void windowsApp.talk() : useUi.setState(({ talk }) => ({ talk: !talk })));
 export const openRun = (run: NonNullable<UiState['run']> = {}): void => useUi.setState({ run });
 
 let nextToast = 1;

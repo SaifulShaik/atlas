@@ -1,3 +1,6 @@
+import type { Where } from '../../shared/talk/where.ts';
+import { WORKSPACE } from './workspace.ts';
+
 /** What the Mac app offers its page. A browser has none of it, and neither has a phone. */
 interface Way {
   postMessage: (order: object) => Promise<unknown>;
@@ -53,3 +56,27 @@ export function onVoiceNews(hear: (news: VoiceNews) => void): () => void {
   addEventListener('atlas:voice', listen);
   return () => removeEventListener('atlas:voice', listen);
 }
+
+/** One view, and where its window should go. */
+export interface WindowWish extends Where {
+  path: string;
+  /** This window moves there, instead of a new one. */
+  isMain: boolean;
+}
+
+/** A window that shows one view, next to the one of Atlas. */
+export const isSideWindow = !!(window as { atlasSideWindow?: boolean }).atlasSideWindow;
+export const hasWindows = (): boolean => !isSideWindow && !!wayTo('atlasWindows');
+const ask = <T>(body: object): Promise<T> => wayTo('atlasWindows')?.postMessage(body) as Promise<T>;
+
+export const windowsApp = {
+  /** Says whether a screen was named that is not there. */
+  open: (windows: WindowWish[]) => ask<{ isMissing: boolean }>({ do: 'open', workspace: WORKSPACE, windows }),
+  /** Brings back the windows that were open the last time. */
+  restore: () => ask({ do: 'restore', workspace: WORKSPACE }),
+  apps: () => ask<{ apps: string[] }>({ do: 'apps' }).then(({ apps }) => apps),
+  /** The name of the app that opened, or null. */
+  launch: (name: string) => ask<{ name: string | null }>({ do: 'launch', name }).then((answer) => answer.name),
+  /** Talking happens in the first window. */
+  talk: () => ask({ do: 'talk' }),
+};

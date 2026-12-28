@@ -6,6 +6,7 @@ import { startPlugins, usePlugins } from '../features/plugins/host.ts';
 import { useWorkspaceCommands } from '../features/workspaces/commands.ts';
 import { cx } from '../lib/cx.ts';
 import { ON_PHONE } from '../lib/phone.ts';
+import { hasWindows, isSideWindow, windowsApp } from '../lib/macApp.ts';
 import { openCapture, openPalette, toggleSidebar, toggleTalk, useUi } from '../store/ui.ts';
 import { useVault } from '../store/vault.ts';
 import { AREAS_VIEW, DEFECTS_VIEW, greet, useWorkspaces } from '../store/workspaces.ts';
@@ -97,7 +98,7 @@ function Shell() {
         {run && <RunDialog />}
         <LinkPreview />
       </Suspense>
-      <Suspense fallback={null}>{ON_PHONE ? null : talk ? <Talk /> : asks && <CheckInHint />}</Suspense>
+      <Suspense fallback={null}>{ON_PHONE ? null : talk ? <Talk /> : asks && !isSideWindow && <CheckInHint />}</Suspense>
     </div>
   );
 }
@@ -112,6 +113,7 @@ export function App() {
   useEffect(() => (welcome ? undefined : listenForKeys()), [welcome]);
   useEffect(() => {
     if (status !== 'ready') return;
+    if (hasWindows()) void windowsApp.restore();
     if (!ON_PHONE) startPlugins();
     greet();
   }, [status]);
