@@ -31,6 +31,8 @@ For your own notes, run `npm start`. They live in `~/Atlas`. After that, `npm st
 
 **Keeps the mess in one place.** Press `Cmd J` or `Ctrl J` anywhere to write down a thought. Tidy up then goes through the inbox one note at a time and may suggest an area. You decide. Every step can be undone.
 
+**Listens when you talk.** Press `Cmd .` and say or type what is on your mind. Atlas splits it into tasks, events, steps of your routine and notes, puts each where it belongs and tells you what it did. "Undo that" takes it back. It answers "What's next?" and opens "my calendar and meeting notes for today" at once and without Claude. In the Mac app you can talk out loud, and views open on the screen you name. Your voice never leaves your Mac. [How that works](docs/guide.md#talking-to-atlas).
+
 **Collects your tasks.** A task is a line in any note, such as `- [ ] Ring the printer due:2027-03-05`. It turns up in Today when it is due. In the capture window you can type `friday` instead of the date.
 
 **Knows what you pay for and what is wrong.** Subscriptions remind you before a payment or the end of a trial. Defects turn their area of the brain red until they are solved.
