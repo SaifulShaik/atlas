@@ -65,6 +65,7 @@ test('subscriptions and defects belong to one workspace, in words that fit it', 
   await expect(page.getByRole('list', { name: 'Sales', exact: true })).toContainText('Slow');
   await switchTo(page, 'Kitewright', 'Ada');
   await expect(menu(page, 'Ada Personal')).toBeVisible();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
   await page.getByRole('link', { name: 'Things to fix' }).click();
   await page.getByLabel('What is wrong').fill('Health: my back hurts !!');
   await page.keyboard.press('Enter');
