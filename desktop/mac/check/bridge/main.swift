@@ -2,7 +2,7 @@ import AppKit
 import WebKit
 
 // Used by tests/server/mac-bridge.test.ts: a real page in a real web view, with the real way to the voice behind it.
-// The microphone and the voice only pretend. No window opens.
+// The microphone and the voice only pretend, and the window is never shown.
 final class PretendTalker: Talker {
   func status(_ done: @escaping ([String: Any]) -> Void) { done(["mic": "unasked"]) }
   func allow(_ done: @escaping () -> Void) { print("asked for the microphone"); done() }
@@ -23,7 +23,11 @@ let voice = Voice(makeEar: PretendEar.init, mouth: PretendMouth(), tell: { _ in 
 let bridge = Bridge(voice: voice, talker: PretendTalker(), isHome: { $0.scheme == home.scheme && $0.host == home.host && $0.port == home.port })
 let configuration = WKWebViewConfiguration()
 bridge.join(configuration)
+let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 200, height: 200), styleMask: [.titled], backing: .buffered, defer: false)
+let sides = SideWindows(main: { window }, home: { home }, adopt: { _ in }, onTalk: { print("talk") })
+sides.join(configuration)
 web = WKWebView(frame: NSRect(x: 0, y: 0, width: 200, height: 200), configuration: configuration)
+window.contentView = web
 web.load(URLRequest(url: URL(string: CommandLine.arguments[2])!))
 FileHandle.standardInput.readabilityHandler = { if $0.availableData.isEmpty { exit(0) } }
 app.run()
