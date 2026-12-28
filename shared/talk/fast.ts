@@ -1,0 +1,248 @@
+import type { AreaId, NotePath } from '../types.ts';
+import { stepNamed, type Step } from '../routines.ts';
+import { readDay, readTask } from '../tidy/thoughts.ts';
+import { lengthTo, readLength, TIME, timeFrom } from '../times.ts';
+
+/** Views that can be opened by name. */
+export type ViewName = 'brain' | 'company' | 'today' | 'tidy' | 'subscriptions' | 'defects' | 'ask' | 'skills' | 'review' | 'search' | 'settings';
+
+export type Target =
+  | { kind: 'view'; view: ViewName }
+  | { kind: 'calendar'; mode: 'day' | 'week' | 'month' | 'routine' | null; day: string | null }
+  /** The notes of the meetings of a day. */
+  | { kind: 'meetings'; day: string }
+  /** The note of a day. */
+  | { kind: 'daily'; day: string }
+  | { kind: 'area'; id: AreaId; name: string }
+  | { kind: 'note'; path: NotePath; title: string };
+
+export interface NewEvent {
+  title: string;
+  day: string;
+  start: number | null;
+  length: number | null;
+  meeting: boolean;
+}
+
+/** What a clear sentence asks for. Nothing here can take anything away. */
+export type Command =
+  | { do: 'open'; target: Target }
+  | { do: 'next' }
+  | { do: 'day'; day: string }
+  | { do: 'tasks' }
+  | { do: 'tick'; steps: Step[] }
+  | { do: 'task'; text: string; due: string | null }
+  | { do: 'event'; event: NewEvent }
+  | { do: 'undo' }
+  | { do: 'stop' };
+
+/** What the words can mean in this workspace. */
+export interface Known {
+  today: string;
+  areas: { id: AreaId; name: string }[];
+  /** Steps of today's routine. */
+  steps: Step[];
+  /** The one note somebody means by its name, or null. */
+  noteNamed: (words: string) => { path: NotePath; title: string } | null;
+}
+
+/** Longer than this is somebody thinking aloud, and that is for Claude. */
+const MOST_WORDS = 30;
+
+const WAKE = /^(?:(?:hey|hi|ok|okay|hello)[\s,]+)?atlas\b[\s,.!:]*/i;
+const PLEASE = /^(?:(?:please|now|then|and|so|ok|okay|um|uh|well|alright|all right)[\s,]+|(?:can|could|would|will) you (?:please )?|i(?:'d| would) like (?:you )?to |i want (?:you )?to |let's |go ahead and )+/i;
+const TAIL = /(?:[\s,]+(?:please|for me|now|thanks|thank you|atlas))+$/i;
+
+/** Takes off the name and the politeness. */
+export function core(text: string): string {
+  const calm = text.replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim().replace(WAKE, '').replace(PLEASE, '');
+  const end = (words: string): string => words.replace(/[\s.!?,;:]+$/, '');
+  return end(end(calm).replace(TAIL, ''));
+}
+
+const STARTS = String.raw`(?:open|show|bring up|pull up|go to|take me to|what(?:'s| is| do| are| have)|remind me|add|put|schedule|tick|check off|mark|undo|stop)\b`;
+/** Where one command ends and the next begins. "3 p.m. about the lease" goes on. */
+const SPLIT = new RegExp(String.raw`(?<!\b[ap]\.?m)[.?!;]+\s+(?=\S)|,?\s+(?:and then|then|and|also)\s+(?=(?:please\s+)?${STARTS})|,\s+(?=${STARTS})`, 'i');
+
+/** The commands in a sentence, in order. Null when any part of it is not clear, because then Claude hears all of it. */
+export function understand(text: string, known: Known): Command[] | null {
+  const words = core(text);
+  if (!words || words.split(' ').length > MOST_WORDS) return null;
+  const commands: Command[] = [];
+  for (const part of words.split(SPLIT).map(core).filter(Boolean)) {
+    const found = one(part, known);
+    if (!found) return null;
+    commands.push(...found);
+  }
+  return commands.length ? commands : null;
+}
+
+function one(text: string, known: Known): Command[] | null {
+  if (/^(?:stop(?: it| talking| listening)?|(?:be )?quiet|never ?mind|that's (?:all|it)(?: for now)?|(?:good)?bye(?: bye)?|good ?night|(?:thanks|thank you)(?:,? that's all)?|we're done|end(?: the)? conversation)$/i.test(text)) return [{ do: 'stop' }];
+  if (/^(?:undo(?: (?:that|this|it|the last (?:one|thing)))?|take (?:that|it) back|scrap that|(?:no,? )?(?:remove|delete) that(?: again)?)$/i.test(text)) return [{ do: 'undo' }];
+  return asked(text, known) ?? ticked(text, known) ?? opened(text, known) ?? added(text, known);
+}
+
+/* ---------- Questions ---------- */
+
+const NEXT = /^(?:(?:what's|whats|what is|what do i have|what have i got)(?: coming)?(?: up)? next(?: up)?(?: today)?|next up|what now)$/i;
+const TASKS = /^(?:what do i (?:have|need|still have) to do(?: today)?|what(?:'s| is) due(?: today)?|what(?:'s| is) on my (?:to[- ]?do )?list(?: today)?|what are my tasks(?: (?:for )?today)?)$/i;
+const ABOUT_DAY = /^(?:what|whats|what's|how|how's|do i have|is there|have i got)\b/i;
+const DAY_WORDS = /\b(?:on|have|got|happening|planned|calendar|schedule|agenda|day|doing|plans?)\b/i;
+const FILLER = /\b(?:what's|whats|how's|what|how|is|are|am|do|does|i|have|got|doing|on|my|the|schedule|calendar|agenda|day|looks?|looking|like|planned|happening|going|for|there|anything|plans?|coming up)\b/gi;
+
+function asked(text: string, { today }: Known): Command[] | null {
+  if (NEXT.test(text)) return [{ do: 'next' }];
+  if (TASKS.test(text)) return [{ do: 'tasks' }];
+  if (!ABOUT_DAY.test(text) || !DAY_WORDS.test(text)) return null;
+  const when = text.replace(/'s (?=calendar|schedule|agenda)/i, ' ').replace(FILLER, ' ').replace(/\s+/g, ' ').trim();
+  const day = when ? readDay(when, today) : today;
+  return day ? [{ do: 'day', day }] : null;
+}
+
+/* ---------- Ticks ---------- */
+
+const DONE = [
+  /^(?:tick(?: off)?|check off) (.+?)(?: off)?$/i,
+  /^mark (.+?)(?: as)? (?:done|complete|completed|finished)$/i,
+  /^i(?:'ve| have)?(?: just| already)? (?:did|done|finished|completed|took|taken|had) (.+)$/i,
+  /^(?:i'm )?(?:done|finished) with (.+)$/i,
+];
+const OWN = /^(?:my|the|a|some) /i;
+
+function ticked(text: string, { steps }: Known): Command[] | null {
+  const said = DONE.map((pattern) => pattern.exec(text)?.[1]).find(Boolean)?.replace(/ (?:today|this morning|this evening|tonight)$/i, '');
+  if (!said) return null;
+  const whole = stepNamed(steps, said.replace(OWN, ''));
+  const found = whole ? [whole] : said.split(/\s*,\s*(?:and\s+)?|\s+and\s+/i).map((name) => stepNamed(steps, name.replace(OWN, '')));
+  return found.every((step) => step !== null) ? [{ do: 'tick', steps: [...new Set(found)] }] : null;
+}
+
+/* ---------- Opening ---------- */
+
+const OPEN = /^(?:open(?: up)?|show(?: me)?|bring up|pull up|go to|take me to|let me see|switch to)\s+(.+)$/i;
+const VIEWS: [RegExp, ViewName][] = [
+  [/^(?:brain|graph|map)$/, 'brain'],
+  [/^(?:company|areas|life|overview)$/, 'company'],
+  [/^(?:today|to[- ]?dos?|to[- ]?do list|tasks?|task list)$/, 'today'],
+  [/^(?:inbox|tidy up)$/, 'tidy'],
+  [/^(?:subscriptions?|payments|bills)$/, 'subscriptions'],
+  [/^(?:defects?|issues|problems)$/, 'defects'],
+  [/^ask atlas$/, 'ask'],
+  [/^skills$/, 'skills'],
+  [/^(?:drafts?|waiting for (?:me|you)|reviews?)$/, 'review'],
+  [/^search$/, 'search'],
+  [/^(?:settings|preferences)$/, 'settings'],
+];
+
+/** Takes a day off the end or the front: "calendar for tomorrow", "Friday's meeting notes". */
+function withDay(text: string, today: string): { rest: string; day: string | null } {
+  const front = /^([\w ]+?)'s (.+)$/.exec(text);
+  const first = front && readDay(front[1]!, today);
+  if (first) return { rest: front[2]!, day: first };
+  const parts = text.split(' ');
+  // The longest day wins, so that "next friday" is not only "friday".
+  for (let i = 1; i < parts.length; i++) {
+    const day = readDay(parts.slice(i).join(' ').replace(/^(?:for|from|of|on) /, ''), today);
+    if (day) return { rest: parts.slice(0, i).join(' ').replace(/ (?:for|from|of|on)$/, ''), day };
+  }
+  return { rest: text, day: null };
+}
+
+function targetOf(name: string, day: string | null, known: Known): Target | null {
+  const text = name.replace(/^(?:(?:up|my|the|a|our) )+/i, '').replace(/ (?:view|page|tab)$/i, '');
+  const low = text.toLowerCase();
+  if (/^(?:calendar|schedule|agenda)$/.test(low)) return { kind: 'calendar', mode: day ? 'day' : null, day };
+  if (/^(?:week|month|day)$/.test(low)) return { kind: 'calendar', mode: low as 'week', day };
+  if (/^(?:routine|habits)$/.test(low)) return { kind: 'calendar', mode: 'routine', day: null };
+  if (/^(?:(?:notes (?:of|for|from) )?(?:the )?meetings?|meeting notes?)$/.test(low)) return { kind: 'meetings', day: day ?? known.today };
+  if (/^(?:daily note|journal|diary|day's note)$/.test(low) || (low === 'note' && day)) return { kind: 'daily', day: day ?? known.today };
+  const view = VIEWS.find(([pattern]) => pattern.test(low));
+  if (view) return { kind: 'view', view: view[1] };
+  const area = known.areas.find((one) => one.name.toLowerCase() === low);
+  if (area) return { kind: 'area', ...area };
+  const note = known.noteNamed(text) ?? known.noteNamed(text.replace(/ notes?$/i, ''));
+  return note && { kind: 'note', ...note };
+}
+
+function opened(text: string, known: Known): Command[] | null {
+  const said = OPEN.exec(text)?.[1];
+  if (!said) return null;
+  // A note can have an "and" in its name, or a day.
+  const whole = known.noteNamed(said.replace(/^(?:my|the) /i, ''));
+  if (whole) return [{ do: 'open', target: { kind: 'note', ...whole } }];
+  const names = said.split(/\s*,\s*(?:and\s+)?|\s+and\s+/i).filter(Boolean).map((name) => withDay(name, known.today));
+  // "My calendar and meeting notes for today" is about today twice.
+  const last = names.at(-1)!.day;
+  const targets = names.map(({ rest, day }) => targetOf(rest, day ?? last, known) ?? targetOf(rest, null, known));
+  return targets.every((target) => target !== null) ? targets.map((target) => ({ do: 'open', target })) : null;
+}
+
+/* ---------- Adding ---------- */
+
+const REMIND = /^(?:remind me to|remember to|don't let me forget to|add (?:a |the )?(?:new )?(?:task|to[- ]?do|reminder)(?: to|:)?|new task:?|to[- ]?do:) (.+)$/i;
+const ON_LIST = /^(?:add|put) (.+?) (?:to|on|in) (?:my|the) (?:(?:to[- ]?do|task) list|to[- ]?dos|tasks|list)(?: (.+))?$/i;
+const PUT = /^(?:add|put|schedule|create|make|set up|new|plan)\s+(.+)$/i;
+const IN_CALENDAR = /\s+(?:to|in|into|on) (?:my|the) (?:calendar|schedule|diary|agenda)\b/i;
+const EVENT = /^(?:an? |the |new )*(event|meeting|appointment)\b(?:\s+(called|named|titled|for|to|:))?\s*/i;
+
+const AT = new RegExp(String.raw`(?:^|\s)(?:(?:at|from)\s+)?${TIME}(?:\s*(?:-|–|to|until|till)\s*${TIME})?(?=[\s,]|$)`, 'i');
+const AT_NAME = /\s+at (noon|midday|midnight)\b/i;
+/** "at 3" is three in the afternoon for nearly everybody, and "at 9" is nine in the morning. */
+const AT_BARE = /\s+at (\d{1,2})(?::([0-5]\d))?(?=[\s,]|$)/i;
+const LONG = /\s+for (an hour|half an hour|(?:\d{1,2}\s*(?:h|hours?|hrs?))?\s*(?:\d{1,3}\s*(?:m|mins?|minutes?))?)(?=[\s,]|$)/i;
+
+/** Finds a time and a length in a sentence and takes them out. */
+export function takeTime(text: string): { rest: string; start: number | null; length: number | null } {
+  let rest = ` ${text}`;
+  let start: number | null = null;
+  let length: number | null = null;
+  const long = LONG.exec(rest);
+  if (long) {
+    length = /^an hour$/i.test(long[1]!) ? 60 : /^half/i.test(long[1]!) ? 30 : readLength(long[1]!);
+    if (length) rest = rest.replace(long[0], ' ');
+  }
+  const [at, name, bare] = [AT.exec(rest), AT_NAME.exec(rest), AT_BARE.exec(rest)];
+  if (at && timeFrom(at.slice(1, 7)) !== null) {
+    start = timeFrom(at.slice(1, 7));
+    const end = timeFrom(at.slice(7, 13));
+    if (at.slice(7, 13).some(Boolean) && end !== null) length = lengthTo(start!, end) || length;
+    rest = rest.replace(at[0], ' ');
+  } else if (name) {
+    start = /midnight/i.test(name[1]!) ? 0 : 720;
+    rest = rest.replace(name[0], ' ');
+  } else if (bare && Number(bare[1]) <= 23) {
+    const hour = Number(bare[1]);
+    start = (hour >= 1 && hour < 8 ? hour + 12 : hour) * 60 + Number(bare[2] ?? 0);
+    rest = rest.replace(bare[0], ' ');
+  }
+  return { rest: rest.replace(/\s+/g, ' ').trim(), start, length };
+}
+
+export const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** With a time it goes into the calendar, because a task only has a day. */
+function toDo(words: string, { today }: Known): Command[] | null {
+  const { rest, start, length } = takeTime(words);
+  const { text, due } = readTask(rest, today);
+  if (!text) return null;
+  if (start === null) return [{ do: 'task', text: capital(readTask(words, today).text), due: readTask(words, today).due }];
+  return [{ do: 'event', event: { title: capital(text), day: due ?? today, start, length, meeting: false } }];
+}
+
+function added(text: string, known: Known): Command[] | null {
+  const listedAs = ON_LIST.exec(text);
+  const words = listedAs ? [listedAs[1], listedAs[2]].filter(Boolean).join(' ') : REMIND.exec(text)?.[1];
+  if (words) return toDo(words, known);
+  const said = PUT.exec(text)?.[1];
+  if (!said) return null;
+  const event = EVENT.exec(said);
+  const inCalendar = IN_CALENDAR.test(said);
+  const { rest, start, length } = takeTime(said.replace(IN_CALENDAR, ''));
+  const { text: name, due } = readTask(rest, known.today);
+  if (start === null && !(due && (event || inCalendar))) return null;
+  // "A meeting with Ana" keeps the word. "A meeting called Ana" does not.
+  const title = name.replace(EVENT, (_, kind: string, called?: string) => (called ? '' : `${kind} `)).trim();
+  if (!title || (!event && !inCalendar && !/^schedule/i.test(text) && due === null)) return null;
+  return [{ do: 'event', event: { title: capital(title), day: due ?? known.today, start, length, meeting: /^meeting$/i.test(event?.[1] ?? '') } }];
+}
