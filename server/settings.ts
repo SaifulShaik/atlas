@@ -18,6 +18,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reminders: { days: REMIND_DAYS },
   remoteImages: false,
   skills: { model: '', starred: [], areas: {} },
+  talk: { model: 'haiku', morning: null, evening: null },
 };
 
 type Loose = Record<string, unknown>;
@@ -28,6 +29,9 @@ const flag = (value: unknown, fallback: boolean): boolean => (typeof value === '
 const pick = <T extends string>(value: unknown, options: readonly T[], fallback: T): T =>
   options.includes(value as T) ? (value as T) : fallback;
 const days = (value: unknown, fallback: number): number => (Number.isInteger(value) && Number(value) >= 0 && Number(value) <= 90 ? Number(value) : fallback);
+const model = (value: unknown, fallback: string): string => (typeof value === 'string' && /^[\w.:[\]-]{0,80}$/.test(value) ? value : fallback);
+/** A time of the day such as "07:30". Null switches it off, anything else changes nothing. */
+const time = (value: unknown, fallback: string | null): string | null => (value === null || (typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)) ? value : fallback);
 const strings = (value: unknown): string[] =>
   Array.isArray(value) ? [...new Set(value.filter((item): item is string => typeof item === 'string'))].slice(0, 2000) : [];
 const folder = (value: unknown, fallback: string): string => {
@@ -43,6 +47,7 @@ export function readSettings(input: unknown, base: Settings = DEFAULT_SETTINGS):
   const editor = object(from.editor);
   const reminders = object(from.reminders);
   const skills = object(from.skills);
+  const talk = object(from.talk);
   return {
     version: 1,
     name: text(from.name, base.name, 60),
@@ -67,12 +72,17 @@ export function readSettings(input: unknown, base: Settings = DEFAULT_SETTINGS):
     reminders: { days: days(reminders.days, base.reminders.days) },
     remoteImages: flag(from.remoteImages, base.remoteImages),
     skills: {
-      model: typeof skills.model === 'string' && /^[\w.:[\]-]{0,80}$/.test(skills.model) ? skills.model : base.skills.model,
+      model: model(skills.model, base.skills.model),
       starred: 'starred' in skills ? strings(skills.starred) : base.skills.starred,
       areas:
         'areas' in skills
           ? Object.fromEntries(Object.entries(object(skills.areas)).filter((pair): pair is [string, string] => typeof pair[1] === 'string'))
           : base.skills.areas,
+    },
+    talk: {
+      model: model(talk.model, base.talk.model),
+      morning: time(talk.morning, base.talk.morning),
+      evening: time(talk.evening, base.talk.evening),
     },
   };
 }

@@ -135,6 +135,13 @@ export interface Settings {
     /** Skill id to area id, for skills the sorter put in the wrong place. */
     areas: Record<string, AreaId>;
   };
+  talk: {
+    /** A quick and cheap one, because an answer should come at once. Empty means Claude Code's own default model. */
+    model: string;
+    /** Times such as "07:30" at which Atlas asks about the day. Null means never, and so it begins. */
+    morning: string | null;
+    evening: string | null;
+  };
 }
 
 /** Business and private life each get a folder of their own, and only one is open at a time. */
