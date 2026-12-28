@@ -43,6 +43,8 @@ For your own notes, run `npm start`. They live in `~/Atlas`. After that, `npm st
 
 **Keeps business and private life apart.** Each has a workspace with its own folder, and only one is open at a time. [How that works](docs/guide.md#business-and-private-life).
 
+**Holds your days together.** A calendar with your events, and a routine you build step by step and tick in Today. Both are plain notes.
+
 **Reaches your phone, if you want it to.** On a Mac, payments and dated tasks can go into Apple Reminders, which rings on your iPhone. You can also open Atlas itself on a phone in the same Wi-Fi, after connecting it once with a code. Both are off until you switch them on. [How that works](docs/guide.md#your-phone).
 
 **Can be extended.** [Write a plugin](docs/plugins.md) with a page or a command of its own. Plugins run in a closed room, and only after you switch them on.
