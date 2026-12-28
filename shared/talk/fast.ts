@@ -1,5 +1,6 @@
 import type { AreaId, NotePath } from '../types.ts';
 import type { CheckIn } from './checkin.ts';
+import { appNamed, readSearch, siteNamed, type SearchSite } from './apps.ts';
 import { stepNamed, type Step } from '../routines.ts';
 import { readDay, readTask } from '../tidy/thoughts.ts';
 import { takeWhere, type Where } from './where.ts';
@@ -19,7 +20,9 @@ export type Target =
   | { kind: 'area'; id: AreaId; name: string }
   | { kind: 'note'; path: NotePath; title: string }
   /** Another app of this Mac, by the name it has there. */
-  | { kind: 'app'; name: string };
+  | { kind: 'app'; name: string }
+  /** A well-known website, by its name. */
+  | { kind: 'site'; name: string };
 
 /** Words of somebody's own that open several things at once. Only the words are kept, so it can never do more than they can. */
 export interface Setup {
@@ -43,6 +46,9 @@ export type Command =
   /** Null when Atlas cannot tell what it should open. */
   | { do: 'setup'; name: string; say: string | null }
   | { do: 'next' }
+  | { do: 'search'; site: SearchSite; words: string }
+  /** Something to open that is neither here nor on this Mac. */
+  | { do: 'missing'; name: string }
   | { do: 'day'; day: string }
   | { do: 'tasks' }
   /** The day in short, as in the morning. */
@@ -87,7 +93,7 @@ export function core(text: string): string {
   return end(end(calm).replace(TAIL, ''));
 }
 
-const STARTS = String.raw`(?:open|show|bring up|pull up|go to|take me to|what(?:'s| is| do| are| have)|remind me|add|put|schedule|tick|check off|mark|undo|stop)\b`;
+const STARTS = String.raw`(?:open|launch|show|bring up|pull up|go to|take me to|what(?:'s| is| do| are| have)|remind me|add|put|schedule|tick|check off|mark|undo|stop)\b`;
 /** Where one command ends and the next begins. "3 p.m. about the lease" goes on. */
 const SPLIT = new RegExp(String.raw`(?<!\b[ap]\.?m)[.?!;]+\s+(?=\S)|,?\s+(?:and then|then|and|also)\s+(?=(?:please\s+)?${STARTS})|,\s+(?=${STARTS})`, 'i');
 
@@ -146,6 +152,8 @@ function one(text: string, known: Known): Command[] | null {
   if (name) return [{ do: 'name', name }];
   const outing = readOuting(text);
   if (outing) return [{ do: 'out', outing }];
+  const search = known.apps?.length ? readSearch(text) : null;
+  if (search) return [{ do: 'search', ...search }];
   return asked(text, known) ?? ticked(text, known) ?? opened(text, known) ?? added(text, known);
 }
 
@@ -188,7 +196,9 @@ function ticked(text: string, { steps }: Known): Command[] | null {
 
 /* ---------- Opening ---------- */
 
-const OPEN = /^(?:open(?: up)?|show(?: me)?|bring up|pull up|go to|take me to|let me see|switch to)\s+(.+)$/i;
+const OPEN = /^(?:open(?: up)?|launch|start(?: up)?|run|fire up|show(?: me)?|bring up|pull up|go to|take me to|let me see|switch to)\s+(.+)$/i;
+/** With these, nothing but opening can be meant. */
+const SURELY = /^(?:open(?: up)?|launch|pull up|bring up|fire up)\s/i;
 /** These mean opening only together with a place: "put my calendar on the monitor". */
 const MOVE = /^(?:put|move|throw|send|get)(?: up)?\s+(.+)$/i;
 const VIEWS: [RegExp, ViewName][] = [
@@ -219,9 +229,20 @@ function withDay(text: string, today: string): { rest: string; day: string | nul
   return { rest: text, day: null };
 }
 
+/** An app of this Mac, or else a website. A browser can open neither. */
+function outside(name: string, { apps }: Known): Target | null {
+  if (!apps?.length) return null;
+  const app = appNamed(name, apps);
+  if (app) return { kind: 'app', name: app };
+  const site = siteNamed(name);
+  return site ? { kind: 'site', name: site } : null;
+}
+
 function targetOf(name: string, day: string | null, known: Known): Target | null {
   const text = name.replace(/^(?:(?:up|my|the|a|our) )+/i, '').replace(/ (?:view|page|tab)$/i, '');
   const low = text.toLowerCase();
+  // "Notes" can be an app. "My notes" are the ones in Atlas, and the brain shows them all.
+  if (/^(?:all )?my notes$/i.test(name)) return { kind: 'view', view: 'brain' };
   if (/^(?:calendar|schedule|agenda)$/.test(low)) return { kind: 'calendar', mode: day ? 'day' : null, day };
   if (/^(?:week|month|day)$/.test(low)) return { kind: 'calendar', mode: low as 'week', day };
   if (/^(?:routine|habits)$/.test(low)) return { kind: 'calendar', mode: 'routine', day: null };
@@ -229,14 +250,15 @@ function targetOf(name: string, day: string | null, known: Known): Target | null
   if (/^(?:daily note|journal|diary|day's note)$/.test(low) || (low === 'note' && day)) return { kind: 'daily', day: day ?? known.today };
   const view = VIEWS.find(([pattern]) => pattern.test(low));
   if (view) return { kind: 'view', view: view[1] };
+  // "The Spotify app" is never a note about Spotify.
+  if (/ app(?:lication)?$/i.test(text)) return outside(name, known);
   const area = known.areas.find((one) => one.name.toLowerCase() === low);
   if (area) return { kind: 'area', ...area };
+  const exact = known.apps?.find((app) => app.toLowerCase() === low);
+  if (exact) return { kind: 'app', name: exact };
   const note = known.noteNamed(text) ?? known.noteNamed(text.replace(/ notes?$/i, ''));
   if (note) return { kind: 'note', ...note };
-  // "Notes" can be an app. "My notes" are the ones in Atlas.
-  const app = name.replace(/^(?:the |up )+/i, '').replace(/^apple | app$/gi, '').toLowerCase();
-  const found = known.apps?.find((one) => one.toLowerCase() === app);
-  return found ? { kind: 'app', name: found } : null;
+  return outside(name, known);
 }
 
 function opened(text: string, known: Known): Command[] | null {
@@ -244,7 +266,7 @@ function opened(text: string, known: Known): Command[] | null {
   if (!said) return null;
   // A note can have an "and" in its name, or a day.
   const whole = known.noteNamed(said.replace(/^(?:my|the) /i, ''));
-  if (whole) return [{ do: 'open', target: { kind: 'note', ...whole } }];
+  if (whole && !known.apps?.some((app) => app.toLowerCase() === whole.title.toLowerCase())) return [{ do: 'open', target: { kind: 'note', ...whole } }];
   const names = said.split(/\s*,\s*(?:and\s+)?|\s+and\s+/i).filter(Boolean).map((name) => {
     const { rest, where } = takeWhere(name);
     return { ...withDay(rest, known.today), where };
@@ -257,7 +279,7 @@ function opened(text: string, known: Known): Command[] | null {
   const commands: Command[] = [];
   for (const { rest, day, where } of names) {
     const target = targetOf(rest, day ?? last, known) ?? targetOf(rest, null, known);
-    if (!target) return null;
+    if (!target) return SURELY.test(text) && known.apps?.length && names.length === 1 && rest.split(' ').length <= 3 ? [{ do: 'missing', name: rest.replace(/^(?:(?:up|my|the) )+/i, '') }] : null;
     const there = where ?? place;
     const isHere = there?.screen === 'here' && !there.side && names.some((one) => one.where && one.where.screen !== 'here');
     commands.push({ do: 'open', target, ...(there && !isHere && { where: isSplit ? { ...there, side: 'split' } : there }) });

@@ -38,12 +38,13 @@ describe('where windows go', () => {
     expect(opens('put milk on my list')).toEqual(['task']);
   });
 
-  it('opens other apps by their exact names, and what is in Atlas first', () => {
+  it('opens other apps by their names and never by an address, and what is in Atlas first', () => {
     expect(opens('open Notes')).toEqual(['app Notes']);
     expect(opens('open Safari and my calendar')).toEqual(['app Safari', 'calendar']);
     expect(opens('open calendar')).toEqual(['calendar']);
     expect(opens('open visual studio code')).toEqual(['app Visual Studio Code']);
-    for (const text of ['open my notes', 'open Saf', 'open /Applications/Safari.app', 'open safari.com', 'run Safari', 'open Mail']) expect(opens(text), text).toBeNull();
+    expect(opens('run Safari')).toEqual(['app Safari']);
+    for (const text of ['open Saf', 'open /Applications/Safari.app', 'open safari.com', 'open Mail']) expect(opens(text), text).toEqual(['missing']);
     expect(opens('open Notes', { apps: [] })).toBeNull();
   });
 });
