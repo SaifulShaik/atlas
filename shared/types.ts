@@ -501,3 +501,6 @@ export type ServerEvent =
 export interface ApiError {
   error: { code: string; message: string; details?: unknown };
 }
+
+/** What comes back while Claude answers in a conversation. */
+export type TalkEvent = { type: 'text'; text: string } | { type: 'problem'; text: string } | { type: 'end' };
