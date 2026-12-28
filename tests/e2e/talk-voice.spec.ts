@@ -24,6 +24,7 @@ async function inMacApp(page: Page, { mic = 'yes', lack = null as string | null,
         window.app.lack = null;
         return { problem: null };
       },
+      voices: () => ({ voices: [{ id: 'a', name: 'Ana, Canada', isGood: false }, { id: 'b', name: 'Ben, Ireland', isGood: false }], voice: 'a' }),
       begin: () => {
         setTimeout(() => dispatchEvent(new CustomEvent('atlas:voice', { detail: { kind: 'state', state: 'listening' } })));
         return { problem: null };
@@ -115,4 +116,15 @@ test('says what is missing, and loads the speech model only after a click', asyn
   await page.getByRole('button', { name: 'Talk out loud' }).click();
   await expect(panel(page).getByRole('alert')).toContainText('macOS does not let Atlas use the microphone');
   expect(await orders(page)).toEqual(['status', 'download', 'status', 'allow']);
+});
+
+test('the settings offer the voices of the Mac, and open no microphone', async ({ page }) => {
+  await inMacApp(page, { mic: 'unasked' });
+  await page.goto('/settings/talk');
+  await expect(page.getByRole('main')).toContainText('Atlas understands English (Canada).');
+  await page.getByLabel('The voice of Atlas').selectOption('Ben, Ireland');
+  await expect.poll(async () => (await orders(page)).slice(-2)).toEqual(['choose', 'sample']);
+  await page.getByRole('button', { name: 'Hear it' }).click();
+  expect(await orders(page)).not.toContain('allow');
+  expect(await orders(page)).not.toContain('begin');
 });

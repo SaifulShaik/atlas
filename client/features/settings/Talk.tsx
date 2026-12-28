@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import type { CheckIn } from '../../../shared/talk/checkin.ts';
 import { commandKeys } from '../../app/commands.ts';
+import { hasVoice } from '../../lib/macApp.ts';
 import { updateSettings } from '../../store/actions.ts';
 import { toggleTalk } from '../../store/ui.ts';
 import { useSettings } from '../../store/vault.ts';
@@ -8,6 +9,7 @@ import { Button, Kbd, Switch, TextField } from '../../ui/index.ts';
 import { save } from './save.ts';
 import { SavedField } from './SavedField.tsx';
 import css from './settings.module.css';
+import { VoiceSettings } from './Voice.tsx';
 
 const modelProblem = (model: string): string | null => (/^[\w.:[\]-]{0,80}$/.test(model) ? null : 'Use letters, numbers, dots and dashes.');
 
@@ -32,6 +34,7 @@ export function TalkSettings() {
           <Kbd keys={commandKeys('talk')!} />
         </p>
       </div>
+      {hasVoice() ? <VoiceSettings /> : <p className={css.hint}>Talking out loud works in the Atlas app on a Mac.</p>}
       <div className={css.item}>
         <h3>Check-ins</h3>
         <p>At these times a small question waits in the corner. Nothing listens until you say yes.</p>
