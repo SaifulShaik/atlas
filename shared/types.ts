@@ -66,6 +66,16 @@ export interface Heading {
   line: number;
 }
 
+/** One line of a list in a routine. `shared/routines.ts` reads what it says. */
+export interface RoutineLine {
+  /** 1-based line in the file. */
+  line: number;
+  /** Without the mark of the list. */
+  text: string;
+  /** The heading it stands under, or "". */
+  part: string;
+}
+
 export interface NoteMeta {
   path: NotePath;
   /** File name without ".md". This is what people link to. */
@@ -89,6 +99,8 @@ export interface NoteMeta {
   modified: number;
   /** YAML front matter as plain data. */
   props: Record<string, unknown>;
+  /** The steps of a note with `type: routine`. */
+  routine?: RoutineLine[];
   /** Set when the front matter could not be read. */
   propsError: string | null;
   /** Hash of the file. Send it back when saving so nobody's edits get lost. */

@@ -1,5 +1,5 @@
 import { parse as parseYaml } from 'yaml';
-import type { Area, Heading, LinkRef, NoteMeta, Task } from './types.ts';
+import type { Area, Heading, LinkRef, NoteMeta, RoutineLine, Task } from './types.ts';
 import { areaOfPath } from './areas.ts';
 import { dirname, titleOf } from './paths.ts';
 import { parseTaskLine } from './tasks.ts';
@@ -204,6 +204,21 @@ function excerptOf(body: string, limit = 220): string {
   return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), limit * 0.6)).trimEnd()}…`;
 }
 
+/** Every line of a list that is not further in, with the heading it stands under. */
+export function routineLines(body: string, before = 0): RoutineLine[] {
+  const written = body.split('\n');
+  const list: RoutineLine[] = [];
+  let part = '';
+  maskCode(body).split('\n').forEach((line, i) => {
+    const heading = /^ {0,3}#{1,6}\s+(.*?)(?:\s+#+)?\s*$/.exec(line);
+    if (heading) part = plainText(heading[1]!);
+    else if (/^ ?(?:[-*+]|\d+[.)])\s+\S/.test(line)) list.push({ line: i + 1 + before, text: written[i]!.replace(/^ ?(?:[-*+]|\d+[.)])\s+/, '').trim(), part });
+  });
+  return list;
+}
+
+const isRoutine = (props: Record<string, unknown>): boolean => typeof props.type === 'string' && props.type.trim().toLowerCase() === 'routine';
+
 export interface ParseInput {
   path: string;
   content: string;
@@ -245,6 +260,7 @@ export function parseNote({ path, content, created, modified, rev, areas }: Pars
     created,
     modified,
     props: front.props,
+    ...(isRoutine(front.props) && { routine: routineLines(front.body, front.lines) }),
     propsError: front.error,
     rev,
   };
