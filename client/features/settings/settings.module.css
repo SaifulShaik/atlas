@@ -29,7 +29,7 @@
 }
 
 .sections a[aria-current] {
-  background: var(--accent-tint);
+  background: var(--pressed);
   color: var(--text);
   font-weight: 500;
 }
