@@ -196,3 +196,22 @@ test('a page can be dropped only when nothing would be lost', async ({ page }) =
   await expect(page.getByText(/^Not saved:/)).toBeVisible();
   expect(await mayGo()).toBe(false);
 });
+
+test('a conversation that is open but silent asks for nothing, and a closed one is not even loaded', async ({ page }) => {
+  const loaded: string[] = [];
+  page.on('request', (request) => loaded.push(request.url()));
+  await page.clock.install();
+  await page.goto('/today');
+  await expect(page.getByRole('main')).toBeVisible();
+  expect(loaded.filter((url) => url.includes('/features/talk/') || url.includes('/api/talk'))).toEqual([]);
+  await page.keyboard.press('ControlOrMeta+.');
+  await expect(page.getByRole('dialog', { name: 'Talk to Atlas' }).getByRole('textbox')).toBeVisible();
+  await page.evaluate(() => {
+    const counts = Object.assign(window, { asked: 0, drawn: 0 });
+    const ask = window.requestAnimationFrame;
+    window.requestAnimationFrame = (run) => (counts.asked++, ask.call(window, run));
+  });
+  const before = loaded.length;
+  expect(await during(page, 30)).toEqual(NOTHING);
+  expect(loaded.slice(before).filter((url) => url.includes('/api/talk'))).toEqual([]);
+});
