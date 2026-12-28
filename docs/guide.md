@@ -178,6 +178,14 @@ It needs macOS 26 and Apple's free speech model for the language of your Mac. If
 
 In Settings, Talk you can choose the voice. The ones that come with macOS are small. **Get the human voice** loads Kokoro, a free and open source voice that sounds like a person, together with the engine that speaks it. The download is about 330 MB and takes about 400 MB on the disk, and it needs a Mac with an Apple chip. It speaks English, on your Mac and without the internet. It uses about 650 MB of memory while a conversation goes on, and none three minutes later.
 
+### On mute
+
+Say "bye", "goodbye", "talk to you later", "go on mute" or "I'm talking to someone", and Atlas is quiet until you say "Hey Atlas" or open the conversation yourself. "Buy milk. Bye, Atlas" does both. On mute it says nothing by itself, not even hello when you come home. A job in the browser goes on, and Atlas tells you about it when you are back.
+
+### Tokens
+
+Settings, Talk shows how many tokens Claude has used for talking and for jobs in the browser: today, in the last days and since Atlas counts. "How many tokens did I use?" tells you. Clear commands use none. Typing in the conversation counts like talking. The numbers come from Claude Code and stay on this computer, without any words. Skills and other uses of Claude are not in them.
+
 ### Apps and websites
 
 In the Mac app, "Hey Atlas, open Chrome" opens the app. The name does not have to be complete: "Word", "Zoom" and "VS Code" work too. Well-known websites such as YouTube and Gmail open by their names, and "search YouTube for bread" or "google bread recipes" shows what they find. "Open up my calendar" brings the Calendar app of your Mac and the calendar of Atlas, and says what is on. With a screen or something else in the same sentence, only Atlas' own calendar opens.

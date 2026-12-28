@@ -272,3 +272,21 @@ test('"Hey Atlas" works on the brain, and the answer waits until the microphone 
     await expect(panel(page)).toBeHidden();
   }
 });
+
+test('a goodbye puts Atlas on mute until somebody calls it, and the tokens can be seen', async ({ page }) => {
+  await inMacApp(page, { wake: true });
+  await page.route('**/api/talk/usage', (route) => route.fulfill({ json: { '2020-01-01': { talk: { times: 1, fresh: 1000, again: 200, wrote: 34 }, jobs: { times: 0, fresh: 0, again: 0, wrote: 0 } } } }));
+  await page.goto('/company');
+  await page.evaluate(() => dispatchEvent(new CustomEvent('atlas:talk', { detail: "what's next?" })));
+  await expect(listening(page)).toBeVisible();
+  await tell(page, { kind: 'turn', text: "Hold on, I'm talking to someone." });
+  await expect(panel(page)).toBeHidden();
+  await expect(page.getByText('Atlas is on mute. Say "Hey Atlas" when you need it.')).toBeVisible();
+  const given = await orders(page);
+  expect(given.lastIndexOf('end')).toBeGreaterThan(given.lastIndexOf('begin'));
+  await page.evaluate(() => dispatchEvent(new CustomEvent('atlas:talk', { detail: '' })));
+  await expect(listening(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.goto('/settings/talk');
+  await expect(page.getByRole('row', { name: /Since Atlas counts/ })).toContainText('1,234');
+});
