@@ -31,7 +31,7 @@ const LONG_LATE = 7;
 const SETTLED = 7;
 
 /** Subscriptions and defects are found in their own views, so they need no links. */
-const hasPlace = ({ props }: NoteMeta): boolean => ['subscription', 'defect'].includes(textOf(props, 'type')?.toLowerCase() ?? '');
+const hasPlace = ({ props }: NoteMeta): boolean => ['subscription', 'defect', 'event', 'routine'].includes(textOf(props, 'type')?.toLowerCase() ?? '');
 
 export function looseEnds(notes: Iterable<NoteMeta>, graph: Graph, { folders }: Settings, today: string): LooseEnd[] {
   const ends: LooseEnd[] = [];
