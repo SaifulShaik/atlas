@@ -15,6 +15,18 @@
   height: 100%;
 }
 
+/* Everything around the brain steps back for a conversation. */
+.view > :not(.canvas, .card) {
+  transition: opacity var(--normal) var(--ease), visibility 0s, left var(--normal) var(--ease), right var(--normal) var(--ease);
+}
+
+.stage > :not(.canvas, h1) {
+  visibility: hidden;
+  opacity: 0;
+  transition-duration: var(--normal);
+  transition-delay: 0s, var(--normal), 0s, 0s;
+}
+
 /* ---------- Note under the pointer ---------- */
 
 .card {
@@ -66,18 +78,11 @@
 /* ---------- Nothing here yet ---------- */
 
 .first {
-  position: absolute;
-  z-index: 1;
-  bottom: var(--s6);
-  left: 50%;
   display: grid;
   justify-items: center;
   gap: var(--s3);
-  width: max-content;
-  max-width: calc(100% - 2 * var(--s4));
   color: var(--text-2);
   text-align: center;
-  translate: -50% 0;
 }
 
 /* ---------- Areas ---------- */
@@ -153,7 +158,6 @@
   z-index: 1;
   right: calc(var(--open) + var(--s3));
   bottom: var(--s3);
-  transition: right var(--normal) var(--ease);
 }
 
 /* The same width as NARROW in index.tsx. */
@@ -176,12 +180,9 @@
     right: var(--s2);
   }
 
+  .sheet > :global([data-home]),
   .sheet .areas,
   .sheet .menu {
     display: none;
-  }
-
-  .first {
-    bottom: 5rem;
   }
 }

@@ -1,5 +1,5 @@
 import { ArrowUp, Mic, MicOff, Square, X } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { hasVoice } from '../../lib/macApp.ts';
 import { useTalkState, type TalkState } from '../../store/talk.ts';
 import { useUi } from '../../store/ui.ts';
@@ -18,8 +18,11 @@ const EXAMPLES = ["What's my day?", 'Open my calendar and meeting notes for toda
 /** Words that were typed but not sent. Closing the panel by accident loses nothing. */
 let draft = '';
 
-/** A small panel over whatever is open. Mounted only while somebody talks. */
-export default function Talk() {
+/** What was asked last, and what came of it. The stage shows no more than that. */
+const latest = (entries: Entry[]): Entry[] => entries.slice(Math.max(0, entries.findLastIndex(({ who }) => who === 'you')));
+
+/** Mounted only while somebody talks. On the stage the words stand below the brain, anywhere else in a small panel. */
+export default function Talk({ isStage }: { isStage: boolean }) {
   const { entries, busy } = useTalk();
   const [text, setText] = useState(draft);
   const [problem, setProblem] = useState<string | null>(null);
@@ -43,7 +46,9 @@ export default function Talk() {
       onStop.delete(close);
       stopVoice();
       finish();
-      if (focused instanceof HTMLElement && focused.isConnected) focused.focus({ preventScroll: true });
+      // The side bar was hidden for the stage and lost the focus before this part was loaded.
+      const back = focused instanceof HTMLElement && focused !== document.body && focused.isConnected ? focused : document.querySelector<HTMLElement>('[data-talk]');
+      back?.focus({ preventScroll: true });
     };
   }, []);
   // "Hey Atlas, what's next?" opens the microphone and is the first thing that was said.
@@ -61,7 +66,7 @@ export default function Talk() {
   // The latest words stay in sight.
   useLayoutEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [entries, voice.words]);
+  }, [entries, voice.words, isStage]);
 
   const send = (words = text): void => {
     if (!words.trim()) return;
@@ -77,15 +82,15 @@ export default function Talk() {
   };
 
   return (
-    <section className={css.panel} role="dialog" aria-label="Talk to Atlas" onKeyDown={onKeyDown}>
+    <section className={isStage ? css.stage : css.panel} role="dialog" aria-label="Talk to Atlas" onKeyDown={onKeyDown}>
       <header className={css.head}>
         <h2>Talk to Atlas</h2>
         <IconButton label="End the conversation" icon={X} keys="escape" onClick={close} />
       </header>
       <div ref={log} className={css.log} role="log" aria-label="Conversation" tabIndex={0}>
-        {entries.length ? entries.map((entry) => <Line key={entry.id} entry={entry} />) : <Start onPick={send} />}
+        {entries.length ? (isStage ? latest(entries) : entries).map((entry) => <Line key={entry.id} entry={entry} />) : !(isStage && voice.words) && <Start onPick={send} />}
         {voice.words && (
-          <p className={cx(css.you, css.hearing)} aria-hidden>
+          <p className={cx(css.you, css.hearing)} data-long={lengthOf(voice.words)} aria-hidden>
             {voice.words}
           </p>
         )}
@@ -134,6 +139,9 @@ export default function Talk() {
   );
 }
 
+/** Long texts get smaller letters on the stage. */
+const lengthOf = (text: string): 1 | 2 | undefined => (text.length > 260 ? 2 : text.length > 110 ? 1 : undefined);
+
 const DOING: Record<TalkState, string> = { resting: 'Opening the microphone', listening: 'Listening', thinking: 'Thinking. The microphone is on', speaking: 'Talking. Say something to stop it' };
 
 /** Always there while the microphone is open. */
@@ -172,7 +180,7 @@ function Line({ entry }: { entry: Entry }) {
   if (who === 'atlas' && !text) return null;
   return (
     <div className={cx(css.line, who === 'you' && css.you, isProblem && css.problem)}>
-      <p>
+      <p data-long={lengthOf(text)}>
         <span className="sr-only">{who === 'you' ? 'You: ' : 'Atlas: '}</span>
         {text}
       </p>
@@ -180,7 +188,7 @@ function Line({ entry }: { entry: Entry }) {
         <div className={cx(css.saved, undone && css.undone)}>
           <ul aria-label={undone ? 'Taken back' : 'Saved'}>
             {saved.map(({ where, what, path }, i) => (
-              <li key={i}>
+              <li key={i} style={{ '--at': i } as CSSProperties}>
                 <span>{where}</span>
                 {path && !undone ? <NoteLink path={path}>{what}</NoteLink> : <span>{what}</span>}
               </li>

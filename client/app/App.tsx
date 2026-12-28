@@ -15,7 +15,7 @@ import { Button, Empty, IconButton, Skeleton } from '../ui/index.ts';
 import { commandKeys, listenForKeys } from './commands.ts';
 import { ErrorBoundary } from './ErrorBoundary.tsx';
 import { connect, loadVault } from './live.ts';
-import { toHref, useRoute } from './router.ts';
+import { toHref, useIsHome, useRoute } from './router.ts';
 import css from './shell.module.css';
 import { Sidebar } from './Sidebar.tsx';
 import { useTheme } from './theme.ts';
@@ -37,6 +37,8 @@ function Shell() {
   const { sidebarOpen, drawerOpen, palette, capture, run, talk } = useUi();
   const asks = useVault(({ settings }) => !!(settings.talk.morning || settings.talk.evening));
   const main = useRef<HTMLElement>(null);
+  const isHome = useIsHome();
+  const isStage = isHome && !!talk && !ON_PHONE;
   // The menu of the Mac app.
   useEffect(() => {
     const open = (event: Event): void => {
@@ -71,7 +73,7 @@ function Shell() {
   }, [drawerOpen]);
 
   return (
-    <div className={cx(css.shell, !sidebarOpen && css.collapsed, drawerOpen && css.drawer)}>
+    <div className={cx(css.shell, !sidebarOpen && css.collapsed, drawerOpen && css.drawer, isStage && css.stage)}>
       <a className={css.skip} href="#main" onClick={(event) => (event.preventDefault(), main.current?.focus())}>
         Skip to the content
       </a>
@@ -103,7 +105,7 @@ function Shell() {
         {run && <RunDialog />}
         <LinkPreview />
       </Suspense>
-      <Suspense fallback={null}>{ON_PHONE ? null : talk ? <Talk /> : asks && !isSideWindow && <CheckInHint />}</Suspense>
+      <Suspense fallback={null}>{ON_PHONE ? null : talk ? <Talk isStage={isStage} /> : asks && !isSideWindow && <CheckInHint />}</Suspense>
     </div>
   );
 }

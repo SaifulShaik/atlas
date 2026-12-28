@@ -5,7 +5,6 @@
   left: calc((100% - var(--open)) / 2);
   width: min(22rem, calc(100% - var(--open) - 7rem));
   translate: -50% 0;
-  transition: left var(--normal) var(--ease);
 }
 
 .field {
