@@ -146,6 +146,48 @@ export function startClaude(file: string, task: ClaudeTask, onLine: (line: strin
   return claude;
 }
 
+export interface ClaudeTalk {
+  /** The whole system prompt. */
+  rules: string;
+  /** An empty folder. */
+  cwd: string;
+  model: string;
+  budget: number;
+}
+
+/** A conversation gets no tools at all, no connectors and nothing of what else is set up in Claude Code. All it can do is answer. */
+export function talkArgs({ rules, model, budget }: Omit<ClaudeTalk, 'cwd'>): string[] {
+  return [
+    ...['-p', '--restricted', '--safe-mode', '--strict-mcp-config', '--no-session-persistence'],
+    ...['--tools', ''],
+    ...['--permission-prompts', 'none'],
+    ...['--max-budget-usd', String(budget)],
+    ...['--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages'],
+    // Thinking first would double the time until the first word.
+    ...['--effort', 'low'],
+    ...['--system-prompt', rules],
+    ...(model ? [`--model=${model}`] : []),
+  ];
+}
+
+export interface TalkProcess extends ClaudeProcess {
+  say: (text: string) => void;
+  /** Ends the answer, but not the conversation. */
+  interrupt: () => void;
+}
+
+/** Starts Claude Code for a whole conversation. It stays open and answers one message after the other. */
+export function startTalk(file: string, talk: ClaudeTalk, onLine: (line: string) => void): TalkProcess {
+  const { stdin, ...claude } = run(file, talkArgs(talk), talk.cwd, {}, onLine);
+  const send = (message: object): void => void (stdin.writable && stdin.write(`${JSON.stringify(message)}\n`));
+  let count = 0;
+  return {
+    ...claude,
+    say: (text) => send({ type: 'user', message: { role: 'user', content: text } }),
+    interrupt: () => send({ type: 'control_request', request_id: `stop-${++count}`, request: { subtype: 'interrupt' } }),
+  };
+}
+
 function run(file: string, args: string[], cwd: string, env: NodeJS.ProcessEnv, onLine: (line: string) => void): ClaudeProcess & { stdin: Writable } {
   // A group of its own lets us end the children too. Never through a shell.
   const child = spawn(...launch(file, args), { cwd, env: { ...cleanEnv(process.env), ...env }, stdio: 'pipe', detached: !WINDOWS, windowsHide: true });
