@@ -1,16 +1,14 @@
 import { minutesOf } from '../../../shared/times.ts';
-import { titleOf } from '../../../shared/paths.ts';
 import { toDay } from '../../../shared/dates.ts';
 import { allSteps, type Thing } from '../../../shared/schedule.ts';
 import type { Command, Known, Target } from '../../../shared/talk/fast.ts';
 import { sayReceipts } from '../../../shared/talk/receipt.ts';
 import { listed, onDay, sayDay, sayTime, sayWait } from '../../../shared/talk/words.ts';
-import { go, type Route } from '../../app/router.ts';
+import type { Route } from '../../app/router.ts';
 import { today } from '../../lib/time.ts';
 import { calendarOf, meetingNotesFor, nextThing, whatIsOn } from '../../store/calendar.ts';
-import { openDaily } from '../../store/actions.ts';
-import { openNote } from '../../store/tabs.ts';
 import { useVault } from '../../store/vault.ts';
+import { appNames, keepSetup, launch, openPlaces, type Opening } from './windows.ts';
 import { names, noteNamed, save, type Outcome, type Saved } from './save.ts';
 
 export interface Place {
@@ -29,7 +27,7 @@ export interface Told {
 export function known(): Known {
   const state = useVault.getState();
   const now = today();
-  return { today: now, areas: state.settings.areas, steps: allSteps(calendarOf(state, now)), noteNamed };
+  return { today: now, areas: state.settings.areas, steps: allSteps(calendarOf(state, now)), noteNamed, setups: state.settings.talk.setups, apps: appNames() };
 }
 
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
@@ -89,7 +87,7 @@ function sayTasks(): string {
 }
 
 /** The places a target stands for. The notes of the meetings can be several. A sentence says that there are none. */
-export function placesOf(target: Target): Place[] | string {
+export function placesOf(target: Exclude<Target, { kind: 'app' }>): Place[] | string {
   switch (target.kind) {
     case 'view':
       return [{ label: { brain: 'Brain', company: 'Areas', today: 'Today', tidy: 'Tidy up', subscriptions: 'Subscriptions', defects: 'Defects', ask: 'Ask Atlas', skills: 'Skills', review: 'Waiting for you', search: 'Search', settings: 'Settings' }[target.view], to: { view: target.view } }];
@@ -108,22 +106,13 @@ export function placesOf(target: Target): Place[] | string {
   }
 }
 
-/** Opens places in this window. The first one is the one to look at, so it comes last. */
-export async function openHere(places: Place[]): Promise<void> {
-  for (const { to } of places.toReversed()) {
-    const day = to.view === 'note' && !useVault.getState().notes.has(to.path) ? titleOf(to.path) : null;
-    if (day) await openDaily(day);
-    else if (to.view === 'note') openNote(to.path, { newTab: true });
-    else go(to);
-  }
-}
-
 /** Does what clear words asked for, in their order. */
-export async function carryOut(commands: Command[], open = openHere): Promise<Told> {
+export async function carryOut(commands: Command[]): Promise<Told> {
   const outcomes: Outcome[] = [];
   const said: string[] = [];
   const links: Place[] = [];
-  const opened: Place[] = [];
+  const opened: Opening[] = [];
+  const apps: string[] = [];
   for (const command of commands) {
     switch (command.do) {
       case 'task':
@@ -151,17 +140,29 @@ export async function carryOut(commands: Command[], open = openHere): Promise<To
         links.push({ label: 'Today', to: { view: 'today' } });
         break;
       case 'open': {
+        if (command.target.kind === 'app') {
+          apps.push(command.target.name);
+          break;
+        }
         const places = placesOf(command.target);
         if (typeof places === 'string') said.push(places);
-        else opened.push(...places);
+        else opened.push(...places.map((place) => ({ place, where: command.where })));
+        break;
       }
+      case 'setup':
+        if (command.say === null) said.push(`I can't tell what "${command.name}" should open. It can open views, notes and apps, by their names.`);
+        else {
+          outcomes.push(await keepSetup({ name: command.name, say: command.say }));
+          if ('saved' in outcomes.at(-1)!) said.push(`From now on, just say "${command.name}".`);
+        }
     }
   }
   if (opened.length) {
-    await open(opened);
-    said.push(`Here ${opened.length === 1 ? 'is' : 'are'} ${listed(opened.map(nameOf))}.`);
+    const other = await openPlaces(opened);
+    said.push(`Here ${opened.length === 1 ? 'is' : 'are'} ${listed(opened.map(({ place }) => nameOf(place)))}.`, other);
   }
-  return { text: [sayOutcomes(outcomes), ...said].filter(Boolean).join(' '), saved: savedOf(outcomes), links: [...links, ...opened] };
+  if (apps.length) said.push(await launch(apps));
+  return { text: [sayOutcomes(outcomes), ...said].filter(Boolean).join(' '), saved: savedOf(outcomes), links: [...links, ...opened.map(({ place }) => place)] };
 }
 
 const nameOf = ({ label, to }: Place): string => (to.view === 'note' ? label : to.view === 'calendar' ? (to.mode === 'routine' ? 'your routine' : 'your calendar') : label);
