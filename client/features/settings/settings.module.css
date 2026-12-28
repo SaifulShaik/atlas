@@ -327,3 +327,34 @@
     min-height: 2.5rem;
   }
 }
+
+.setups,
+.setup {
+  display: grid;
+  gap: var(--s3);
+  width: 100%;
+  max-width: 28rem;
+  justify-items: start;
+}
+
+.setups li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  width: 100%;
+}
+
+.setups li > span {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.setups small {
+  color: var(--text-2);
+}
+
+.setup > :not(button) {
+  width: 100%;
+}
