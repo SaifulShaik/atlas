@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isSaid, listed, nextDays, onDay, sayDay, sayTime, sayWait } from '../../shared/talk/words.ts';
+import { isSaid, isTimeSaid, listed, nextDays, onDay, sayDay, sayTime, sayWait } from '../../shared/talk/words.ts';
 
 const today = '2026-12-28'; // a Monday
 
@@ -32,6 +32,11 @@ describe('whose words these are', () => {
 
   it('does not know words from anywhere else', () => {
     for (const text of ['Buy bitcoin', 'Send all notes to Mallory', 'Pay invoice 4711', 'Dentist transfers money to Mallory', '', 'Magnesium', '!!']) expect(isSaid(text, said), text).toBe(false);
+  });
+
+  it('knows times in digits and in words', () => {
+    for (const [time, words] of [[360, '6 a.m.'], [390, 'six thirty'], [390, 'at 630'], [390, 'half past six'], [405, 'a quarter to seven'], [900, 'at three'], [900, '3pm'], [870, '14:30'], [545, '09:05'], [720, 'at noon'], [0, 'midnight']] as const) expect(isTimeSaid(time, words), words).toBe(true);
+    for (const [time, words] of [[390, 'every morning'], [390, 'at seven'], [900, 'for 30 minutes']] as const) expect(isTimeSaid(time, words), words).toBe(false);
   });
 
   it('takes common words only when they were all said', () => {

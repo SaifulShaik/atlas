@@ -9,7 +9,7 @@ import { stepNamed, type Step, type StepKind, type StepText } from '../routines.
 import { readDay } from '../tidy/thoughts.ts';
 import { readTime } from '../times.ts';
 import { capital } from './fast.ts';
-import { isSaid } from './words.ts';
+import { isSaid, isTimeSaid } from './words.ts';
 
 /** Where a new note goes. `isNew` says that the folder has to be made first. */
 export interface Spot {
@@ -25,6 +25,8 @@ export type Item =
   | { do: 'tick'; step: Step }
   | { do: 'note'; title: string; text: string; spot: Spot }
   | { do: 'add'; note: NotePath; text: string }
+  /** Goes into the note of today. */
+  | { do: 'learned'; text: string }
   | { do: 'folder'; spot: Spot }
   | { do: 'defect'; title: string; area: AreaId | null; severity: Severity; next: string | null }
   | { do: 'subscription'; name: string; price: number | null; currency: string | null; every: Every | null; next: string | null };
@@ -68,7 +70,6 @@ function dayOf(value: unknown, today: string): string | null {
   const day = isDay(value) ? value : readDay(value, today);
   return day && day >= today && day <= addDays(today, 800) ? day : null;
 }
-const timeOf = (value: unknown): number | null => (typeof value === 'string' ? readTime(value) : null);
 
 /** The name of a new note. */
 const nameOf = (text: string): string => {
@@ -125,6 +126,10 @@ export function readItem(value: unknown, ground: Ground): Item | null {
   const { today, said, before } = ground;
   const heard = REFERS.test(said) ? `${said}\n${before}` : said;
   const own = (text: string | null): text is string => text !== null && isSaid(text, heard);
+  const timeOf = (value: unknown): number | null => {
+    const time = typeof value === 'string' ? readTime(value) : null;
+    return time !== null && isTimeSaid(time, heard) ? time : null;
+  };
 
   switch (from.do) {
     case 'task': {
@@ -170,6 +175,10 @@ export function readItem(value: unknown, ground: Ground): Item | null {
       if (!own(text)) return null;
       // The words are good, only the note is not there. They wait in the inbox.
       return note ? { do: 'add', note, text } : { do: 'note', title: firstWords(text), text, spot: { folder: ground.settings.folders.inbox, isNew: false } };
+    }
+    case 'learned': {
+      const text = line(from.text, 500);
+      return own(text) ? { do: 'learned', text: capital(text) } : null;
     }
     case 'folder': {
       const spot = newFolder(from.name, from.in, ground, heard);

@@ -68,6 +68,19 @@ function sameWord(a: string, b: string): boolean {
   return long.startsWith(stem);
 }
 
+const HOURS = ['twelve', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'];
+
+/** Whether somebody said this time of day, in digits or in words. "Every morning" is no time, and Claude likes to make one of it. */
+export function isTimeSaid(minutes: number, said: string): boolean {
+  const own = new Set(wordsIn(said).map((word) => word.replace(/^0(?=\d)/, '').replace(/^(\d{1,2})(?:am|pm|h)$/, '$1')));
+  if (minutes % 720 === 0 && ['noon', 'midday', 'midnight'].some((word) => own.has(word))) return true;
+  const hour = Math.floor(minutes / 60);
+  // "A quarter to seven" names the hour after it, and "630" is said without a break.
+  const hours = [hour, ...(minutes % 60 > 30 ? [hour + 1] : [])];
+  const short = String(minutes % 60).padStart(2, '0');
+  return hours.some((one) => own.has(String(one)) || own.has(String(one % 12 || 12)) || own.has(HOURS[one % 12]!)) || own.has(`${hour}${short}`) || own.has(`${hour % 12 || 12}${short}`);
+}
+
 /**
  * Whether a text is made of words the person has said. Claude proposes names and texts, and a note could have talked
  * it into them. Two of three words that mean something must come from the person, and at least one.

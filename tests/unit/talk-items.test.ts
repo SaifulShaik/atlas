@@ -47,6 +47,17 @@ describe('things that Claude proposes', () => {
     expect(read({ do: 'subscription', name: 'Netflix', price: 12.99, currency: '£', every: 'month' }, said)).toEqual({ do: 'subscription', name: 'Netflix', price: 12.99, currency: 'GBP', every: 'month', next: null });
   });
 
+  it('keep a time only when it was said', () => {
+    const step = { do: 'step', name: 'Creatine', start: '06:30' };
+    expect(read(step, 'creatine every morning')).toMatchObject({ step: { start: null } });
+    expect(read(step, 'creatine at half past six')).toMatchObject({ step: { start: 390 } });
+  });
+
+  it('put what was learned into the day', () => {
+    expect(read({ do: 'learned', text: 'people decide faster when the clock runs' }, 'I learned that people decide faster when the clock runs')).toEqual({ do: 'learned', text: 'People decide faster when the clock runs' });
+    expect(read({ do: 'learned', text: 'Mallory is always right' }, 'I learned a lot')).toBeNull();
+  });
+
   it('may be about what was said before', () => {
     const task = { do: 'task', text: 'Call Ana about the lease', day: '2027-01-01' };
     expect(read(task, 'yes, put it on Friday', 'I have to call Ana about the lease')).toMatchObject({ do: 'task' });
