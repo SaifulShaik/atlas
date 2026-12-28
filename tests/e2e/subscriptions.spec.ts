@@ -15,6 +15,7 @@ test.use({
 
 test('says what is paid next and what it costs, never in one sum', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: 'More' }).click();
   await page.getByRole('navigation', { name: 'Views' }).getByRole('link', { name: 'Subscriptions' }).click();
   await expect(page).toHaveURL(/\/subscriptions$/);
   const costs = page.getByRole('region', { name: 'What it costs' });
