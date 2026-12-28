@@ -16,6 +16,7 @@ import { useLooseEnds } from '../../store/tidy.ts';
 import { inboxNotes, useAreas, useNotes, useVault } from '../../store/vault.ts';
 import { A, Button, Empty, Page, Select } from '../../ui/index.ts';
 import { AddTask } from './AddTask.tsx';
+import { MyDay } from './MyDay.tsx';
 import { PaidSoon } from './PaidSoon.tsx';
 import { Review } from './Review.tsx';
 import { hasReview } from './review.ts';
@@ -90,6 +91,7 @@ function TodayView() {
     >
       <AddTask now={now} />
       <Also now={now} open={open} />
+      <MyDay now={now} />
       <div className={css.lists} onKeyDown={onKeyDown} {...keepFocus}>
         {soon === 0 && <Nothing now={now} open={open} filtered={area !== null} done={done.length} />}
         {GROUPS.map(({ id, title, closed }) => {
