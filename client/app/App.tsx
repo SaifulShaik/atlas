@@ -6,7 +6,7 @@ import { startPlugins, usePlugins } from '../features/plugins/host.ts';
 import { useWorkspaceCommands } from '../features/workspaces/commands.ts';
 import { cx } from '../lib/cx.ts';
 import { ON_PHONE } from '../lib/phone.ts';
-import { hasWindows, isSideWindow, windowsApp } from '../lib/macApp.ts';
+import { hasHome, hasWindows, isSideWindow, windowsApp } from '../lib/macApp.ts';
 import { callTalk, openCapture, openPalette, toggleSidebar, toggleTalk, useUi } from '../store/ui.ts';
 import { useVault } from '../store/vault.ts';
 import { AREAS_VIEW, DEFECTS_VIEW, greet, useWorkspaces } from '../store/workspaces.ts';
@@ -48,6 +48,14 @@ function Shell() {
     };
     addEventListener('atlas:talk', open);
     return () => removeEventListener('atlas:talk', open);
+  }, []);
+  // Somebody came home. The Mac has said hello, and the conversation goes on here.
+  useEffect(() => {
+    if (!hasHome()) return;
+    const greet = (): void => void import('../features/talk/home.ts').then(({ takeGreeting }) => takeGreeting()).then((greeted) => greeted && useUi.setState({ talk: true, greeted }));
+    greet();
+    addEventListener('atlas:home', greet);
+    return () => removeEventListener('atlas:home', greet);
   }, []);
   const first = useRef(true);
   const plugin = usePlugins((state) => (route.view === 'plugin' ? state.pages[route.id]?.title : undefined));

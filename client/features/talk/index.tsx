@@ -5,7 +5,7 @@ import { useTalkState, type TalkState } from '../../store/talk.ts';
 import { useUi } from '../../store/ui.ts';
 import { A, Button, IconButton, NoteLink } from '../../ui/index.ts';
 import { cx } from '../../lib/cx.ts';
-import { begin, finish, interrupt, onStop, say, undo, useTalk, type Entry } from './talk.ts';
+import { begin, finish, interrupt, onStop, say, undo, useTalk, wasGreeted, type Entry } from './talk.ts';
 import { start } from './checkin.ts';
 import { likesVoice, loadModel, startVoice, stopVoice, useVoice } from './voice.ts';
 import { findApps } from './windows.ts';
@@ -28,6 +28,7 @@ export default function Talk({ isStage }: { isStage: boolean }) {
   const [problem, setProblem] = useState<string | null>(null);
   const voice = useVoice();
   const called = useUi((state) => state.called);
+  const greeted = useUi((state) => state.greeted);
   const field = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
 
@@ -51,6 +52,12 @@ export default function Talk({ isStage }: { isStage: boolean }) {
       back?.focus({ preventScroll: true });
     };
   }, []);
+  useEffect(() => {
+    if (greeted === null) return;
+    wasGreeted(greeted);
+    useUi.setState({ greeted: null });
+    if (likesVoice()) void startVoice();
+  }, [greeted]);
   // "Hey Atlas, what's next?" opens the microphone and is the first thing that was said.
   useEffect(() => {
     if (called === null) return;

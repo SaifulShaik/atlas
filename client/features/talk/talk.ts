@@ -93,6 +93,12 @@ export function tell(text: string, more: Partial<Entry> = {}): void {
   if (text) mouth.say(text);
 }
 
+/** The Mac has said this already, to somebody who came home. */
+export function wasGreeted(text: string): void {
+  add({ who: 'atlas', text });
+  news.push(`They just came home, and the app asked: ${text}`);
+}
+
 /** Takes back everything that one answer has saved. Without an entry it is the last one. */
 export async function undo(entry = saves.at(-1)?.entry): Promise<void> {
   const last = saves.find((one) => one.entry === entry);

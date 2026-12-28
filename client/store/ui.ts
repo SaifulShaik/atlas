@@ -49,6 +49,8 @@ interface UiState {
   talk: boolean | 'morning' | 'evening';
   /** What somebody said together with "Hey Atlas". Null for everything that was opened with a click or a key. */
   called: string | null;
+  /** What the Mac just said to somebody who came home. */
+  greeted: string | null;
   toasts: Toast[];
   dialog: ConfirmRequest | TextRequest | null;
 }
@@ -63,6 +65,7 @@ export const useUi = create<UiState>()(() => ({
   run: null,
   talk: false,
   called: null,
+  greeted: null,
   toasts: [],
   dialog: null,
 }));
