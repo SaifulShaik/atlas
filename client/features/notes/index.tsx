@@ -4,7 +4,7 @@ import type { NotePath } from '../../../shared/types.ts';
 import { dirname, titleOf } from '../../../shared/paths.ts';
 import { cx } from '../../lib/cx.ts';
 import { attempt, createNote } from '../../store/actions.ts';
-import { closeTab, hasActed, openNote, useTabs } from '../../store/tabs.ts';
+import { closeTab, hasActed, hasMoved, openNote, useTabs } from '../../store/tabs.ts';
 import { NARROW, toggleSidePanel, useUi } from '../../store/ui.ts';
 import { useGraph, useSettings, useVault } from '../../store/vault.ts';
 import { Button, Empty, Problem, Skeleton } from '../../ui/index.ts';
@@ -75,7 +75,7 @@ function Note({ session, path }: { session: Session; path: NotePath }) {
     opened.current = session;
     if (first || document.activeElement?.closest('[role=tablist]')) return;
     // A note needs a moment to open. Someone who does something else meanwhile keeps the focus there.
-    if (hasActed() && document.activeElement !== document.body) return;
+    if ((hasActed() || !hasMoved()) && document.activeElement !== document.body) return;
     if (isNew(session.path) && !session.text.trim()) title.current?.focus();
     else if (matchMedia('(pointer: fine)').matches) session.view?.focus();
   }, [ready, session]);

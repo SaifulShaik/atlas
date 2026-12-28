@@ -47,7 +47,14 @@ export function closeTab(path: NotePath): void {
 let acted = false;
 export const hasActed = (): boolean => acted;
 for (const kind of ['keydown', 'pointerdown']) addEventListener(kind, () => void (acted = true), true);
-useRoute.subscribe(() => void (acted = false));
+
+/** True once someone went somewhere. Until then the page only shows where it was opened, and nobody asked for a note. */
+let moved = false;
+export const hasMoved = (): boolean => moved;
+useRoute.subscribe(() => {
+  acted = false;
+  moved = true;
+});
 
 /** Told about new paths before the tabs and the address follow. The editor uses it to keep undo and unsaved text. */
 export const onMoved = new Set<(moved: Record<NotePath, NotePath>) => void>();

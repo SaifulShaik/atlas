@@ -321,3 +321,20 @@ test('hostile text does nothing', async ({ page, app }) => {
   }
   expect(outside, 'requests to other servers').toEqual([]);
 });
+
+test('a note that opens late takes no focus from somebody who is elsewhere already', async ({ page }) => {
+  let answer = (): void => {};
+  const waiting = new Promise<void>((resolve) => (answer = resolve));
+  await page.route('**/api/notes/Sales/**', async (route) => {
+    await waiting;
+    await route.continue();
+  });
+  await page.goto('/note/Sales/Acme.md');
+  // Without a key or a click, the way a screen reader moves.
+  const place = page.getByRole('tree').getByRole('treeitem').first();
+  await place.focus();
+  answer();
+  await expect(page.getByRole('textbox', { name: 'Text of the note' })).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(place).toBeFocused();
+});
