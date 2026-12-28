@@ -20,7 +20,7 @@ describe.skipIf(process.platform !== 'darwin' || !existsSync(SWIFT))('a conversa
   beforeAll(async () => {
     dir = await fs.mkdtemp(nodePath.join(os.tmpdir(), 'atlas-voice-'));
     const mac = nodePath.join(PROJECT, 'desktop/mac');
-    execFileSync(SWIFT, ['-swift-version', '5', nodePath.join(mac, 'Line.swift'), nodePath.join(mac, 'Voice.swift'), nodePath.join(mac, 'check/voice/main.swift'), '-o', nodePath.join(dir, 'check')], { stdio: 'pipe' });
+    execFileSync(SWIFT, ['-swift-version', '5', nodePath.join(mac, 'Line.swift'), nodePath.join(mac, 'Voice.swift'), nodePath.join(mac, 'check/Pretend.swift'), nodePath.join(mac, 'check/voice/main.swift'), '-o', nodePath.join(dir, 'check')], { stdio: 'pipe' });
   }, 180_000);
   afterEach(() => void app.kill());
   afterAll(() => fs.rm(dir, { recursive: true, force: true }));
@@ -97,6 +97,14 @@ describe.skipIf(process.platform !== 'darwin' || !existsSync(SWIFT))('a conversa
     order('hear hello there');
     await until(() => expect(news('ended').at(-1)).toEqual({ kind: 'ended', why: 'patience' }));
     expect(heard.filter((line) => line === 'closed')).toHaveLength(2);
+  });
+
+  it('says what came before the microphone was open', async () => {
+    await start();
+    order('begin', 'say How was your day?', 'rest');
+    await until(() => expect(state()).toBe('speaking'));
+    order('said', 'hear it was long');
+    await until(() => expect(turns()).toEqual(['it was long']));
   });
 
   it('ends at once, and hears nothing after that', async () => {

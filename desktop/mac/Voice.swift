@@ -28,6 +28,14 @@ protocol Mouth: AnyObject {
   func hush()
 }
 
+/// For a macOS that cannot turn speech into words by itself.
+final class DeafEar: Ear {
+  var onHeard: ((Heard) -> Void)?
+  func start(hints: [String], _ done: @escaping (String?) -> Void) { done("Talking out loud needs macOS 26 or newer.") }
+  func stop() {}
+  func endTurn(_ done: @escaping (String) -> Void) { done("") }
+}
+
 /// Knows a voice from the hum of a room. The room is what stays, so it is learned while listening.
 struct Gate {
   private(set) var floor: Float = -50
@@ -79,6 +87,8 @@ final class Voice {
   private var text = ""
   /// What was said lately. The microphone may hear it again.
   private var spoken: [String] = []
+  /// Sentences that came before the microphone was open.
+  private var early: [String] = []
   /// The page has said everything it wanted to say.
   private var isComplete = true
   private var lastLoud = Date.distantPast
@@ -109,14 +119,18 @@ final class Voice {
     let now = round
     let ear = makeEar()
     self.ear = ear
-    (text, spoken, gate, isComplete, isEnding, hasEcho) = ("", [], Gate(), true, false, false)
+    (text, spoken, early, gate, isComplete, isEnding, hasEcho) = ("", [], [], Gate(), true, false, false)
     state = .starting
     ear.onHeard = { [weak self] in if self?.round == now { self?.hear($0) } }
     ear.start(hints: hints) { [weak self] problem in
       guard let self, self.round == now, self.state != .resting else { return done(nil) }
       if let problem { self.end(nil); return done(problem) }
-      // The page may have begun to talk already.
-      if self.state == .starting { self.listen() }
+      let early = self.early
+      self.early = []
+      self.listen()
+      let wasComplete = self.isComplete
+      early.forEach(self.say)
+      if !early.isEmpty { self.isComplete = wasComplete }
       done(nil)
     }
   }
@@ -136,6 +150,7 @@ final class Voice {
   /// Another sentence of the answer.
   func say(_ sentence: String) {
     guard state != .resting else { return }
+    if state == .starting { isComplete = false; return early.append(sentence) }
     spoken = Array((spoken + [sentence]).suffix(12))
     isComplete = false
     timer?.cancel()
@@ -146,6 +161,7 @@ final class Voice {
   /// Stops talking. The page does this when an answer is interrupted.
   func hush() {
     guard state != .resting else { return }
+    early = []
     mouth.hush()
     if state == .speaking { think() }
   }
@@ -284,7 +300,7 @@ final class Voice {
 
 /// What a page may ask for. Everything else is refused.
 enum Order: Equatable {
-  case status, allow, download, end, hush, rest, sample
+  case status, voices, allow, download, end, hush, rest, sample
   case begin(hints: [String])
   case say(String)
   case choose(voice: String)
@@ -295,6 +311,7 @@ enum Order: Equatable {
     guard let body = body as? [String: Any], let name = body["do"] as? String else { return nil }
     switch name {
     case "status": return .status
+    case "voices": return .voices
     case "allow": return .allow
     case "download": return .download
     case "end": return .end
