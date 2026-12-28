@@ -1,11 +1,11 @@
-import { Brain, CalendarRange, ChevronDown, Hammer, Inbox, ListTodo, MessageCircleQuestionMark, MoonStar, Network, PanelLeft, Plus, Puzzle, Repeat, Search, Settings2, SquarePen, Stamp, Smartphone, SunMedium, TriangleAlert, Unplug, type LucideIcon } from 'lucide-react';
+import { AudioLines, Brain, CalendarRange, ChevronDown, Hammer, Inbox, ListTodo, MessageCircleQuestionMark, MoonStar, Network, PanelLeft, Plus, Puzzle, Repeat, Search, Settings2, SquarePen, Stamp, Smartphone, SunMedium, TriangleAlert, Unplug, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, type FocusEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { inboxNotes, isTemplate, useVault, type VaultState } from '../store/vault.ts';
 import { usePhone } from '../store/phone.ts';
 import { useOpenDefects } from '../store/records.ts';
 import { useRuns, waitingRuns } from '../store/runs.ts';
-import { openCapture, openPalette, toggleSidebar, useUi } from '../store/ui.ts';
+import { openCapture, openPalette, toggleSidebar, toggleTalk, useUi } from '../store/ui.ts';
 import { updateSettings } from '../store/actions.ts';
 import { AREAS_VIEW, defectCount, DEFECTS_VIEW, KIND, loadWorkspaces, openAddWorkspace, OVER, switchTo, useKind, useWorkspaces } from '../store/workspaces.ts';
 import Explorer from '../features/explorer/index.tsx';
@@ -131,6 +131,16 @@ function PhoneNote() {
   );
 }
 
+/** Opens the conversation from anywhere, and ends it. */
+function TalkButton() {
+  const open = useUi((state) => state.talk);
+  const start = (): void => {
+    useUi.setState({ drawerOpen: false });
+    toggleTalk();
+  };
+  return ON_PHONE ? null : <IconButton label="Talk to Atlas" icon={AudioLines} keys={commandKeys('talk')} aria-expanded={open} onClick={start} />;
+}
+
 export function Sidebar() {
   const demo = useVault((state) => state.info.demo);
   const online = useVault((state) => state.online);
@@ -155,9 +165,12 @@ export function Sidebar() {
           <span>Find anything</span>
           <Kbd keys="mod+k" />
         </button>
-        <Button icon={SquarePen} onClick={() => openCapture()}>
-          Capture a thought
-        </Button>
+        <div className={css.tell}>
+          <Button icon={SquarePen} onClick={() => openCapture()}>
+            Capture a thought
+          </Button>
+          <TalkButton />
+        </div>
       </div>
 
       <nav className={css.nav} aria-label="Views">

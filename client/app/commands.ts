@@ -1,4 +1,5 @@
 import {
+  AudioLines,
   Brain,
   CalendarDays,
   CalendarRange,
@@ -26,7 +27,7 @@ import { create } from 'zustand';
 import { APPLE, isWriting, matchesKeys } from '../lib/keys.ts';
 import { ON_PHONE, ONLY_ON_COMPUTER } from '../lib/phone.ts';
 import { createNote, openDaily, updateSettings } from '../store/actions.ts';
-import { openCapture, openPalette, toggleSidebar, toggleSidePanel, useUi } from '../store/ui.ts';
+import { openCapture, openPalette, toggleSidebar, toggleSidePanel, toggleTalk, useUi } from '../store/ui.ts';
 import { useVault } from '../store/vault.ts';
 import { go } from './router.ts';
 
@@ -53,6 +54,7 @@ const base: Command[] = [
   { id: 'find', title: 'Find a note or command', group: 'Do', icon: Search, keys: 'mod+k', alsoKeys: ['mod+o'], run: () => openPalette('all') },
   { id: 'commands', title: 'Show all commands', group: 'Do', icon: Search, keys: 'mod+shift+p', alsoKeys: ['mod+p'], run: () => openPalette('commands') },
   { id: 'capture', title: 'Capture a thought', group: 'Do', icon: SquarePen, keys: 'mod+j', words: 'quick add inbox jot', run: () => openCapture() },
+  { id: 'talk', title: 'Talk to Atlas', group: 'Do', icon: AudioLines, keys: 'mod+.', words: 'assistant speak voice say jarvis ask chat', run: toggleTalk },
   { id: 'new-note', title: 'Create a note', group: 'Note', icon: FilePlus2, keys: 'alt+n', words: 'new', run: () => createNote(useVault.getState().settings.folders.inbox) },
   { id: 'daily', title: "Open today's note", group: 'Note', icon: CalendarDays, keys: 'alt+d', words: 'daily journal', run: () => openDaily() },
   { id: 'go-brain', title: 'Brain', group: 'Go to', icon: Brain, keys: 'alt+1', words: 'graph map home', run: () => go({ view: 'brain' }) },
@@ -74,7 +76,7 @@ const base: Command[] = [
   { id: 'theme-dark', title: 'Use the dark theme', group: 'Look', icon: MoonStar, when: () => resolvedTheme() === 'light', run: () => updateSettings({ theme: 'dark' }) },
 ];
 
-const useCommandStore = create<{ commands: Command[] }>()(() => ({ commands: ON_PHONE ? base.filter(({ id }) => !ONLY_ON_COMPUTER.has(id.replace('go-', '')) && !id.startsWith('theme-')) : base }));
+const useCommandStore = create<{ commands: Command[] }>()(() => ({ commands: ON_PHONE ? base.filter(({ id }) => id !== 'talk' && !ONLY_ON_COMPUTER.has(id.replace('go-', '')) && !id.startsWith('theme-')) : base }));
 
 /** Adds commands to the palette and their shortcuts. Returns a function that removes them. */
 export function addCommands(commands: Command[]): () => void {

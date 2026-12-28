@@ -104,6 +104,15 @@
   flex: 1;
 }
 
+.tell {
+  display: flex;
+  gap: var(--s1);
+}
+
+.tell > button:first-child {
+  flex: 1;
+}
+
 .item {
   display: flex;
   align-items: center;

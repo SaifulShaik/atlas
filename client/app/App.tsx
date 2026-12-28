@@ -1,4 +1,4 @@
-import { Menu as MenuIcon, PanelLeft, Search, SquarePen } from 'lucide-react';
+import { AudioLines, Menu as MenuIcon, PanelLeft, Search, SquarePen } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import Capture from '../features/capture/index.tsx';
 import Palette from '../features/palette/index.tsx';
@@ -6,7 +6,7 @@ import { startPlugins, usePlugins } from '../features/plugins/host.ts';
 import { useWorkspaceCommands } from '../features/workspaces/commands.ts';
 import { cx } from '../lib/cx.ts';
 import { ON_PHONE } from '../lib/phone.ts';
-import { openCapture, openPalette, toggleSidebar, useUi } from '../store/ui.ts';
+import { openCapture, openPalette, toggleSidebar, toggleTalk, useUi } from '../store/ui.ts';
 import { useVault } from '../store/vault.ts';
 import { AREAS_VIEW, DEFECTS_VIEW, greet, useWorkspaces } from '../store/workspaces.ts';
 import { DialogHost, Toasts } from '../ui/Dialog.tsx';
@@ -23,6 +23,7 @@ import { renderView } from './views.tsx';
 const RunDialog = lazy(() => import('../features/skills/RunDialog.tsx'));
 const LinkPreview = lazy(() => import('../features/notes/LinkPreview.tsx'));
 const AddWorkspace = lazy(() => import('../features/workspaces/AddWorkspace.tsx'));
+const Talk = lazy(() => import('../features/talk/index.tsx'));
 const Welcome = lazy(() => import('../features/welcome/index.tsx'));
 
 const TITLES: Record<string, string> = { brain: 'Brain', today: 'Today', calendar: 'Calendar', tidy: 'Tidy up', subscriptions: 'Subscriptions', skills: 'Skills', review: 'Waiting for you', search: 'Search', settings: 'Settings', plugin: 'Plugin' };
@@ -31,7 +32,7 @@ function Shell() {
   useWorkspaceCommands();
   const route = useRoute((state) => state.route);
   const { name, kind } = useVault((state) => state.info);
-  const { sidebarOpen, drawerOpen, palette, capture, run } = useUi();
+  const { sidebarOpen, drawerOpen, palette, capture, run, talk } = useUi();
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
   const plugin = usePlugins((state) => (route.view === 'plugin' ? state.pages[route.id]?.title : undefined));
@@ -68,6 +69,7 @@ function Shell() {
         <strong className="truncate">{title}</strong>
         <IconButton label="Find anything" icon={Search} onClick={() => openPalette()} />
         <IconButton label="Capture a thought" icon={SquarePen} onClick={() => openCapture()} />
+        {!ON_PHONE && <IconButton label="Talk to Atlas" icon={AudioLines} aria-expanded={talk} onClick={toggleTalk} />}
       </div>
       <main className={css.main}>
         {!sidebarOpen && (
@@ -88,6 +90,7 @@ function Shell() {
         {run && <RunDialog />}
         <LinkPreview />
       </Suspense>
+      <Suspense fallback={null}>{talk && !ON_PHONE && <Talk />}</Suspense>
     </div>
   );
 }
