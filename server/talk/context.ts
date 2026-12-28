@@ -39,7 +39,10 @@ export function describeWorld({ notebook, settings }: Pick<Core, 'notebook' | 's
   const notes = notebook.list().filter(({ path }) => !inFolder(path, folders.templates));
   const today = toDay(now);
   const world = calendarOf(notes, settings.value, today);
-  const inRoutine = allSteps({ routines: world.routines.filter((routine) => isActive(routine, today)) });
+  const running = world.routines.filter((routine) => isActive(routine, today));
+  // One that begins later is talked about before that, too.
+  const later = running.length ? null : (world.routines.filter(({ starts }) => starts !== null && starts > today).sort((a, b) => a.starts!.localeCompare(b.starts!))[0] ?? null);
+  const inRoutine = allSteps({ routines: later ? [later] : running });
   const usable = notebook.folders.filter((folder) => !inFolder(folder, folders.templates) && !inFolder(folder, folders.files) && !inFolder(folder, folders.daily) && !areas.some((area) => area.folder === folder));
   const week = [2, 3, 4, 5, 6].flatMap((ahead) => {
     const day = addDays(today, ahead);
@@ -55,7 +58,7 @@ export function describeWorld({ notebook, settings }: Pick<Core, 'notebook' | 's
     block('Today', few(whatIsOn(world, today).map(sayThing), MOST.things), 'nothing'),
     block('Tomorrow', few(whatIsOn(world, addDays(today, 1)).map(sayThing), MOST.things), 'nothing'),
     block('Later this week', few(week, MOST.week), 'nothing'),
-    block('The routine', few(inRoutine.map((step) => `${writeStep({ ...step, days: EVERY_DAY })}${step.days.length < 7 ? ` (${daysText(step.days)})` : ''}${step.kind === 'step' ? '' : ` (${step.kind})`}`), MOST.things), 'there is no routine yet'),
+    block(later ? `The routine, which begins on ${later.starts}` : 'The routine', few(inRoutine.map((step) => `${writeStep({ ...step, days: EVERY_DAY })}${step.days.length < 7 ? ` (${daysText(step.days)})` : ''}${step.kind === 'step' ? '' : ` (${step.kind})`}`), MOST.things), 'there is no routine yet'),
     block('Open tasks', few(open.map(({ text, due }) => (due ? `${text} (due ${due})` : text)), MOST.tasks)),
     block('Notes, latest first', few(recent.map(({ title, folder }) => (folder ? `${title} (in ${folder})` : title)), MOST.notes)),
   ].join('\n\n');

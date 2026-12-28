@@ -49,6 +49,16 @@ describe('a conversation', () => {
     expect(calls[2]!.prompt).toContain('- Penhallow (in Sales)');
   });
 
+  it('knows a routine that begins later', async () => {
+    await server.write('Daily/Routines/Day.md', '---\ntype: routine\nstarts: 2999-01-01\n---\n\n## To take\n\n- Iron\n');
+    await eventually(() => expect(server.ctx.notebook.list().find(({ path }) => path === 'Daily/Routines/Day.md')?.props).toMatchObject({ starts: expect.anything() }));
+    await say('I take that at 8.');
+    const { prompt } = (await claude.calls())[0]!;
+    expect(prompt).toContain('The routine, which begins on 2999-01-01');
+    expect(prompt).toContain('- Iron');
+    expect(prompt).not.toContain('there is no routine yet');
+  });
+
   it('gives Claude no tools, no folder and nothing of the setup of this computer', async () => {
     await say('Hello');
     const [{ args, cwd, env }] = (await claude.calls()) as [Awaited<ReturnType<FakeClaude['calls']>>[number]];
