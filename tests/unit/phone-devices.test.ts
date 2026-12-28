@@ -36,6 +36,8 @@ describe('phones that may come in', () => {
     now += DAY;
     expect(devices.find(token)).toBeNull();
     expect(devices.all).toEqual([]);
+    // What was seen is written in the background. The folder goes after that.
+    await devices.setAddress(null);
   });
 
   it('are gone at once when removed', async () => {
