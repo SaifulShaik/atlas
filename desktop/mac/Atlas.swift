@@ -14,6 +14,10 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
   /// Answers what the server asks about reminders and the network.
   private lazy var line: Line = Line(store: Reminders(), follow: { [weak self] in self?.network.follow($0) }, send: { [hold] in try? hold.fileHandleForWriting.write(contentsOf: $0) })
   private lazy var network: NetworkWatch = NetworkWatch { [weak self] in self?.line.tell("network") }
+  private let sound = Sound()
+  private lazy var mouth = SpeakingMouth(sound: sound)
+  private lazy var voice = Voice(makeEar: { [sound] in App.makeEar(sound) }, mouth: mouth, tell: { [weak self] in self?.tellPage($0) })
+  private lazy var bridge = Bridge(voice: voice, talker: MacTalker(mouth: mouth), isHome: { [weak self] in self?.isHome($0) == true })
   private var titleWatch: NSKeyValueObservation?
   /// Counts while nobody can see the window.
   private var unseen: Timer?
@@ -28,6 +32,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     window.isReleasedWhenClosed = false
     window.delegate = self
     putEmptyPage()
+    watchForLeaving()
     window.center()
     window.setFrameAutosaveName("Atlas")
     window.makeKeyAndOrderFront(nil)
@@ -118,6 +123,45 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     NSApp.terminate(nil)
   }
 
+  // MARK: Talking
+
+  private static func makeEar(_ sound: Sound) -> Ear {
+    #if compiler(>=6.2)
+    if #available(macOS 26, *) { return MicrophoneEar(sound: sound) }
+    #endif
+    return DeafEar()
+  }
+
+  private func tellPage(_ news: [String: Any]) {
+    // Seen in the Dock too, while the window is behind another one.
+    if news["kind"] as? String == "state" { NSApp.dockTile.badgeLabel = news["state"] as? String == "resting" ? nil : "On" }
+    guard let url = web.url, isHome(url) else { return }
+    web.callAsyncJavaScript("dispatchEvent(new CustomEvent('atlas:voice', { detail: news }))", arguments: ["news": news], in: nil, in: .page)
+  }
+
+  /// Nobody is there, so nobody is listened to.
+  private func stopTalking() { voice.end("away") }
+
+  private func watchForLeaving() {
+    let center = NSWorkspace.shared.notificationCenter
+    for name in [NSWorkspace.screensDidSleepNotification, NSWorkspace.willSleepNotification, NSWorkspace.sessionDidResignActiveNotification] {
+      center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in self?.stopTalking() }
+    }
+    DistributedNotificationCenter.default().addObserver(forName: .init("com.apple.screenIsLocked"), object: nil, queue: .main) { [weak self] _ in self?.stopTalking() }
+  }
+
+  @objc private func talk() {
+    window.makeKeyAndOrderFront(nil)
+    NSApp.activate(ignoringOtherApps: true)
+    web.evaluateJavaScript("dispatchEvent(new Event('atlas:talk')); 0") { _, _ in }
+  }
+
+  /// The red button. The page goes on without anybody in front of it, but the microphone does not.
+  func windowWillClose(_ note: Notification) { stopTalking() }
+
+  /// Another page, or the same one again. Whoever began to talk is gone.
+  func webView(_ web: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { stopTalking() }
+
   // MARK: Closing
 
   /// The red button only hides the window, as in Mail. A click in the Dock brings it back.
@@ -142,7 +186,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
 
   /// Frees the memory of the page, unless the page says that something would be lost. Then it asks again later.
   private func dropPage() {
-    guard left == nil, let url = web.url, isHome(url), window.attachedSheet == nil else { return }
+    guard left == nil, let url = web.url, isHome(url), window.attachedSheet == nil, voice.state == .resting else { return }
     web.evaluateJavaScript("dispatchEvent(new Event('atlas:let-go', { cancelable: true }))") { answer, _ in
       guard answer as? Bool == true, self.unseen != nil, !self.quitting else { return }
       self.unseen?.invalidate()
@@ -162,6 +206,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
   func applicationShouldTerminate(_ app: NSApplication) -> NSApplication.TerminateReply {
     guard !quitting, home != nil else { quitting = true; return .terminateNow }
     quitting = true
+    stopTalking()
     // The page saves what was typed a moment ago when it hears this.
     if left == nil { web.evaluateJavaScript("dispatchEvent(new Event('pagehide')); 0") { _, _ in } }
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
@@ -175,7 +220,10 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
 
   /// A web view costs almost nothing until it loads something. The one before it goes, with all its memory.
   private func putEmptyPage() {
-    web = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
+    stopTalking()
+    let configuration = WKWebViewConfiguration()
+    bridge.join(configuration)
+    web = WKWebView(frame: .zero, configuration: configuration)
     web.navigationDelegate = self
     web.uiDelegate = self
     web.underPageBackgroundColor = .windowBackgroundColor
@@ -217,7 +265,10 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     if ["http", "https", "mailto", "tel"].contains(url.scheme?.lowercased() ?? "") { NSWorkspace.shared.open(url) }
   }
 
-  func webViewWebContentProcessDidTerminate(_ web: WKWebView) { web.reload() }
+  func webViewWebContentProcessDidTerminate(_ web: WKWebView) {
+    stopTalking()
+    web.reload()
+  }
 
   func webView(_ web: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
     let panel = NSOpenPanel()
@@ -245,7 +296,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
         item("Undo", Selector(("undo:")), "z"), item("Redo", Selector(("redo:")), "z", [.command, .shift]), .separator(),
         item("Cut", #selector(NSText.cut(_:)), "x"), item("Copy", #selector(NSText.copy(_:)), "c"), item("Paste", #selector(NSText.paste(_:)), "v"), item("Select All", #selector(NSText.selectAll(_:)), "a"),
       ]),
-      ("View", [item("Reload", #selector(reload), "r"), item("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control])]),
+      ("View", [item("Talk to Atlas", #selector(talk), "."), item("Reload", #selector(reload), "r"), item("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control])]),
       ("Window", [item("Close", #selector(NSWindow.performClose(_:)), "w"), item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m")]),
     ]
     let bar = NSMenu()
