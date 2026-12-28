@@ -176,7 +176,11 @@ Choose the microphone in the panel. macOS asks for permission the first time. Ta
 
 It needs macOS 26 and Apple's free speech model for the language of your Mac. If the model is missing, Atlas says so and offers the download. **"Hey Atlas"** is off at first. Switch it on in Settings, Talk to start a conversation without a key. It costs power: macOS keeps about 15% of one processor core busy for as long as a microphone is open. That is why it only waits while the Mac is charging, unless you switch that off. It also rests while the screen is locked, on low power and in calls.
 
-In Settings, Talk you can choose the voice. The best ones have to be loaded in the System Settings of your Mac, under Accessibility.
+In Settings, Talk you can choose the voice. The ones that come with macOS are small. **Get the human voice** loads Kokoro, a free and open source voice that sounds like a person, together with the engine that speaks it. The download is about 330 MB and takes about 400 MB on the disk, and it needs a Mac with an Apple chip. It speaks English, on your Mac and without the internet. It uses about 650 MB of memory while a conversation goes on, and none three minutes later.
+
+### Apps and websites
+
+In the Mac app, "Hey Atlas, open Chrome" opens the app. The name does not have to be complete: "Word", "Zoom" and "VS Code" work too. Well-known websites such as YouTube and Gmail open by their names, and "search YouTube for bread" or "google bread recipes" shows what they find. "Open up my calendar" brings the Calendar app of your Mac and the calendar of Atlas, and says what is on. With a screen or something else in the same sentence, only Atlas' own calendar opens. Atlas cannot click or type in other apps.
 
 ### When you come home
 
