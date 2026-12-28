@@ -24,6 +24,8 @@ To see what a workspace looks like after a year, run `npm run demo`. It opens an
 
 ## A day
 
+Atlas opens with the brain. Below it stand the step of your routine that is due, which you can tick right there, and what comes next. The sidebar holds the views for every day. The others are under **More**, which stays open if you leave it open.
+
 Open **Today** in the morning. It shows what is late and what is due. Do one of those things before you read your mail.
 
 When a thought turns up, press `Cmd J` (`Ctrl J` on Windows and Linux), type it and carry on. It lands in the inbox. A line such as `- [ ] call Ana friday` becomes a task with a day, and a list of thoughts can be saved as one note each. You can also drop in text files, pictures or a whole folder of old notes.
@@ -151,7 +153,9 @@ From Friday to Sunday, **Today** offers a weekly review. It shows what still wai
 
 ## Talking to Atlas
 
-Press `Cmd .` or `Ctrl .` anywhere, or choose the button next to **Capture a thought**. Then say or type what is on your mind, in your own words and as long as you like.
+Choose **Talk to Atlas** below the brain, or press `Cmd .` or `Ctrl .` anywhere. Then say or type what is on your mind, in your own words and as long as you like.
+
+From the brain, the conversation gets the whole window. The dots swell while you speak, a wave runs through them while Atlas thinks, and a pulse goes out with its words. When something was saved, a line draws to it and its area lights up. In every other view a small panel opens in the corner instead. `Escape` ends the conversation.
 
 **Clear words work at once**, cost nothing and need no Claude:
 
@@ -170,7 +174,9 @@ They are in English for now.
 
 Choose the microphone in the panel. macOS asks for permission the first time. Talk, and pause when you are done. Talk again to interrupt Atlas. It stops listening when you say "that's all", close the panel, or say nothing for half a minute. After that, the panel listens as soon as you open it, until you switch the microphone off there.
 
-It needs macOS 26 and Apple's free speech model for the language of your Mac. If the model is missing, Atlas says so and offers the download. In Settings, Talk you can choose the voice. The best ones have to be loaded in the System Settings of your Mac, under Accessibility.
+It needs macOS 26 and Apple's free speech model for the language of your Mac. If the model is missing, Atlas says so and offers the download. **"Hey Atlas"** is off at first. Switch it on in Settings, Talk to start a conversation without a key. It costs power: macOS keeps about 15% of one processor core busy for as long as a microphone is open. That is why it only waits while the Mac is charging, unless you switch that off. It also rests while the screen is locked, on low power and in calls.
+
+In Settings, Talk you can choose the voice. The best ones have to be loaded in the System Settings of your Mac, under Accessibility.
 
 ### Windows and screens
 
@@ -180,7 +186,7 @@ The Mac app can put views in windows of their own: "Open my calendar on my monit
 
 ## Ask Atlas
 
-**Ask Atlas** in the sidebar lets Claude work with your notes, without any skill. It needs [Claude Code](https://claude.com/claude-code) on your computer, signed in with your own account. Everything it makes waits under **Waiting for you** until you say yes.
+**Ask Atlas**, in the sidebar under **More**, lets Claude work with your notes, without any skill. It needs [Claude Code](https://claude.com/claude-code) on your computer, signed in with your own account. Everything it makes waits under **Waiting for you** until you say yes.
 
 - **Ask a question.** The answer links to the notes it comes from and lists what your notes do not say.
 - **Plan a week** or **Plan a month** of marketing. Say which day it starts and how many hours a week you have. You get a goal, ideas for the four stages (get noticed, get interest, get a yes, keep them), a schedule, numbers to watch and a list of what only you can answer. When you save the plan, its tasks have days, so they show up in **Today** and in the reminders on your phone. The next plan offers to take along what you did not get to.
