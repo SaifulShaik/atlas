@@ -48,6 +48,10 @@ export interface Picture {
   quiet: number;
   /** Bright marks that run along links: link, way from 0 to 1, strength. Four at most. */
   pulses: Float32Array;
+  /** What a conversation does to the dots, see mood.ts. */
+  mood: { look: Float32Array; rings: Float32Array };
+  /** Something was just saved: the area that lights up, the line that draws to the note, and their colour. */
+  landing: { region: number; light: number; color: Rgb; to: Float32Array; grown: number; line: number };
 }
 
 /** Draws the picture: with WebGL in scene.ts, or flat in flat.ts. */

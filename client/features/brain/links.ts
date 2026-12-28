@@ -13,6 +13,9 @@ export const HULL = {
 /** How high a link rises over it: a little for near notes, more for far ones. */
 export const LIFT = { near: 0.004, far: 0.03 };
 
+/** The lower end of the stem. The line to something new begins here. */
+export const STEM: Point = [0, -0.5, -0.1];
+
 const { abs, acos, hypot, max, min, PI, sin } = Math;
 
 /** How far the hull reaches from its centre in a direction of length 1. */

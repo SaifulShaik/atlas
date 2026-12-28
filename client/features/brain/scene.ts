@@ -13,16 +13,31 @@ import {
   Scene,
   WebGLRenderer,
 } from 'three';
-import { HULL, LIFT } from './links.ts';
+import { HULL, LIFT, STEM } from './links.ts';
+import { RINGS } from './mood.ts';
 import type { MakePainter, Picture } from './picture.ts';
 import { REGION_LIST } from './shape.ts';
-import { BODY, dotRadius, EYE_DISTANCE, FOG, markSize, SKIP } from './view.ts';
+import { BODY, CENTER, dotRadius, EYE_DISTANCE, FOG, markSize, SKIP } from './view.ts';
 
 const float = (value: number): string => value.toFixed(4);
 
 /** Pieces of a link. With thousands of links nobody sees a corner, but the graphics chip notices the work. */
 const piecesFor = (links: number): number => (links > 1500 ? 14 : 32);
 const PULSES = 4;
+
+/** The shape of one link: a band of so many pieces, before it is bent. */
+function strip(pieces: number): InstancedBufferGeometry {
+  const shape = new InstancedBufferGeometry();
+  const corners = new Float32Array((pieces + 1) * 4);
+  const index: number[] = [];
+  for (let i = 0; i <= pieces; i++) {
+    corners.set([i / pieces, -1, i / pieces, 1], i * 4);
+    if (i < pieces) index.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 2, 2 * i + 1, 2 * i + 3);
+  }
+  shape.setAttribute('position', new BufferAttribute(corners, 2));
+  shape.setIndex(index);
+  return shape;
+}
 
 /** The part every shader starts with. matter() does the same as in view.ts. */
 const COMMON = /* glsl */ `
@@ -65,12 +80,38 @@ uniform vec3 light;
 uniform float dotSize;
 uniform vec4 regions[${REGION_LIST.length}];
 uniform bool stipple;
+/** What a conversation does: swell, strength of the wave, its place, brightness. */
+uniform vec4 mood;
+/** Distance from the middle of the picture, and strength. */
+uniform vec2 rings[${RINGS}];
+/** Colour and strength of the area that lights up, and which one it is. */
+uniform vec4 flash;
+uniform float flashed;
 out vec4 color;
 out float radius;
 out float side;
 
+const vec3 MIDDLE = vec3(${CENTER.map(float)});
+
 void main() {
-  gl_Position = clip * vec4(position, 1.);
+  float swell = mood.x * (0.45 + 0.55 * extra.x);
+  float wave = 0.;
+  if (mood.y > 0.) {
+    // One crest at a time, from back to front. It bends with the folds.
+    float place = position.z * 0.85 + 0.09 * sin(position.y * 11. + abs(position.x) * 7.) + 0.05 * extra.x;
+    wave = 0.5 + 0.5 * cos(6.2832 * (place - mood.z));
+    wave *= wave * wave;
+  }
+  float ring = 0.;
+  if (rings[0].y + rings[1].y + rings[2].y > 0.) {
+    float away = length(cross(position - MIDDLE, normalize(eye - MIDDLE)));
+    for (int i = 0; i < ${RINGS}; i++) {
+      float d = (away - rings[i].x) * 11.;
+      ring += rings[i].y * exp(-d * d);
+    }
+  }
+  vec3 place = position + normal * (0.016 * swell + 0.007 * mood.y * wave + 0.012 * ring);
+  gl_Position = clip * vec4(place, 1.);
   float near = ${float(EYE_DISTANCE)} / gl_Position.w;
   vec3 way = normalize(eye - position);
   float face = dot(normal, way);
@@ -83,8 +124,10 @@ void main() {
   tone *= (0.42 + 0.58 * extra.x) * mix(0.68, 1., smoothstep(0.86, 1.15, near));
   vec4 region = regions[int(extra.y + 0.5)];
   float alpha = (tone * seen + 0.022 * (1. - seen)) * region.a;
-  color = vec4(region.rgb, min(1., alpha));
-  radius = dotSize * (0.86 + 0.32 * extra.x) * near * canvas.z;
+  float glow = abs(extra.y - flashed) < 0.5 ? flash.a : 0.;
+  alpha *= 1. + 0.5 * swell + mood.y * (1.1 * wave - 0.45) + 0.8 * ring + 0.4 * mood.w + 0.5 * glow;
+  color = vec4(mix(region.rgb, flash.rgb, 0.85 * glow), min(1., alpha));
+  radius = dotSize * (0.86 + 0.32 * extra.x) * (1. + 0.75 * swell + 0.4 * mood.y * wave + 0.6 * ring + 0.12 * mood.w + 0.25 * glow) * near * canvas.z;
   side = 2. * radius + 2.;
   gl_PointSize = side;
   if (alpha < 0.004) gl_Position = vec4(2., 2., 2., 1.);
@@ -190,6 +233,8 @@ in vec3 to;
 in float lit;
 uniform float quiet;
 uniform vec3 pulses[${PULSES}];
+/** Colour and strength of the line to something that was just saved. It has a lit of 2. */
+uniform vec4 thread;
 out vec4 color;
 /** Distance from the chosen note, from the middle of the line, and half its width. */
 out vec3 along;
@@ -234,7 +279,8 @@ void main() {
   float t = position.x;
   isLit = abs(lit);
   pulse = vec2(0.);
-  for (int i = 0; i < ${PULSES}; i++) if (abs(pulses[i].x - float(gl_InstanceID)) < 0.5 && pulses[i].z > 0.) pulse = pulses[i].yz;
+  bool isThread = isLit > 1.5;
+  for (int i = 0; i < ${PULSES}; i++) if (!isThread && abs(pulses[i].x - float(gl_InstanceID)) < 0.5 && pulses[i].z > 0.) pulse = pulses[i].yz;
   bool bright = lit != 0.;
   if (quiet < 0.004 && !bright && pulse.y == 0.) {
     gl_Position = vec4(2., 2., 2., 1.);
@@ -246,13 +292,13 @@ void main() {
   vec2 way = (next.xy / next.w - here.xy / here.w) * canvas.xy;
   if (t >= 0.97) way = -way;
   way /= max(length(way), 1e-4);
-  float width = (bright ? 0.62 : pulse.y > 0. ? 0.6 : 0.5) * canvas.z;
+  float width = (isThread ? 0.95 : bright ? 0.62 : pulse.y > 0. ? 0.6 : 0.5) * canvas.z;
   float wide = width + 1.;
   here.xy += vec2(-way.y, way.x) * position.y * wide * 2. / canvas.xy * here.w;
   gl_Position = here;
   float seen = clarity(p, ${float(SKIP)});
   along = vec3(lit < 0. ? 1. - t : t, position.y * wide, width);
-  color = bright ? vec4(accent, mix(0.34, 1., seen)) : vec4(ink, quiet * seen);
+  color = isThread ? vec4(thread.rgb, thread.a * mix(0.5, 1., seen)) : bright ? vec4(accent, mix(0.34, 1., seen)) : vec4(ink, quiet * seen);
   if (pulse.y > 0.) pulse.y *= seen;
 }
 `;
@@ -264,6 +310,7 @@ in vec3 along;
 flat in vec2 pulse;
 flat in float isLit;
 uniform float grown;
+uniform float threadGrown;
 uniform vec3 ink;
 out vec4 result;
 
@@ -271,7 +318,8 @@ void main() {
   float cover = clamp(along.z + 0.5 - abs(along.y), 0., 1.);
   float alpha = color.a;
   vec3 tone = color.rgb;
-  if (isLit > 0.) alpha *= mix(1., 0.22, smoothstep(0., 0.85, along.x)) * smoothstep(0., 0.06, grown * 1.06 - along.x);
+  if (isLit > 1.5) alpha *= smoothstep(0., 0.05, threadGrown * 1.05 - along.x);
+  else if (isLit > 0.) alpha *= mix(1., 0.22, smoothstep(0., 0.85, along.x)) * smoothstep(0., 0.06, grown * 1.06 - along.x);
   if (pulse.y > 0.) {
     float mark = pulse.y * smoothstep(0.13, 0., pulse.x - along.x) * step(along.x, pulse.x);
     tone = mix(tone, ink, mark);
@@ -282,7 +330,7 @@ void main() {
 }
 `;
 
-/** Draws the brain with WebGL in three draw calls: dots, links, notes. Throws when WebGL is not there. */
+/** Draws the brain with WebGL in three draw calls: dots, links, notes. A fourth shows what was just saved. Throws when WebGL is not there. */
 export const makeScene: MakePainter = (canvas, dots) => {
   const context = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false, stencil: false });
   if (!context) throw new Error('This browser has no WebGL.');
@@ -313,6 +361,12 @@ export const makeScene: MakePainter = (canvas, dots) => {
     quiet: { value: 0 },
     grown: { value: 0 },
     pulses: numbers(PULSES * 3),
+    mood: numbers(4),
+    rings: numbers(RINGS * 2),
+    flash: { value: [0, 0, 0, 0] },
+    flashed: { value: -1 },
+    thread: { value: [0, 0, 0, 0] },
+    threadGrown: { value: 0 },
   };
   const material = (vertexShader: string, fragmentShader: string): RawShaderMaterial =>
     new RawShaderMaterial({ vertexShader, fragmentShader, uniforms: shared, glslVersion: GLSL3, transparent: true, side: DoubleSide, depthTest: false, depthWrite: false });
@@ -330,8 +384,17 @@ export const makeScene: MakePainter = (canvas, dots) => {
   let linksShape = new InstancedBufferGeometry();
   const surface = new Points(dotsShape, material(DOTS_VERTEX, DOTS_FRAGMENT));
   const lines = new Mesh<InstancedBufferGeometry, RawShaderMaterial>(linksShape, material(LINKS_VERTEX, LINKS_FRAGMENT));
+  // One more link, from the stem to what was just saved. It is only drawn for that moment.
+  const threadEnd = new Float32Array(3);
+  const threadShape = strip(32);
+  threadShape.setAttribute('from', new InstancedBufferAttribute(new Float32Array(STEM), 3));
+  threadShape.setAttribute('to', new InstancedBufferAttribute(threadEnd, 3).setUsage(DynamicDrawUsage));
+  threadShape.setAttribute('lit', new InstancedBufferAttribute(new Float32Array([2]), 1));
+  threadShape.instanceCount = 1;
+  const threadLine = new Mesh(threadShape, lines.material);
   const marks = new Points(notesShape, material(NOTES_VERTEX, NOTES_FRAGMENT));
-  for (const object of [surface, lines, marks]) {
+  const objects = [surface, lines, threadLine, marks];
+  for (const object of objects) {
     object.frustumCulled = false;
     scene.add(object);
   }
@@ -361,16 +424,7 @@ export const makeScene: MakePainter = (canvas, dots) => {
       marks.geometry = notesShape;
       marks.visible = notes.count > 0;
 
-      linksShape = new InstancedBufferGeometry();
-      const pieces = piecesFor(links.count);
-      const strip = new Float32Array((pieces + 1) * 4);
-      const index: number[] = [];
-      for (let i = 0; i <= pieces; i++) {
-        strip.set([i / pieces, -1, i / pieces, 1], i * 4);
-        if (i < pieces) index.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 2, 2 * i + 1, 2 * i + 3);
-      }
-      linksShape.setAttribute('position', new BufferAttribute(strip, 2));
-      linksShape.setIndex(index);
+      linksShape = strip(piecesFor(links.count));
       linksShape.setAttribute('from', new InstancedBufferAttribute(links.from, 3));
       linksShape.setAttribute('to', new InstancedBufferAttribute(links.to, 3));
       linksShape.setAttribute('lit', new InstancedBufferAttribute(links.lit, 1).setUsage(DynamicDrawUsage));
@@ -399,10 +453,22 @@ export const makeScene: MakePainter = (canvas, dots) => {
       shared.quiet.value = picture.quiet;
       shared.grown.value = picture.grown;
       shared.pulses.value = picture.pulses;
+      const { mood, landing } = picture;
+      shared.mood.value = mood.look;
+      shared.rings.value = mood.rings;
+      shared.flash.value.splice(0, 4, ...landing.color, landing.light);
+      shared.flashed.value = landing.region;
+      shared.thread.value.splice(0, 4, ...landing.color, landing.line);
+      shared.threadGrown.value = landing.grown;
+      threadLine.visible = landing.line > 0;
+      if (threadLine.visible && landing.to.some((value, axis) => value !== threadEnd[axis])) {
+        threadEnd.set(landing.to);
+        threadShape.getAttribute('to').needsUpdate = true;
+      }
       renderer.render(scene, camera);
     },
     dispose() {
-      for (const object of [surface, lines, marks]) {
+      for (const object of objects) {
         object.geometry.dispose();
         object.material.dispose();
       }

@@ -1,6 +1,8 @@
+import type { TalkState } from '../../store/talk.ts';
 import { makeFlat } from './flat.ts';
 import { Labels, type LabelSource } from './labels.ts';
 import type { Brain } from './load.ts';
+import { Mood } from './mood.ts';
 import { FORMS, readColors, regionColor, type Painter, type Picture } from './picture.ts';
 import { placesOf } from './place.ts';
 import { makeScene } from './scene.ts';
@@ -24,6 +26,13 @@ const GROW_TIME = 650;
 const LINKED = 1.45;
 const PULSE_TIME = 1100;
 const QUIET_REGION = 0.3;
+/** How bright notes stay, and how much of the links, while a conversation has the stage. */
+const ASIDE = { notes: 0.4, links: 0.4 };
+/** Milliseconds for something that was saved: the line draws, the area lights up, and both go. */
+const LAND_TIME = 1500;
+const LAND_GROW = 650;
+/** More at once would be a firework. */
+const MOST_LANDINGS = 3;
 /** Marks with a form of their own are at least this large, in CSS pixels. */
 const SMALLEST = { subscription: 7, soon: 10, defect: 8 };
 
@@ -99,6 +108,14 @@ export class Stage {
   private press: { x: number; y: number; moved: boolean } | null = null;
   private pointer: { x: number; y: number } | null = null;
   private pinch = 0;
+  /** Where the canvas began on the screen. */
+  private left: number | null = null;
+  private readonly mood = new Mood();
+  /** Notes with something new in them that still have to be shown. */
+  private landings: string[] = [];
+  private landedAt = 0;
+  /** The note that is shown right now, or -1. */
+  private landed = -1;
   private hoverAt = { x: 0, y: 0 };
 
   constructor(host: HTMLElement, labelLayer: HTMLElement, brain: Brain) {
@@ -126,6 +143,8 @@ export class Stage {
       grown: 0,
       quiet: 0,
       pulses: new Float32Array(12),
+      mood: this.mood,
+      landing: { region: -1, light: 0, color: [1, 1, 1], to: new Float32Array(3), grown: 0, line: 0 },
     };
     this.anchorPoints = REGION_LIST.map((_, region) => this.middleOfRegion(region));
     this.anchors = REGION_LIST.map((region) => ({ region, x: 0, y: 0, front: false }));
@@ -179,6 +198,12 @@ export class Stage {
       if (this.view.clarity(...at) < 0.6) this.turnTo(face);
     }
     if (before.resetKey !== props.resetKey && !first) this.reset();
+    if (!!before.talk !== !!props.talk) {
+      // Large and whole for the conversation. After it the brain rests, until someone touches it.
+      if (props.talk) this.zoomAim = 1;
+      else this.touchedAt = performance.now() - REST - SHOW;
+      this.aim();
+    }
     // Switched on, it shows right away what that means.
     if (props.spin && !before.spin) this.touchedAt = performance.now() - REST;
     this.aimSpace();
@@ -187,6 +212,19 @@ export class Stage {
       this.finishTurn();
     }
     this.wake();
+  }
+
+  /** How the conversation goes, for the dots. */
+  hear(state: TalkState, level: number): void {
+    this.mood.hear(state, level);
+    this.next();
+  }
+
+  /** Something was saved in these notes: their areas light up, one after the other. None ends it. */
+  land(ids: readonly string[]): void {
+    this.landings = ids.slice(0, MOST_LANDINGS);
+    if (!ids.length && this.landed >= 0) this.landedAt = Math.min(this.landedAt, performance.now() - LAND_TIME + 300);
+    this.next();
   }
 
   /** Works out where the brain should stand, next to what covers the edges. */
@@ -244,6 +282,7 @@ export class Stage {
     picture.chosen = chosenId === undefined ? -1 : (places.get(chosenId) ?? -1);
     picture.hovered = -1;
     picture.pulses.fill(0);
+    this.endLanding();
     this.levelAims = new Float32Array(nodes.length);
     this.labels.clear();
     this.painter.replace(picture);
@@ -259,6 +298,7 @@ export class Stage {
       if (chosen >= 0) level = near.has(i) ? LINKED : i === chosen ? 1 : 0.32;
       else if (matches) level = matches.has(node.id) ? 1 : 0.12;
       else if (highlight) level = node.region === highlight ? 1 : 0.2;
+      else if (this.props.talk) level = i === this.landed ? 1 : ASIDE.notes;
       this.levelAims[i] = level;
     });
     REGION_LIST.forEach((region, i) => {
@@ -270,7 +310,7 @@ export class Stage {
     });
     this.pairs.forEach(([a, b], i) => (links.lit[i] = a === chosen ? 1 : b === chosen ? -1 : 0));
     const share = clamp(1.9 / Math.sqrt(Math.max(1, links.count)), 0.03, 0.17);
-    this.quietAim = share * (chosen >= 0 ? 0.35 : highlight || matches ? 0.25 : 1) * (colors.light ? 1.1 : 1);
+    this.quietAim = share * (chosen >= 0 ? 0.35 : highlight || matches ? 0.25 : this.props.talk ? ASIDE.links : 1) * (colors.light ? 1.1 : 1);
     // Names: the chosen note, its neighbours, then the notes with most links.
     const byLinks = this.nodes.map((_, i) => i).sort((a, b) => this.nodes[b]!.degree - this.nodes[a]!.degree || (this.nodes[a]!.id < this.nodes[b]!.id ? -1 : 1));
     this.order = [...(chosen >= 0 ? [chosen] : []), ...byLinks.filter((i) => near.has(i)), ...byLinks.filter((i) => !near.has(i) && i !== chosen && this.levelAims[i]! >= 1)];
@@ -348,8 +388,8 @@ export class Stage {
       if (this.pointer && !this.press) this.hover();
       this.names.resting = pace === 'rest';
       this.painter.draw(view, picture);
-      const most = props.labels === 'all' ? 70 : props.labels === 'none' ? (picture.chosen >= 0 ? 1 : 0) : picture.chosen >= 0 ? 14 : 7;
-      if (this.labels.place(view, this.order, most, this.names, this.still ? 1000 : passed)) this.dirty = true;
+      const most = this.quietly ? (this.landed >= 0 ? 1 : 0) : props.labels === 'all' ? 70 : props.labels === 'none' ? (picture.chosen >= 0 ? 1 : 0) : picture.chosen >= 0 ? 14 : 7;
+      if (this.labels.place(view, this.quietly ? (this.landed >= 0 ? [this.landed] : []) : this.order, most, this.names, this.still ? 1000 : passed)) this.dirty = true;
       if (props.onAnchors) this.reportAnchors(props.onAnchors);
     } else if (this.pointer && !this.press) this.hover();
     if (pace === 'slow') this.sleep(SLOW);
@@ -370,12 +410,19 @@ export class Stage {
   /** Nothing moves now. Says how long until the next thing starts by itself, so waiting costs nothing. */
   private quietFor(now: number): number {
     const pulses = this.lively(now) && !this.still && this.picture.links.count > 0;
-    return Math.max(0, Math.min(this.restEnds, pulses ? this.nextPulse : Infinity) - now) + 1;
+    // With reduced motion a lit area stands still until its time is over.
+    const landing = this.landed >= 0 ? this.landedAt + LAND_TIME : Infinity;
+    return Math.max(0, Math.min(this.restEnds, landing, pulses ? this.nextPulse : Infinity) - now) + 1;
   }
 
   /** True for a short time after the last touch, in the window someone works in. Only then does anything move by itself. */
   private lively(now: number): boolean {
-    return !!this.props.spin && !this.behind && now - this.touchedAt < REST + SHOW;
+    return !!this.props.spin && !this.props.talk && !this.behind && now - this.touchedAt < REST + SHOW;
+  }
+
+  /** Only what was just saved has a name while a conversation has the stage. */
+  private get quietly(): boolean {
+    return !!this.props.talk && this.picture.chosen < 0;
   }
 
   private readonly names: LabelSource = {
@@ -446,6 +493,8 @@ export class Stage {
       if (t < 1) moving = true;
     }
     if (!still && this.movePulses(now, passed)) slow = true;
+    if (this.mood.move(now, passed, still)) slow = true;
+    if (this.moveLanding(now)) slow = !still;
     return moving ? 'quick' : slow ? 'slow' : 'rest';
   }
 
@@ -470,6 +519,46 @@ export class Stage {
       }
     }
     return moving;
+  }
+
+  /** Shows what was saved: a line draws to it, and its area lights up once. With reduced motion only the area. */
+  private moveLanding(now: number): boolean {
+    const { still } = this;
+    const { landing, notes, colors } = this.picture;
+    if (this.landed < 0) {
+      // A note that is not here yet comes with the next data.
+      const next = this.landings.findIndex((id) => this.places.has(id));
+      if (next < 0) return false;
+      this.landed = this.places.get(this.landings[next]!)!;
+      this.landings.splice(0, next + 1);
+      this.landedAt = now;
+      landing.region = REGION_LIST.indexOf(this.nodes[this.landed]!.region);
+      // Grey would not be seen as light.
+      const hue = notes.hue[this.landed]!;
+      landing.color = hue === 8 ? colors.ink : colors.areas[hue]!;
+      landing.to.set(notes.at.subarray(this.landed * 3, this.landed * 3 + 3));
+      const [x, y, z] = landing.to as unknown as Point;
+      if (this.props.talk && this.view.clarity(x, y, z) < 0.5) this.turnTo(this.faces[this.landed]!);
+      this.aim();
+      this.dirty = true;
+    }
+    const t = (now - this.landedAt) / LAND_TIME;
+    if (t >= 1) {
+      this.endLanding();
+      this.aim();
+      this.dirty = true;
+      return true;
+    }
+    const leaving = clamp((1 - t) * 3, 0, 1);
+    landing.light = still ? 0.7 : Math.min(soft(clamp((now - this.landedAt - LAND_GROW * 0.6) / 260, 0, 1)), leaving);
+    landing.line = still ? 0 : leaving;
+    landing.grown = 1 - (1 - clamp((now - this.landedAt) / LAND_GROW, 0, 1)) ** 2;
+    return true;
+  }
+
+  private endLanding(): void {
+    this.landed = -1;
+    Object.assign(this.picture.landing, { region: -1, light: 0, line: 0, grown: 0 });
   }
 
   private reportAnchors(report: (anchors: Anchor[]) => void): void {
@@ -629,11 +718,20 @@ export class Stage {
   private resize(): void {
     const { clientWidth, clientHeight } = this.host;
     if (!clientWidth || !clientHeight) return;
+    const { left } = this.host.getBoundingClientRect();
     this.view.resize(clientWidth, clientHeight);
     this.aimSpace();
-    this.space.set(this.spaceAims);
+    // When the side bar comes or goes the brain stays where it was on the screen, and moves over from there.
+    if (left !== this.left && this.left !== null && !this.still) this.space[0]! += this.left - left;
+    else this.space.set(this.spaceAims);
+    this.left = left;
     this.painter.resize(clientWidth, clientHeight, Math.min(2, devicePixelRatio || 1));
     this.wake();
+    // The new canvas is empty until something is drawn, and that would be seen as a flicker.
+    if (this.levelAims.length && !this.away) {
+      this.updateView();
+      this.painter.draw(this.view, this.picture);
+    }
   }
 
   /** The nearest note in plain sight around a place on the canvas, or -1. */

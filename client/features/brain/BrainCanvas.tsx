@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useResolvedTheme } from '../../app/theme.ts';
 import { cx } from '../../lib/cx.ts';
+import { useTalkState } from '../../store/talk.ts';
 import css from './canvas.module.css';
 import { loadBrain } from './load.ts';
 import { Stage } from './stage.ts';
@@ -32,6 +33,18 @@ export default function BrainCanvas({ label, className, ...props }: BrainCanvasP
   // The stage compares old and new wishes itself, so it gets them after every render.
   useEffect(() => stage?.set(props));
   useEffect(() => stage?.repaint(), [stage, theme]);
+  // The voice changes ten times a second, so it goes past React.
+  const follows = props.talk !== undefined;
+  useEffect(() => {
+    if (!stage || !follows) return;
+    let { landed } = useTalkState.getState();
+    const hear = (now: ReturnType<typeof useTalkState.getState>): void => {
+      stage.hear(now.state, now.level);
+      if (now.landed !== landed) stage.land((landed = now.landed));
+    };
+    hear(useTalkState.getState());
+    return useTalkState.subscribe(hear);
+  }, [stage, follows]);
 
   // "application" lets screen readers pass the arrow keys on.
   const live = props.interactive !== false;
