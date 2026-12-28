@@ -217,3 +217,24 @@
     line-height: 2.5rem;
   }
 }
+
+.hint {
+  position: fixed;
+  z-index: var(--z-sticky);
+  right: var(--s4);
+  bottom: var(--s4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  max-width: calc(100vw - 2 * var(--s4));
+  padding: var(--s2) var(--s2) var(--s2) var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+}
+
+.hint p {
+  margin-right: var(--s2);
+}

@@ -23,6 +23,7 @@ import { renderView } from './views.tsx';
 const RunDialog = lazy(() => import('../features/skills/RunDialog.tsx'));
 const LinkPreview = lazy(() => import('../features/notes/LinkPreview.tsx'));
 const AddWorkspace = lazy(() => import('../features/workspaces/AddWorkspace.tsx'));
+const CheckInHint = lazy(() => import('../features/talk/CheckInHint.tsx'));
 const Talk = lazy(() => import('../features/talk/index.tsx'));
 const Welcome = lazy(() => import('../features/welcome/index.tsx'));
 
@@ -33,6 +34,7 @@ function Shell() {
   const route = useRoute((state) => state.route);
   const { name, kind } = useVault((state) => state.info);
   const { sidebarOpen, drawerOpen, palette, capture, run, talk } = useUi();
+  const asks = useVault(({ settings }) => !!(settings.talk.morning || settings.talk.evening));
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
   const plugin = usePlugins((state) => (route.view === 'plugin' ? state.pages[route.id]?.title : undefined));
@@ -69,7 +71,7 @@ function Shell() {
         <strong className="truncate">{title}</strong>
         <IconButton label="Find anything" icon={Search} onClick={() => openPalette()} />
         <IconButton label="Capture a thought" icon={SquarePen} onClick={() => openCapture()} />
-        {!ON_PHONE && <IconButton label="Talk to Atlas" icon={AudioLines} aria-expanded={talk} onClick={toggleTalk} />}
+        {!ON_PHONE && <IconButton label="Talk to Atlas" icon={AudioLines} aria-expanded={!!talk} onClick={toggleTalk} />}
       </div>
       <main className={css.main}>
         {!sidebarOpen && (
@@ -90,7 +92,7 @@ function Shell() {
         {run && <RunDialog />}
         <LinkPreview />
       </Suspense>
-      <Suspense fallback={null}>{talk && !ON_PHONE && <Talk />}</Suspense>
+      <Suspense fallback={null}>{ON_PHONE ? null : talk ? <Talk /> : asks && <CheckInHint />}</Suspense>
     </div>
   );
 }
