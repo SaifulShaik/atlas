@@ -1,0 +1,425 @@
+.view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--s4) var(--s5) 0;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+  margin-bottom: var(--s4);
+}
+
+.top h1 {
+  min-width: 13rem;
+}
+
+.turn,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+}
+
+.actions {
+  gap: var(--s4);
+  margin-left: auto;
+}
+
+.routine {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--control);
+  text-decoration: none;
+}
+
+.routine:hover {
+  text-decoration: underline;
+}
+
+/* The grid of days. An hour is tall enough for a quarter of it to be hit. */
+.scroll {
+  --clock: 3.25rem;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border-top: 1px solid var(--line);
+}
+
+.heads,
+.hours {
+  display: grid;
+  grid-template-columns: var(--clock) repeat(var(--days), minmax(7.5rem, 1fr));
+}
+
+.single .heads,
+.single .hours {
+  grid-template-columns: var(--clock) minmax(0, 1fr);
+}
+
+.heads {
+  position: sticky;
+  z-index: 4;
+  top: 0;
+  min-width: min-content;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.corner {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  background: var(--bg);
+}
+
+.head {
+  min-width: 0;
+  padding: var(--s1);
+  border-left: 1px solid var(--line);
+}
+
+.single .head {
+  max-height: 14rem;
+  overflow-y: auto;
+}
+
+.head > a {
+  display: block;
+  padding: var(--s1);
+  border-radius: var(--r-sm);
+  color: var(--text-2);
+  text-decoration: none;
+}
+
+.head > a:hover {
+  background: var(--hover);
+}
+
+.head strong {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.today > a strong {
+  text-decoration: underline 2px var(--accent);
+  text-underline-offset: 0.3em;
+}
+
+.hours {
+  position: relative;
+  height: 108rem;
+  min-width: min-content;
+}
+
+.clock {
+  position: sticky;
+  z-index: 3;
+  left: 0;
+  display: grid;
+  grid-template-rows: repeat(24, 1fr);
+  background: var(--bg);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.clock span {
+  translate: 0 -0.55em;
+}
+
+.column {
+  position: relative;
+  border-left: 1px solid var(--line);
+  background: repeating-linear-gradient(var(--line) 0 1px, transparent 1px calc(100% / 24));
+  cursor: copy;
+}
+
+.block {
+  position: absolute;
+  z-index: 1;
+  padding: 0 2px 1px 1px;
+  cursor: grab;
+}
+
+.box {
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+  gap: var(--s1);
+  border: 1px solid var(--line-control);
+  border-radius: var(--r-sm);
+  background: var(--pressed);
+  font-size: var(--fs-xs);
+}
+
+/* A step of the routine is a broken line, and a done one is quiet. */
+.step .box {
+  border-style: dashed;
+  background: var(--bg);
+}
+
+.box > input {
+  flex: none;
+  margin: 0.2rem 0 0 0.3rem;
+}
+
+/* A button puts its text in the middle. Here it stands at the top, where the time is. */
+.open {
+  display: grid;
+  align-content: start;
+  flex: 1;
+  min-width: 0;
+  padding: 0.15rem 0.3rem;
+  overflow: hidden;
+  line-height: 1.35;
+  cursor: inherit;
+}
+
+.open:focus-visible {
+  outline: none;
+}
+
+.block:has(.open:focus-visible) {
+  z-index: 2;
+}
+
+.block:has(.open:focus-visible) .box {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.open svg {
+  display: inline;
+  color: var(--text-2);
+  vertical-align: -0.15em;
+}
+
+.low .open > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.time {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.name {
+  font-weight: 500;
+}
+
+.detail {
+  display: block;
+  color: var(--text-2);
+}
+
+.done .name,
+.done button {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+
+.moving {
+  z-index: 3;
+  cursor: grabbing;
+}
+
+.moving .box {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+
+.stretch {
+  position: absolute;
+  inset: auto 0 0;
+  height: 6px;
+  cursor: ns-resize;
+}
+
+.now {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  left: 0;
+  border-top: 2px solid var(--accent);
+  pointer-events: none;
+}
+
+/* What has no time. */
+.chips {
+  display: grid;
+  gap: 2px;
+  margin-top: 2px;
+}
+
+.single .chips {
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 1.5rem;
+  gap: var(--s1);
+  padding: 0 var(--s1);
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-xs);
+}
+
+.chip > :is(a, button) {
+  overflow: hidden;
+  min-height: 1.5rem;
+  line-height: 1.5rem;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip > :is(a, button):hover {
+  text-decoration: underline;
+}
+
+.chip svg {
+  flex: none;
+  color: var(--text-3);
+}
+
+.chip small {
+  color: var(--text-3);
+  font-size: inherit;
+}
+
+.event {
+  border-color: var(--line-control);
+  background: var(--pressed);
+}
+
+.chip.step {
+  border: 1px dashed var(--line-control);
+}
+
+/* The month. */
+.month {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: var(--s5);
+}
+
+.names,
+.month ul {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.names {
+  padding-bottom: var(--s1);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.names span {
+  padding-left: var(--s2);
+}
+
+.month ul {
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+}
+
+.month li {
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.month a {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  height: 100%;
+  min-height: 6.5rem;
+  padding: var(--s2);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  text-decoration: none;
+}
+
+.month a:hover {
+  background: var(--hover);
+}
+
+.month a:focus-visible {
+  outline-offset: -2px;
+}
+
+.month a span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.month strong {
+  color: var(--text);
+  font-size: var(--fs-ui);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.month [aria-current] strong {
+  text-decoration: underline 2px var(--accent);
+  text-underline-offset: 0.3em;
+}
+
+.month em {
+  display: none;
+}
+
+.outside strong {
+  color: var(--text-3);
+  font-weight: 400;
+}
+
+@media (max-width: 47.5rem) {
+  .view {
+    padding: var(--s3) var(--s3) 0;
+  }
+
+  .top {
+    margin-bottom: var(--s3);
+  }
+
+  .top h1 {
+    flex: 1 1 100%;
+    font-size: var(--fs-lg);
+  }
+
+  .actions {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+
+  .month a {
+    min-height: 3.75rem;
+    padding: var(--s1);
+  }
+
+  .month a span,
+  .month small {
+    display: none;
+  }
+
+  .month em {
+    display: block;
+    font-style: normal;
+  }
+}
