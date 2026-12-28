@@ -196,7 +196,9 @@ describe('connecting a phone', () => {
 
   it('closes after wrong guesses, and then slows everybody down', async () => {
     const code = await newCode();
-    for (let i = 0; i < 5; i++) expect((await ask('POST', '/api/pair', { body: { code: `${code.slice(0, -1)}${i}` } })).status).toBe(403);
+    // One letter off. The last one of the code itself is left out, or a guess would be right now and then.
+    const last = [...'012345'].filter((one) => !code.endsWith(one)).slice(0, 5);
+    for (const one of last) expect((await ask('POST', '/api/pair', { body: { code: `${code.slice(0, -1)}${one}` } })).status).toBe(403);
     expect((await status()).waitingUntil).toBeNull();
     expect((await ask('POST', '/api/pair', { body: { code } })).status).toBe(403);
     for (let i = 0; i < 14; i++) await ask('POST', '/api/pair', { body: { code: 'x' } });
