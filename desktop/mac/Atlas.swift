@@ -149,8 +149,9 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
 
   // MARK: "Hey Atlas"
 
-  /// Nil while it cannot be chosen. It was only measured without a real microphone, so the settings leave it out until
-  /// somebody has measured that too: open Atlas.app --args -ShowHeyAtlas YES
+  /// Nil while it cannot be chosen. Atlas itself needs less than one percent of a core for it, but macOS spends about
+  /// fifteen on any sound device that stays open, and nobody has measured a real microphone yet. So the settings leave
+  /// it out. To try and measure it: open Atlas.app --args -ShowHeyAtlas YES
   private var isWaking: Bool? {
     guard UserDefaults.standard.bool(forKey: "ShowHeyAtlas"), waiter != nil else { return nil }
     return UserDefaults.standard.bool(forKey: "HeyAtlas")
