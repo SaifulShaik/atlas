@@ -70,7 +70,8 @@ export interface Known {
 /** Longer than this is somebody thinking aloud, and that is for Claude. */
 const MOST_WORDS = 30;
 
-const WAKE = /^(?:(?:hey|hi|ok|okay|hello)[\s,]+)?atlas\b[\s,.!:]*/i;
+/** After "hey", a Mac sometimes hears "at last" or "antlers". The Mac app knows the same, in Wake.swift. */
+const WAKE = /^(?:(?:hey|hi|ok|okay|hello)[\s,]+a[dnt]{1,2}[\s-]?l+[aeu]r?s+t?|(?:(?:hey|hi|ok|okay|hello)[\s,]+)?atlas)\b[\s,.!:?]*/i;
 const PLEASE = /^(?:(?:please|now|then|and|so|ok|okay|um|uh|well|alright|all right)[\s,]+|(?:can|could|would|will) you (?:please )?|i(?:'d| would) like (?:you )?to |i want (?:you )?to |let's |go ahead and )+/i;
 const TAIL = /(?:[\s,]+(?:please|for me|now|thanks|thank you|atlas))+$/i;
 

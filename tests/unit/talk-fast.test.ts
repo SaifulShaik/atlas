@@ -23,6 +23,8 @@ describe('what clear sentences ask for', () => {
   it('leaves out the name and the politeness', () => {
     expect(core('Hey Atlas, could you please open my calendar for me, please?')).toBe('open my calendar');
     expect(core('Atlas.')).toBe('');
+    for (const heard of ['Hey, Atllas,', 'Hey at last', 'hey antlers', 'Hey Adlas.', 'Atlas,']) expect(core(`${heard} open my calendar`), heard).toBe('open my calendar');
+    expect(core('At last we signed')).toBe('At last we signed');
   });
 
   it('opens views, days, areas and notes', () => {
