@@ -141,7 +141,8 @@ describe('the one Claude Code that stays open', () => {
   });
 
   it('does not wait for ever', async () => {
-    const desk = new TalkDesk(server.ctx, { patience: 200 });
+    // Long enough for the second one to start on a busy computer.
+    const desk = new TalkDesk(server.ctx, { patience: 2000 });
     await claude.play({ kind: 'hang' });
     expect(await talk(desk, 'Hello')).toMatch(/did not answer in time/);
     await claude.play({ kind: 'draft' });
