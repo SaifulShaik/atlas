@@ -17,6 +17,10 @@ The place you live in, and what it needs from you.
 
 - Choose one repair and give it a day. What keeps going wrong gets a note with [[Something to fix]].
 
+## Every week
+
+- Look at the calendar. What has a day gets a note made with [[Event]], and what you do every day goes into one made with [[Routine]].
+
 ## Every season
 
 - Go down the list of what has to be looked after.

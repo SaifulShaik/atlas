@@ -19,6 +19,7 @@ Money, contracts, and the things that stop when nobody does them.
 
 - Fill in the five numbers. If one of them moved, say why in a few words.
 - Write down what went wrong for the second time, with [[Defect]].
+- Put what comes back into the calendar, with [[Event]]. Your own days get a note made with [[Routine]].
 
 ## Every month
 

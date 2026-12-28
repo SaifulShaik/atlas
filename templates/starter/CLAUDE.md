@@ -39,6 +39,8 @@ The other folders:
 
 - `type: subscription` is something that is paid again and again: `price`, `currency`, `every` (week, month, quarter or year), `next` (a date), `owner`, `status` (active, trial or cancelled). It goes into `Operations/Subscriptions/`.
 - `type: defect` is something that is wrong: `severity` (1 to 3), `status` (open, fixing or solved), `component`, `next step`. It goes into `Defects/` inside its area.
+- `type: event` is something on a day: `date`, `start`, `end`, `place`, `people`, `repeat` (daily, weekdays, weekly, monthly or days such as Mon, Wed), `until`. With `meeting: true` the text of the note is what was said. It goes into `Daily/Events/`.
+- `type: routine` is what somebody does on certain days: `starts`, and a list with one step per line, such as `- 06:10-06:40 Walk (15 min) on weekdays`. It goes into `Daily/Routines/`. Do not tick steps for anybody.
 
 ## Tasks
 
