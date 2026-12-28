@@ -1,10 +1,13 @@
-import { ArrowUp, Square, X } from 'lucide-react';
+import { ArrowUp, Mic, MicOff, Square, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { hasVoice } from '../../lib/macApp.ts';
+import { useTalkState, type TalkState } from '../../store/talk.ts';
 import { useUi } from '../../store/ui.ts';
 import { A, Button, IconButton, NoteLink } from '../../ui/index.ts';
 import { cx } from '../../lib/cx.ts';
 import { begin, finish, interrupt, onStop, say, undo, useTalk, type Entry } from './talk.ts';
 import { start } from './checkin.ts';
+import { likesVoice, loadModel, startVoice, stopVoice, useVoice } from './voice.ts';
 import css from './talk.module.css';
 
 const close = (): void => useUi.setState({ talk: false });
@@ -19,6 +22,7 @@ export default function Talk() {
   const { entries, busy } = useTalk();
   const [text, setText] = useState(draft);
   const [problem, setProblem] = useState<string | null>(null);
+  const voice = useVoice();
   const field = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
 
@@ -29,10 +33,12 @@ export default function Talk() {
     void begin().then((found) => here && setProblem(found));
     onStop.add(close);
     const { talk } = useUi.getState();
-    if (typeof talk === 'string') start(talk);
+    // Its first question waits for the voice.
+    void (likesVoice() ? startVoice() : Promise.resolve()).then(() => here && typeof talk === 'string' && start(talk));
     return () => {
       here = false;
       onStop.delete(close);
+      stopVoice();
       finish();
       if (focused instanceof HTMLElement && focused.isConnected) focused.focus({ preventScroll: true });
     };
@@ -41,7 +47,7 @@ export default function Talk() {
   // The latest words stay in sight.
   useLayoutEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [entries]);
+  }, [entries, voice.words]);
 
   const send = (words = text): void => {
     if (!words.trim()) return;
@@ -64,6 +70,11 @@ export default function Talk() {
       </header>
       <div ref={log} className={css.log} role="log" aria-label="Conversation" tabIndex={0}>
         {entries.length ? entries.map((entry) => <Line key={entry.id} entry={entry} />) : <Start onPick={send} />}
+        {voice.words && (
+          <p className={cx(css.you, css.hearing)} aria-hidden>
+            {voice.words}
+          </p>
+        )}
         {busy && !entries.at(-1)?.text && (
           <p className={css.wait} role="status">
             One moment…
@@ -71,6 +82,17 @@ export default function Talk() {
         )}
       </div>
       {problem && <p className={css.note}>Clear commands work, but Atlas cannot answer anything else. {problem}</p>}
+      {voice.problem && (
+        <div className={css.note} role="alert">
+          <p>{voice.problem.text}</p>
+          {voice.problem.fix === 'download' && (
+            <Button size="small" busy={voice.isLoading} onClick={() => void loadModel()}>
+              Load Apple's speech model
+            </Button>
+          )}
+        </div>
+      )}
+      {voice.isOn && <Hearing />}
       <form
         className={css.write}
         onSubmit={(event) => {
@@ -91,9 +113,25 @@ export default function Talk() {
             send();
           }}
         />
+        {hasVoice() && <IconButton label={voice.isOn ? 'Stop listening' : 'Talk out loud'} icon={voice.isOn ? MicOff : Mic} onClick={() => (voice.isOn ? stopVoice(true) : void startVoice())} />}
         {busy && !text.trim() ? <IconButton label="Stop the answer" icon={Square} onClick={interrupt} /> : <IconButton label="Send" icon={ArrowUp} type="submit" disabled={!text.trim()} />}
       </form>
     </section>
+  );
+}
+
+const DOING: Record<TalkState, string> = { resting: 'Opening the microphone', listening: 'Listening', thinking: 'Thinking. The microphone is on', speaking: 'Talking. Say something to stop it' };
+
+/** Always there while the microphone is open. */
+function Hearing() {
+  const { state, level } = useTalkState();
+  return (
+    <div className={css.hears} data-state={state}>
+      <span className={css.level} aria-hidden>
+        <span style={{ scale: `${Math.max(0.06, level)} 1` }} />
+      </span>
+      <p role="status">{DOING[state]}</p>
+    </div>
   );
 }
 
@@ -110,6 +148,7 @@ function Start({ onPick }: { onPick: (words: string) => void }) {
           </li>
         ))}
       </ul>
+      {!hasVoice() && <p className={css.where}>Talking out loud works in the Atlas app on a Mac. Here you can type.</p>}
     </div>
   );
 }

@@ -238,3 +238,39 @@
 .hint p {
   margin-right: var(--s2);
 }
+
+/* What somebody is saying right now can still change. */
+.hearing {
+  color: var(--text-2);
+}
+
+.hears {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s1) var(--s4);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.level {
+  flex: none;
+  width: 3rem;
+  height: 0.25rem;
+  border-radius: 1rem;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.level > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text-2);
+  transform-origin: left;
+}
+
+.where {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
