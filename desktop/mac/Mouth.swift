@@ -17,6 +17,13 @@ final class SpeakingMouth: Mouth {
     sound.onPlayed = { [weak self] in self?.onLevel?($0) }
   }
 
+  /// macOS takes most of a second for its first sentence. So one is made while the microphone opens, and nobody hears it.
+  func warm() {
+    let first = AVSpeechUtterance(string: "Hi")
+    first.voice = SpeakingMouth.chosen()
+    synthesizer.write(first) { _ in }
+  }
+
   func say(_ text: String) {
     let utterance = AVSpeechUtterance(string: text)
     utterance.voice = SpeakingMouth.chosen()

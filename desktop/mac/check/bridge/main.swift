@@ -10,6 +10,7 @@ final class PretendTalker: Talker {
   func voices() -> [[String: Any]] { [["id": "a", "name": "Ana"]] }
   func voice() -> String? { nil }
   func choose(_ id: String) -> Bool { id == "a" }
+  func warm() {}
   func sample() { print("sample") }
 }
 

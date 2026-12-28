@@ -30,7 +30,9 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
     case .voices: reply(["voices": talker.voices(), "voice": talker.voice() ?? NSNull()])
     case .allow: talker.allow { self.talker.status(reply) }
     case .download: talker.download { problem in reply(["problem": problem ?? NSNull()]) }
-    case .begin(let hints): voice.begin(hints: hints) { reply(["problem": $0 ?? NSNull()]) }
+    case .begin(let hints):
+      talker.warm()
+      voice.begin(hints: hints) { reply(["problem": $0 ?? NSNull()]) }
     case .end: voice.end(); reply([:])
     case .say(let text): voice.say(text); reply([:])
     case .hush: voice.hush(); reply([:])
@@ -52,11 +54,13 @@ protocol Talker: AnyObject {
   func voice() -> String?
   func choose(_ id: String) -> Bool
   func sample()
+  /// Gets ready to speak.
+  func warm()
 }
 
 final class MacTalker: Talker {
-  private let mouth: Mouth
-  init(mouth: Mouth) { self.mouth = mouth }
+  private let mouth: SpeakingMouth
+  init(mouth: SpeakingMouth) { self.mouth = mouth }
 
   func status(_ done: @escaping ([String: Any]) -> Void) {
     let mic: String
@@ -104,6 +108,7 @@ final class MacTalker: Talker {
   }
   func voice() -> String? { SpeakingMouth.chosen()?.identifier }
   func choose(_ id: String) -> Bool { SpeakingMouth.choose(id) }
+  func warm() { mouth.warm() }
   func sample() {
     mouth.hush()
     mouth.say("Hi, this is how I sound.")
