@@ -141,3 +141,59 @@ test('ends with a word or a key, and gives the focus back', async ({ page, app }
   await page.keyboard.press('Escape');
   await expect(panel(page)).toBeHidden();
 });
+
+test.describe('check-ins', () => {
+  test('wait quietly at the chosen time, and go through the evening without Claude', async ({ page, app }) => {
+    process.env.ATLAS_CLAUDE = '/nowhere/claude';
+    const evening = new Date();
+    evening.setHours(20, 29, 30);
+    await page.clock.install({ time: evening });
+    await page.goto('/settings/talk');
+    const hint = page.getByRole('region', { name: 'Check-in' });
+    await page.getByRole('switch', { name: 'Ask in the evening' }).click();
+    await expect(page.getByLabel('Time in the evening')).toHaveValue('20:30');
+    await expect(hint).toBeHidden();
+    await page.clock.runFor(60_000);
+    await expect(hint).toContainText('How was your day?');
+    await hint.getByRole('button', { name: 'Talk about it' }).click();
+    await expect(hint).toBeHidden();
+    await say(page, 'Long, but the kiosk liked the clock');
+    await expect(answers(page)).toContainText('Did you do Run and Cold shower?');
+    await say(page, 'Only the shower');
+    await expect(answers(page)).toContainText('What did you learn today?');
+    await say(page, 'Cold water gets easier');
+    await expect(answers(page)).toContainText('Anything for tomorrow?');
+    await say(page, 'I need to call the kiosk');
+    await expect(answers(page)).toContainText("It's all written down. Sleep well.");
+    const day = await app.read(DAILY);
+    expect(day).toMatch(/## How the day was\n\n- Long, but the kiosk liked the clock/);
+    expect(day).toMatch(/## What I learned today\n\n- Cold water gets easier/);
+    expect(day).toContain('- [x] Cold shower');
+    expect(day).not.toContain('[x] Run');
+    expect(day).toContain(`- [ ] Call the kiosk due:${addDays(TODAY, 1)}`);
+    await page.keyboard.press('Escape');
+    await expect(hint).toBeHidden();
+  });
+
+  test('can be put off until the next day, and are off at first', async ({ page, app }) => {
+    const morning = new Date();
+    morning.setHours(8, 0, 0);
+    await page.clock.install({ time: morning });
+    await page.goto('/company');
+    await expect(page.getByRole('main')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Check-in' })).toBeHidden();
+    await app.ctx.settings.update({ talk: { morning: '07:30' } });
+    await page.reload();
+    await page.getByRole('button', { name: 'Not today' }).click();
+    await expect(page.getByRole('region', { name: 'Check-in' })).toBeHidden();
+    await page.reload();
+    await expect(page.getByRole('main')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Check-in' })).toBeHidden();
+    await page.keyboard.press('ControlOrMeta+.');
+    await say(page, 'Ask me about my day');
+    await expect(answers(page)).toContainText('What matters most today?');
+    await say(page, 'stop');
+    await expect(panel(page)).toBeHidden();
+    expect(await claude.calls()).toEqual([]);
+  });
+});

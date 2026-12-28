@@ -2,7 +2,7 @@ import nodePath from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
 
-const VIEWS = ['/', '/company', '/today', '/calendar', '/calendar/day', '/calendar/week', '/calendar/month', '/calendar/routine', '/tidy', '/subscriptions', '/defects', '/settings/reminders', '/settings/phone', '/settings/sources', '/ask', '/ask/week/marketing', '/ask/fill', '/skills', '/review', '/search?q=clock', '/settings', '/settings/plugins', '/note/Strategy/Price%20per%20town.md'];
+const VIEWS = ['/', '/company', '/today', '/calendar', '/calendar/day', '/calendar/week', '/calendar/month', '/calendar/routine', '/tidy', '/subscriptions', '/defects', '/settings/reminders', '/settings/talk', '/settings/phone', '/settings/sources', '/ask', '/ask/week/marketing', '/ask/fill', '/skills', '/review', '/search?q=clock', '/settings', '/settings/plugins', '/note/Strategy/Price%20per%20town.md'];
 
 test.use({ vault: 'demo', viewport: { width: 390, height: 800 } });
 
@@ -28,6 +28,15 @@ test('every control has a name on a phone, where some lose their text, and nothi
     await page.waitForLoadState('networkidle');
     await check(page, view);
   }
+});
+
+test('the conversation has names and fits too', async ({ page }) => {
+  await page.goto('/company');
+  await page.getByRole('button', { name: 'Talk to Atlas' }).click();
+  await page.getByRole('dialog', { name: 'Talk to Atlas' }).getByRole('textbox').fill('What is on tomorrow?');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('log')).toContainText('Tomorrow');
+  await check(page, 'talk');
 });
 
 test.describe('with several workspaces', () => {
