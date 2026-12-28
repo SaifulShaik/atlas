@@ -101,6 +101,26 @@ test('a ramble is sorted by itself, and one word takes it back', async ({ page, 
   expect(app.ctx.notebook.has('Health/Bank.md')).toBe(false);
 });
 
+test.describe('a routine that begins later', () => {
+  const routine = `---\ntype: routine\nstarts: ${addDays(TODAY, 4)}\n---\n\n## Steps\n\n- 06:00 Get up\n\n## To take\n\n- Iron\n- Zinc (one)\n- 09:00 Tea\n`;
+  test.use({ vault: { ...VAULT, 'Daily/Routines/Day.md': routine } });
+
+  test('a time that is said goes to the step that has none, and is not added again', async ({ page, app }) => {
+    await claude.play({
+      kind: 'draft',
+      talk: [{ when: 'iron', say: `${line({ do: 'step', kind: 'take', name: 'Iron', start: '08:00' })}${line({ do: 'step', kind: 'take', name: 'Zinc', start: '21:00' })}${line({ do: 'step', kind: 'take', name: 'Tea', start: '21:00' })}Got it.` }],
+    });
+    await page.goto('/company');
+    await page.getByRole('button', { name: 'Talk to Atlas' }).click();
+    await say(page, "I'll take iron at 8 in the morning, and zinc and tea at 9 in the evening.");
+    await expect(answers(page).getByRole('list', { name: 'Saved' }).getByRole('listitem')).toHaveCount(3);
+    // A time that is there already stays. Another one is another step.
+    await expect.poll(() => app.read('Daily/Routines/Day.md')).toBe(routine.replace('- Iron', '- 08:00 Iron').replace('- Zinc', '- 21:00 Zinc').replace('Tea\n', 'Tea\n- 21:00 Tea\n'));
+    await say(page, 'undo that');
+    await expect.poll(() => app.read('Daily/Routines/Day.md')).toBe(routine);
+  });
+});
+
 test('orders planted in a note do nothing, whatever Claude makes of them', async ({ page, app }) => {
   await claude.play({
     kind: 'draft',

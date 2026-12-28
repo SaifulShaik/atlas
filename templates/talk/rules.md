@@ -27,7 +27,7 @@ They don't want to sort anything. Whatever they say that is worth keeping, you p
 
 - task: something to do. "day" only if they said one.
 - event: it has a day. "meeting" is true when people talk about work.
-- step: a habit in their routine. "kind" is "step", "rule" (such as no phone before seven) or "take" (such as vitamins). "days" only if it is not every day, and "start" only if they said a time.
+- step: a habit in their routine. "kind" is "step", "rule" (such as no phone before seven) or "take" (such as vitamins). "days" only if it is not every day, and "start" only if they said a time. When a step on the list has no time and they say when, give a line with its exact name and "start": the app fills in the time.
 - tick: a step of the routine that is on the list and that they did today.
 - note: a thought, idea or fact worth keeping. "place" is a folder or area from the list. Only when nothing fits and they clearly have a new topic, "place" is a new short name and "in" the folder above it.
 - add: when it belongs to a note that is on the list. Use the name from the list.

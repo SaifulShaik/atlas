@@ -10,7 +10,7 @@ import { minutesOf } from '../../../shared/times.ts';
 import type { NotePath } from '../../../shared/types.ts';
 import { api, messageOf } from '../../lib/api.ts';
 import { today } from '../../lib/time.ts';
-import { addEvent, addRoutineStep, calendarOf, currentRoutine, tickStep } from '../../store/calendar.ts';
+import { addEvent, addRoutineStep, calendarOf, currentRoutine, editStep, tickStep } from '../../store/calendar.ts';
 import { addDefect } from '../../store/defects.ts';
 import { addSubscription } from '../../store/subscriptions.ts';
 import { addTasks, editNote, onDailyNote, placeName, trashQuietly, undoAll, type Undo } from '../../store/tidy.ts';
@@ -61,7 +61,13 @@ async function keep(item: Item): Promise<Kept> {
     case 'step': {
       const steps = currentRoutine()?.steps ?? [];
       const same = steps.find((step) => step.name.toLowerCase() === item.step.name.toLowerCase());
-      return same && (item.step.start === null || item.step.start === same.start) ? `"${same.name}" is in your routine already.` : addRoutineStep(item.step, item.kind);
+      if (same && (item.step.start === null || item.step.start === same.start)) return `"${same.name}" is in your routine already.`;
+      // A step without a time gets the one that was said. Nothing that is written there is replaced.
+      if (same && same.start === null && item.step.days.length === 7) {
+        const { name, amount, days } = same;
+        return editStep(same, { name, days, amount: amount ?? item.step.amount, start: item.step.start, length: item.step.length });
+      }
+      return addRoutineStep(item.step, item.kind);
     }
     case 'tick': {
       const done = whatIsOn(calendarOf(state, now), now).some((thing) => thing.kind === 'step' && thing.done && stepNamed([thing.step], item.step.name));
