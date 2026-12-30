@@ -26,6 +26,7 @@
     "obsidian"
   ],
   "scripts": {
+    "check:coach": "node scripts/coach/check.ts",
     "prestart": "vite build --logLevel warn && vite build --ssr server/main.ts --logLevel warn",
     "start": "node bin/atlas.mjs",
     "predemo": "npm run prestart",
