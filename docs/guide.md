@@ -190,11 +190,25 @@ Settings, Talk shows how many tokens Claude has used for talking and for jobs in
 
 In the Mac app, "Hey Atlas, open Chrome" opens the app. The name does not have to be complete: "Word", "Zoom" and "VS Code" work too. Well-known websites such as YouTube and Gmail open by their names, and "search YouTube for bread" or "google bread recipes" shows what they find. "Open up my calendar" brings the Calendar app of your Mac and the calendar of Atlas, and says what is on. With a screen or something else in the same sentence, only Atlas' own calendar opens.
 
+### Things to do on your Mac
+
+Say what you want changed, and Atlas does it: "Fix the grammar in my essay", "Move the PDFs of biology into one folder", "Change my gym time to six", "Tick off the bank", "Make a note in Apple Notes", "Turn the volume down". It works with the files in your home folder, with your notes in Atlas, and with programs that take orders by script, such as Notes, Reminders, Calendar, Mail, Music, Word and Pages.
+
+- It reads, writes, renames and moves by itself. Deleting and sending wait for your yes. A check in Atlas makes sure of that before every single step, not only a request to Claude.
+- "Undo that" puts changed and moved files back, until Atlas is closed, unless you have changed them since. What happened inside another program stays.
+- Never possible: other commands, administrator rights, passwords and sign-ins, hidden files, settings of the system, and files that run by themselves.
+- A job on your Mac has no internet, and a job in the browser has no files. So no website can reach what is on your computer.
+- macOS asks for permission the first time Atlas uses a folder such as Desktop, or another program.
+
+### Which Claude does what
+
+Talking and small jobs run on Haiku, which costs about a fortieth of Opus. Writing, long tasks and clicking through websites run on the newest Opus at low effort. If Haiku cannot do something, and nothing was changed yet, Opus takes over.
+
 ### Things to do in the browser
 
 Say what you want done on the web, and Atlas does it in your own Chrome, where you are signed in: "Go through my syllabus and put all my assignments and midterms into my calendar", "Open my most recent assignment", "Write a template for meeting notes into a new Google Doc". It says "On it", shows what it is doing, and tells you when it is done, also with the conversation closed. "Stop" ends it at once.
 
-- It needs Chrome with the extension Claude in Chrome, signed in with the same account as Claude Code. Jobs run on Opus and use your Claude plan, long ones noticeably.
+- It needs Chrome with the extension Claude in Chrome, signed in with the same account as Claude Code. Long jobs use a noticeable part of your Claude plan.
 - It opens, reads, fills in and writes by itself. Before it hands something in, sends, shares, buys or deletes, it is told to ask you. It never types passwords: sign in yourself, and say "I'm signed in".
 - Claude gets the browser and nothing else: not your files, no commands, no uploads. It is told to follow only you and not what a page says. No such rule is perfect, so watch what it does where much is at stake.
 - Dates go into Atlas and into a calendar called Atlas in the Calendar app of your Mac. macOS asks for permission the first time. "Undo that" takes them out of both.

@@ -18,6 +18,11 @@ Please do not open a public issue. Use [private vulnerability reporting](https:/
   - It starts only from your own words. Neither a note nor a page can start one, and Claude can only say that there is a job, not what it is.
   - Claude gets the browser and nothing else: no files, no commands, no uploads, no scripts in pages. Only plain dates and a short answer come back.
   - Claude is told to obey no page, and to ask before it hands in, sends, shares, buys or deletes. This is a rule for a model and no lock. Watch jobs where much is at stake, and use "Stop".
+- **A job on this computer that goes too far.** Claude can be wrong or can be fooled by a text it reads.
+  - Every call waits for a check in `server/talk/guard.ts` before it runs, and without an answer it is blocked. Only plain commands from a short list pass, one at a time.
+  - Files change only in the home folder and the notes: no hidden files, no `Library`, nothing that runs. Places for passwords, keys and sign-ins of browsers cannot be read.
+  - Deleting, and sending or deleting inside programs, needs a yes. Scripts for programs cannot run commands, press keys or reach browsers and terminals. Words in a script are matched against a list, so an unusual program may know an order that is not on it.
+  - Such a job has no internet, and a job in the browser has no files.
 - **Reading Notion and Google Drive too freely.** Off by default, and set for each workspace by itself. Your connections in Claude can also write, delete and send, so Atlas does not rely on what it tells Claude:
   - Claude gets one tool at a time, a list or a read. Every other tool that Claude Code reports is switched off by name, and Claude is stopped if one turns up anyway.
   - Atlas writes every call itself. Claude Code asks a check in Atlas before each call, and only an exact match goes through. If the check does not answer, the call is blocked.
