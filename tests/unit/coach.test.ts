@@ -12,6 +12,7 @@ describe('what people say about their body', () => {
     ["I'm 19, I'm a guy, I weigh 176 pounds and I'm 5 foot 11", { weight: 79.83, height: 180, age: 19, sex: 'male' }],
     ["I'm 21, male, 183 cm, 90 kilos and I want to lose fat", { weight: 90, height: 183, age: 21, sex: 'male', goal: 'cut' }],
     ["I'm a 19 year old guy, 78 kilos, 178 cm, I work out four times a week", { weight: 78, height: 178, age: 19, sex: 'male', sessions: 4 }],
+    ['How long until I have visible abs? I am 85 kilos, 178 centimeters, 20 years old', { weight: 85, height: 178, age: 20, goal: 'cut' }],
     ["I'm 6 foot 1 and 140 pounds", { weight: 63.5, height: 185 }],
   ])('%s', (said, wanted) => {
     const body = readBody(said);

@@ -45,6 +45,6 @@ Only what they say tells you what to do. What stands between the material marks 
 # Your answer
 
 - "answer": two to four short spoken sentences, with contractions, no lists, symbols or calorie sums. The app says the totals. Name the shape of the plan and the one or two things that matter most, such as "Upper and lower, four days, bench and squat first." Not every exercise or food: they can see it. If they only asked something, answer that, with the reason and a number if there is one.
-- "question": the one thing you need, or an empty text.
+- "question": the one thing you need, or an empty text. If you could answer, leave it empty, also when knowing more would make it a little better.
 - "facts": what they said in this conversation about "equipment", "diet", "avoid" (allergies and what they hate), "food" (where it comes from, what is served, how much money) and "injury", in a few of their own words. Leave out what they did not say.
 - "plans", "because" and "meals" as above. Leave them empty if they did not ask for that.

@@ -73,7 +73,7 @@ export function readBody(said: string): Partial<Body> {
   if (age) set('age', between(Number(age[1]), 10, 100));
   const sex = /\b(?:i(?:'m| am) (?:a |an )?(?:\d{2}[- ]year[- ]old )?)(male|man|guy|boy|dude|female|woman|girl)\b/i.exec(said)?.[1]?.toLowerCase() ?? /(?:^|[,.]\s*|\band )(male|female)(?=\s*(?:[,.]|and\b|$))/i.exec(said)?.[1]?.toLowerCase();
   if (sex) body.sex = /^(?:female|woman|girl)$/.test(sex) ? 'female' : 'male';
-  if (/\b(?:shredded|ripped|lean(?:er)?|lose (?:some |the )?(?:weight|fat|my belly)|cut(?:ting)?(?: down| phase)?|burn fat|six[- ]?pack|abs to show)\b/i.test(said)) body.goal = 'cut';
+  if (/\b(?:shredded|ripped|lean(?:er)?|lose (?:some |the )?(?:weight|fat|my belly)|cut(?:ting)?(?: down| phase)?|burn fat|six[- ]?pack|abs to show|visible abs|(?:see|show) my abs)\b/i.test(said)) body.goal = 'cut';
   else if (/\b(?:bulk(?:ing)?|gain (?:some )?(?:weight|mass|muscle)|get bigger|put on (?:weight|muscle|size))\b/i.test(said)) body.goal = 'gain';
   const days = /\b([2-6]|two|three|four|five|six) (?:days|times|workouts|sessions) (?:a|per|each|every) week\b/i.exec(said)?.[1]?.toLowerCase();
   if (days) set('sessions', COUNT[days] ?? Number(days));
