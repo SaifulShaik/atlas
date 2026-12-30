@@ -2,6 +2,7 @@ import { AudioLines, Brain, CalendarRange, ChevronDown, ChevronRight, Dumbbell, 
 import { useEffect, useRef, useState, type FocusEvent, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { inboxNotes, isTemplate, useVault, type VaultState } from '../store/vault.ts';
+import { usePlans } from '../store/life.ts';
 import { usePhone } from '../store/phone.ts';
 import { useOpenDefects } from '../store/records.ts';
 import { useRuns, waitingRuns } from '../store/runs.ts';
@@ -173,6 +174,7 @@ export function Sidebar() {
   const online = useVault((state) => state.online);
   const over = useVault((state) => state.over);
   const kind = useKind();
+  const trains = usePlans().length > 0;
   const due = useVault(dueCount);
   const inbox = useVault((state) => inboxNotes(state).length);
   const waiting = useRuns((state) => waitingRuns(state).length);
@@ -210,7 +212,7 @@ export function Sidebar() {
           <Item to={{ view: 'defects' }} icon={TriangleAlert} label={DEFECTS_VIEW[kind]} count={defects} meaning={defects ? defectCount(defects, kind) : undefined} />
           <Item to={{ view: 'money' }} icon={Wallet} label="Money" />
           <Item to={{ view: 'subscriptions' }} icon={Repeat} label="Subscriptions" />
-          {kind === 'personal' && <Item to={{ view: 'fitness' }} icon={Dumbbell} label="Fitness" />}
+          {(kind === 'personal' || trains) && <Item to={{ view: 'fitness' }} icon={Dumbbell} label="Fitness" />}
           <Item to={{ view: 'ask' }} icon={MessageCircleQuestionMark} label="Ask Atlas" />
           <Item to={{ view: 'skills' }} icon={Hammer} label="Skills" />
           <PluginItems />

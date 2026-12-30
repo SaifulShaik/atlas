@@ -1,6 +1,7 @@
 import type { NoteMeta, NotePath, Settings } from '../../shared/types.ts';
 import { addDays, toDay } from '../../shared/dates.ts';
 import { readEvents } from '../../shared/events.ts';
+import { byCategory, readExpenses, sayMoney, spanNamed, sums, within } from '../../shared/expenses.ts';
 import { buildGraph } from '../../shared/links.ts';
 import { splitFrontMatter } from '../../shared/parse.ts';
 import { inFolder } from '../../shared/paths.ts';
@@ -10,6 +11,7 @@ import { allSteps, tasksByDay, whatIsOn, type CalendarWorld, type Thing } from '
 import { readSubscriptions } from '../../shared/subscriptions.ts';
 import { sayTime } from '../../shared/talk/words.ts';
 import { ticksByDay } from '../../shared/ticks.ts';
+import { daysTrained, planOn, readLog, readTraining } from '../../shared/training.ts';
 import { makeTidyIndex, type TidyIndex } from '../../shared/tidy.ts';
 import type { Core } from '../context.ts';
 import type { Notebook } from '../notebook.ts';
@@ -78,6 +80,13 @@ export function describeWorld({ notebook, settings }: Pick<Core, 'notebook' | 's
   // The latest ones are the most likely to be talked about.
   const recent = [...notes].sort((a, b) => b.modified - a.modified).filter(({ path }) => !inFolder(path, folders.daily));
 
+  const spent = within(readExpenses(notes, settings.value), spanNamed('this month', today)!);
+  const money = sums(spent).flatMap(({ currency, amount }) => [`${sayMoney([{ currency, amount }])} in all`, ...byCategory(spent, currency).map((kind) => `${kind.category}: ${sayMoney([{ currency, amount: kind.amount }])}`)]);
+  const plan = readTraining(notes, settings.value).find(({ active }) => active);
+  const planned = planOn(plan, today);
+  const trained = daysTrained(readLog(notes, settings.value), today);
+  const training = plan ? [`${plan.title}. Today: ${planned?.exercises.length ? `${planned.name}, ${planned.exercises.map(({ name }) => name).join(', ')}` : 'rest'}`, `Trained on ${trained} of the last seven days`] : [];
+
   return [
     block('Areas', areas.map(({ name, purpose }) => (purpose ? `${name}: ${purpose}` : name))),
     block('Other folders', few(usable, MOST.folders)),
@@ -86,6 +95,8 @@ export function describeWorld({ notebook, settings }: Pick<Core, 'notebook' | 's
     block('Later this week', few(week, MOST.week), 'nothing'),
     block(later ? `The routine, which begins on ${later.starts}` : 'The routine', few(inRoutine.map((step) => `${writeStep({ ...step, days: EVERY_DAY })}${step.days.length < 7 ? ` (${daysText(step.days)})` : ''}${step.kind === 'step' ? '' : ` (${step.kind})`}`), MOST.things), 'there is no routine yet'),
     block('Open tasks', few(open.map(({ text, due }) => (due ? `${text} (due ${due})` : text)), MOST.tasks)),
+    ...(money.length ? [block('Spent this month, without subscriptions', money)] : []),
+    ...(training.length ? [block('Training', training)] : []),
     block('Notes, latest first', few(recent.map(({ title, folder }) => (folder ? `${title} (in ${folder})` : title)), MOST.notes)),
   ].join('\n\n');
 }
