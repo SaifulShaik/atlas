@@ -40,3 +40,8 @@ describe('counting tokens', () => {
     for (const said of ['How many tokens did I use?', 'How many tokens have I used today', "What's my token usage"]) expect(understand(said, known), said).toEqual([{ do: 'usage' }]);
   });
 });
+
+describe('who leaves is still welcomed back', () => {
+  it.each(['Bye Atlas', 'bye', 'Okay, goodbye.', 'See you later, Atlas', 'I gotta go. Bye!', 'Buy milk. Bye, Atlas'])('%s', (said) => expect(readGoodbye(said)).toMatchObject({ isGoodbye: true, isLeaving: true }));
+  it.each(["I'm talking to someone", 'Good night, Atlas', 'Go on mute', "Bye, I'm on a call"])('not: %s', (said) => expect(readGoodbye(said)).toMatchObject({ isGoodbye: true, isLeaving: false }));
+});

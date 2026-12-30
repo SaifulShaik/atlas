@@ -101,8 +101,8 @@ export function tell(text: string, more: Partial<Entry> = {}): void {
 }
 
 /** Quiet until somebody says "Hey Atlas". What it was told to do goes on. */
-function goMute(): void {
-  setMuted(true);
+function goMute(isLeaving: boolean): void {
+  setMuted(true, isLeaving);
   for (const stop of onStop) stop();
 }
 
@@ -150,12 +150,12 @@ export function say(words: string): Promise<void> {
 
 async function answer(words: string): Promise<void> {
   add({ who: 'you', text: words });
-  const { isGoodbye, rest: said } = readGoodbye(words);
-  if (isGoodbye && !said) return goMute();
+  const { isGoodbye, isLeaving, rest: said } = readGoodbye(words);
+  if (isGoodbye && !said) return goMute(isLeaving);
   useTalk.setState({ busy: true });
   setTalkState('thinking');
   try {
-    if (!script && forJob(said, heard)) return isGoodbye ? goMute() : undefined;
+    if (!script && forJob(said, heard)) return isGoodbye ? goMute(isLeaving) : undefined;
     await findApps();
     const commands = understand(said, known());
     // In a check-in every word is an answer, except for the two that always work.
@@ -180,7 +180,7 @@ async function answer(words: string): Promise<void> {
     if (commands.some((command) => command.do === 'stop')) for (const stop of onStop) stop();
   } catch (error) {
     tell(messageOf(error), { isProblem: true });
-    if (isGoodbye) goMute();
+    if (isGoodbye) goMute(isLeaving);
   } finally {
     useTalk.setState({ busy: false });
     mouth.rest();

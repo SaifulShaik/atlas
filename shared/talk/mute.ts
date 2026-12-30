@@ -1,3 +1,5 @@
+/** Said by somebody who leaves. "Good night" is none of them: that phone lies next to the bed. */
+const LEAVES = /^(?:(?:good ?)?bye(?: ?bye)?(?: for now)?|see (?:you|ya)(?: (?:later|soon|tomorrow))?|(?:talk|speak) to you (?:later|soon|tomorrow)|catch you later|(?:i(?:'ve| have)? )?(?:gotta|got to|have to|need to) go(?: now)?)$/i;
 /** Clauses that say goodbye, or that somebody else is being talked to. */
 const MUTE = [
   /^(?:good ?)?bye(?: ?bye)?(?: for now)?$/i,
@@ -18,17 +20,21 @@ const EDGE = /^(?:(?:hey atlas|ok(?:ay)?|alright|thanks|thank you|well|so|and|bu
  * Whether somebody says goodbye at the end, and what they said before it. "Buy milk. Bye, Atlas" is both a task and a
  * goodbye.
  */
-export function readGoodbye(said: string): { isGoodbye: boolean; rest: string } {
+export function readGoodbye(said: string): { isGoodbye: boolean; isLeaving: boolean; rest: string } {
   const text = said.replace(/[’]/g, "'");
   const clauses = [...text.matchAll(/[^.,;!?]+[.,;!?]*\s*/g)];
   let isGoodbye = false;
+  let isStaying = false;
   let from = text.length;
   for (const clause of clauses.toReversed()) {
     const words = clause[0].replace(/[.,;!?]+\s*$/, '').replace(/\s+/g, ' ').trim();
     const inner = words.replace(EDGE, '').trim();
-    if (MUTE.some((pattern) => pattern.test(words) || pattern.test(inner))) isGoodbye = true;
+    if (MUTE.some((pattern) => pattern.test(words) || pattern.test(inner))) {
+      isGoodbye = true;
+      isStaying ||= !LEAVES.test(words) && !LEAVES.test(inner);
+    }
     else if (words && !AROUND.test(words)) break;
     from = clause.index;
   }
-  return isGoodbye ? { isGoodbye, rest: said.slice(0, from).trim() } : { isGoodbye, rest: said };
+  return isGoodbye ? { isGoodbye, isLeaving: !isStaying, rest: said.slice(0, from).trim() } : { isGoodbye, isLeaving: false, rest: said };
 }

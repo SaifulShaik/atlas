@@ -99,7 +99,7 @@ export const homeApp = {
   choose: (phone: FoundPhone | null) => tell({ do: 'choose', id: phone?.id ?? null, name: phone?.name ?? null }),
   reach: (reach: HomeStatus['reach']) => tell({ do: 'reach', reach }),
   call: (name: string) => tell({ do: 'call', name }),
-  /** On mute it greets nobody. */
+  /** On mute it greets nobody, except after an outing. */
   mute: (on: boolean) => tell({ do: 'mute', on }),
   stayAwake: (on: boolean) => tell({ do: 'stayAwake', on }),
   /** What to ask when they come back, or null when they are back. */

@@ -153,7 +153,7 @@ final class Home {
 
   /// Whether Atlas may talk right now. In the middle of a conversation it does not.
   var isFree: () -> Bool = { true }
-  /// Somebody said goodbye. It lasts until the next conversation, and not over a restart.
+  /// Somebody wants quiet. Who said that they go out is greeted all the same. It lasts until the next conversation, and not over a restart.
   var isMuted = false
   /// The greeting was said, and the page can go on from there.
   var onGreeted: () -> Void = {}
@@ -233,7 +233,7 @@ final class Home {
   }
 
   private func looked(_ signal: Int?) {
-    if let away = nearness.look(signal, reach: reach, isOuting: question != nil, at: Date()), isFree(), !isMuted { greet(away: away) }
+    if let away = nearness.look(signal, reach: reach, isOuting: question != nil, at: Date()), isFree(), !isMuted || question != nil { greet(away: away) }
     keepAwake()
   }
 

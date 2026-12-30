@@ -5,11 +5,11 @@ let isMuted = false;
 /** What Atlas would have said meanwhile. */
 let missed: string[] = [];
 
-/** On mute Atlas says nothing by itself, not even hello to somebody who comes home. */
-export function setMuted(on: boolean): void {
-  if (on === isMuted) return;
+/** On mute Atlas says nothing by itself. Only somebody who left is still welcomed back. */
+export function setMuted(on: boolean, isLeaving = false): void {
+  if (!on && !isMuted) return;
   isMuted = on;
-  if (hasHome()) void homeApp.mute(on).catch(() => {});
+  if (hasHome()) void homeApp.mute(on && !isLeaving).catch(() => {});
   if (on) void sayHow();
 }
 

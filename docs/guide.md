@@ -196,7 +196,7 @@ In Settings, Talk you can choose the voice. The ones that come with macOS are sm
 
 ### On mute
 
-Say "bye", "goodbye", "talk to you later", "go on mute" or "I'm talking to someone", and Atlas is quiet until you say "Hey Atlas" or open the conversation yourself. "Buy milk. Bye, Atlas" does both. On mute it says nothing by itself, not even hello when you come home. A job in the browser goes on, and Atlas tells you about it when you are back.
+Say "bye", "goodbye", "talk to you later", "go on mute" or "I'm talking to someone", and Atlas is quiet until you say "Hey Atlas" or open the conversation yourself. "Buy milk. Bye, Atlas" does both. On mute it says nothing by itself. It still says hello when you come home if you said goodbye or that you were going out, but not after "good night", "go on mute" or "I'm talking to someone". A job in the browser goes on, and Atlas tells you about it when you are back.
 
 ### Tokens
 
