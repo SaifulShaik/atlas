@@ -217,7 +217,9 @@ export function routineLines(body: string, before = 0): RoutineLine[] {
   return list;
 }
 
-const isRoutine = (props: Record<string, unknown>): boolean => typeof props.type === 'string' && props.type.trim().toLowerCase() === 'routine';
+const typeIn = (props: Record<string, unknown>): string => (typeof props.type === 'string' ? props.type.trim().toLowerCase() : '');
+/** Notes that are read line by line. */
+const LISTS = new Set(['expenses', 'training', 'training log', 'meals']);
 
 export interface ParseInput {
   path: string;
@@ -260,7 +262,8 @@ export function parseNote({ path, content, created, modified, rev, areas }: Pars
     created,
     modified,
     props: front.props,
-    ...(isRoutine(front.props) && { routine: routineLines(front.body, front.lines) }),
+    ...(typeIn(front.props) === 'routine' && { routine: routineLines(front.body, front.lines) }),
+    ...(LISTS.has(typeIn(front.props)) && { entries: routineLines(front.body, front.lines) }),
     propsError: front.error,
     rev,
   };

@@ -103,6 +103,8 @@ export interface NoteMeta {
   props: Record<string, unknown>;
   /** The steps of a note with `type: routine`. */
   routine?: RoutineLine[];
+  /** The lines of a note that keeps a list: expenses, training or meals. */
+  entries?: RoutineLine[];
   /** Set when the front matter could not be read. */
   propsError: string | null;
   /** Hash of the file. Send it back when saving so nobody's edits get lost. */
