@@ -277,6 +277,7 @@ test('a goodbye puts Atlas on mute until somebody calls it, and the tokens can b
   await inMacApp(page, { wake: true });
   await page.route('**/api/talk/usage', (route) => route.fulfill({ json: { '2020-01-01': { talk: { times: 1, fresh: 1000, again: 200, wrote: 34 }, jobs: { times: 0, fresh: 0, again: 0, wrote: 0 } } } }));
   await page.goto('/company');
+  await expect(page.getByRole('main').getByRole('heading').first()).toBeVisible();
   await page.evaluate(() => dispatchEvent(new CustomEvent('atlas:talk', { detail: "what's next?" })));
   await expect(listening(page)).toBeVisible();
   await tell(page, { kind: 'turn', text: "Hold on, I'm talking to someone." });
