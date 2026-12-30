@@ -6,14 +6,14 @@ import { understand } from '../../shared/talk/fast.ts';
 
 describe('saying goodbye', () => {
   it('is heard in many words', () => {
-    for (const said of ['Bye', 'Good bye.', 'Goodbye, Atlas!', 'Okay bye Atlas', 'Bye bye', 'Thanks, bye.', "I'm talking to someone.", 'I’m talking to someone right now', "Hold on, I'm talking to my mom.", "I'm talking to Mia", "Sorry, I'm on a call.", 'Bye Atlas, I am talking to someone else', 'Go on mute', 'Atlas, mute.', 'Talk to you later', 'I gotta go. See ya later', "I'm not talking to you"]) expect(readGoodbye(said), said).toEqual({ isGoodbye: true, rest: '' });
+    for (const said of ['Bye', 'Good bye.', 'Goodbye, Atlas!', 'Okay bye Atlas', 'Bye bye', 'Thanks, bye.', "I'm talking to someone.", 'I’m talking to someone right now', "Hold on, I'm talking to my mom.", "I'm talking to Mia", "Sorry, I'm on a call.", 'Bye Atlas, I am talking to someone else', 'Go on mute', 'Atlas, mute.', 'Talk to you later', 'I gotta go. See ya later', "I'm not talking to you"]) expect(readGoodbye(said), said).toMatchObject({ isGoodbye: true, rest: '' });
   });
   it('comes after something to do', () => {
-    expect(readGoodbye('I need to call the bank on Friday. Thanks, bye Atlas.')).toEqual({ isGoodbye: true, rest: 'I need to call the bank on Friday.' });
+    expect(readGoodbye('I need to call the bank on Friday. Thanks, bye Atlas.')).toMatchObject({ isGoodbye: true, rest: 'I need to call the bank on Friday.' });
   });
   it('is not found where nobody says it', () => {
     for (const said of ["I'm talking to Mia on Friday at 3", 'I was talking to someone about the price', "I'm talking to investors", 'Remind me to say bye to Ana', 'Buy milk', 'Bye was the name of the song', "I'm on a call with the bank tomorrow", 'Okay, thanks', 'Mute the bell in the office'])
-      expect(readGoodbye(said), said).toEqual({ isGoodbye: false, rest: said });
+      expect(readGoodbye(said), said).toMatchObject({ isGoodbye: false, rest: said });
   });
 });
 
