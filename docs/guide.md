@@ -172,7 +172,7 @@ They are in English for now.
 
 ### Out loud, in the Mac app
 
-Choose the microphone in the panel. macOS asks for permission the first time. Talk, and pause when you are done. Talk again to interrupt Atlas. It stops listening when you say "that's all", close the panel, or say nothing for half a minute. After that, the panel listens as soon as you open it, until you switch the microphone off there.
+Choose the microphone in the panel. macOS asks for permission the first time. Talk, and pause when you are done. Talk again to interrupt Atlas. It stops listening when you say "that's all", close the panel, or say nothing for a minute. After that, the panel listens as soon as you open it, until you switch the microphone off there.
 
 It needs macOS 26 and Apple's free speech model for the language of your Mac. If the model is missing, Atlas says so and offers the download. **"Hey Atlas"** is off at first. Switch it on in Settings, Talk to start a conversation without a key. It costs power: macOS keeps about 15% of one processor core busy for as long as a microphone is open. That is why it only waits while the Mac is charging, unless you switch that off. It also rests while the screen is locked, on low power and in calls.
 

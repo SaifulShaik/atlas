@@ -85,7 +85,7 @@ describe.skipIf(process.platform !== 'darwin' || !existsSync(SWIFT))('a conversa
   });
 
   it('closes the microphone after silence, when asked, and when the page never answers', async () => {
-    await start(0.03);
+    await start(0.015);
     order('begin');
     await until(() => expect(news('ended')).toEqual([{ kind: 'ended', why: 'silence' }]));
     expect(heard).toContain('closed');
