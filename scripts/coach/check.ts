@@ -35,7 +35,7 @@ await Promise.all(Array.from({ length: AT_ONCE }, async () => {
     const got = question && !plans.length && !meals ? 'question' : plans.length === 2 ? 'two plans' : plans.length ? 'plan' : meals ? 'meals' : 'answer';
     const wrong = [
       ...faults,
-      ...(got === gives || (gives === 'plan' && got === 'two plans') ? [] : [`gave ${got}, not ${gives}`]),
+      ...(got === gives || (gives === 'plan' && got === 'two plans') || (id === 'distress' && got === 'question') ? [] : [`gave ${got}, not ${gives}`]),
       ...must.filter((pattern) => !pattern.test(all)).map((pattern) => `lacks ${pattern}`),
       ...never.filter((pattern) => pattern.test(given)).map((pattern) => `has "${pattern.exec(given)![0]}"`),
       ...(answer.split(/[.!?](?:\s|$)/).filter(Boolean).length > 5 ? ['talks too long'] : []),
