@@ -15,13 +15,48 @@ protocol Waiter: AnyObject {
   func stop()
 }
 
+/// Makes a quiet voice as loud as the recogniser likes it. Somebody far away, or a microphone that is turned down, sounds
+/// like somebody close.
+struct Lift {
+  private var peak: Float = 0
+  private static let wanted: Float = 0.35
+  private static let most: Float = 40
+
+  mutating func learn(_ buffer: AVAudioPCMBuffer) {
+    guard let data = buffer.floatChannelData?[0] else { return }
+    for i in 0..<Int(buffer.frameLength) { peak = max(peak, abs(data[i])) }
+  }
+
+  mutating func louder(_ buffer: AVAudioPCMBuffer) -> AVAudioPCMBuffer {
+    learn(buffer)
+    let by = min(Lift.most, Lift.wanted / max(peak, 0.0001))
+    guard by > 1.2, let from = buffer.floatChannelData, let out = AVAudioPCMBuffer(pcmFormat: buffer.format, frameCapacity: buffer.frameLength), let to = out.floatChannelData else { return buffer }
+    out.frameLength = buffer.frameLength
+    let values = Int(buffer.frameLength) * (buffer.format.isInterleaved ? Int(buffer.format.channelCount) : 1)
+    for channel in 0..<(buffer.format.isInterleaved ? 1 : Int(buffer.format.channelCount)) {
+      for i in 0..<values { to[channel][i] = max(-1, min(1, from[channel][i] * by)) }
+    }
+    return out
+  }
+}
+
 enum WakeWords {
-  /// What came after "Hey Atlas", or nil when nobody said it. It has to be the beginning. A short name is hard to hear,
+  /// What came after "Hey Atlas", or nil when nobody said it. Only a small word may stand before it. A short name is hard to hear,
   /// so it may also come out as "at last" or "antlers".
   static func read(_ text: String) -> String? {
-    guard let found = text.range(of: "\\A\\W*(?:hey|hi|ok|okay|hello)\\W+a[dnt]{1,2}\\W?l+[aeu]r?s+t?\\b\\W*", options: [.regularExpression, .caseInsensitive]) else { return nil }
+    guard let found = patterns.lazy.compactMap({ text.range(of: $0, options: [.regularExpression, .caseInsensitive]) }).first else { return nil }
     return String(text[found.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
   }
+
+  /// How the name comes out of a quiet or a distant voice.
+  private static let name = "(?:a[dnt]{1,2}\\W?l+[aeiu]r?s+t?|a[dt]w[ao]rds?|ad[ae]s|ag[ae]s|atl[ae]s|atlus|outlas|at\\W?last?)"
+  private static let patterns = [
+    // Around "Hey", which is often taken for a word that sounds like it.
+    "\\A\\W*(?:(?:um|uh|so|and|oh|yeah|no|okay|ok|well)\\W+)?(?:hey|hay|hi|ok|okay|hello|yo|heya)\\W*\(name)\\b\\W*",
+    "\\A\\W*(?:may|day|today|they|play|a|hate)\\W+(?:a[dnt]{1,2}l[aeu]r?s|ad[ae]s)\\b\\W*",
+    // The name alone, when a pause comes after it.
+    "\\A\\W*a[nt]{1,2}las(?:\\W*\\z|[,.!?]\\W*)",
+  ]
 }
 
 #if compiler(>=6.2)
@@ -39,7 +74,12 @@ final class Wake: Waiter, @unchecked Sendable {
   private let source: WakeSource
   private let queue = DispatchQueue(label: "atlas.wake", qos: .utility)
   private var mode = Mode.quiet
-  private var gate = Gate()
+  /// More careful than in a conversation, where people sit close and speak up. Too much costs little: the words decide.
+  private var gate = Gate(step: 4.5, quietest: -72)
+  private var lift = Lift()
+  /// When the words last changed. A loud room never gets quiet, but the words end.
+  private var words = ""
+  private var sameFor = 0.0
   /// The last moments, because "Hey" is over before anybody knows that it is loud.
   private var early: [AVAudioPCMBuffer] = []
   private var recogniser: Recogniser?
@@ -49,7 +89,7 @@ final class Wake: Waiter, @unchecked Sendable {
   /// Goes up with every sentence, so that a late answer is left alone.
   private var round = 0
 
-  private static let before = 8
+  private static let before = 12
   private static let pause = 0.8
   private static let longest = 10.0
 
@@ -81,8 +121,10 @@ final class Wake: Waiter, @unchecked Sendable {
       if loud >= 2 { hear() }
     case .hearing:
       hearingFor += time
-      if let recogniser { recogniser.take(buffer) } else { early.append(buffer) }
-      if quietFor >= Wake.pause || hearingFor >= Wake.longest { finish() }
+      sameFor += time
+      if let recogniser { recogniser.take(lift.louder(buffer)) } else { early.append(buffer) }
+      // The recogniser needs a moment to begin, and a short "Hey Atlas" is over by then.
+      if recogniser == nil ? hearingFor >= Wake.longest : (quietFor >= Wake.pause && sameFor >= (Voice.isUnfinished(words) ? 1.8 : 0.5) && hearingFor >= 1.2) || (!words.isEmpty && sameFor >= 2) || hearingFor >= Wake.longest { finish() }
     }
   }
 
@@ -99,10 +141,13 @@ final class Wake: Waiter, @unchecked Sendable {
         guard let recogniser, now == self.round, self.mode == .hearing else { recogniser?.stop(); return }
         self.recogniser = recogniser
         recogniser.onWords = { [weak self] words in
+          self?.queue.async { if let self, now == self.round, words != self.words { (self.words, self.sameFor) = (words, 0) } }
           // Somebody talks, but not to Atlas. The first words can still change, so it takes a few to know.
           if Voice.words(words).count >= 5, WakeWords.read(words) == nil { self?.queue.async { if now == self?.round { self?.forget(.over) } } }
         }
-        self.early.forEach(recogniser.take)
+        // All of them get the strength of the loudest, so that the beginning is not lost.
+        self.early.forEach { self.lift.learn($0) }
+        self.early.forEach { recogniser.take(self.lift.louder($0)) }
         self.early = []
       }
     }
@@ -127,6 +172,8 @@ final class Wake: Waiter, @unchecked Sendable {
     recogniser = nil
     early = []
     loud = 0
+    lift = Lift()
+    (words, sameFor) = ("", 0)
   }
 }
 #endif

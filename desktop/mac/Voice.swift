@@ -40,8 +40,8 @@ final class DeafEar: Ear {
 struct Gate {
   private(set) var floor: Float = -50
   /// So much louder than the room is somebody talking.
-  private let step: Float = 10
-  private let quietest: Float = -58
+  var step: Float = 7
+  var quietest: Float = -58
 
   /// `time` is how long this level lasted, in seconds.
   mutating func isLoud(_ level: Float, for time: Float) -> Bool {
@@ -67,7 +67,7 @@ final class Voice {
     var settle = 0.3
     /// In a loud room only the words tell.
     var stuck = 2.2
-    var silence = 30.0
+    var silence = 60.0
     /// A page that never answers does not keep the microphone open.
     var patience = 90.0
     static let usual = Times()

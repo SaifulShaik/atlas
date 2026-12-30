@@ -40,6 +40,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>NSMicrophoneUsageDescription</key><string>Atlas listens while you talk to it. Your voice is turned into words on this Mac. It is not recorded and does not leave it.</string>
   <key>NSSpeechRecognitionUsageDescription</key><string>Atlas turns what you say into words on this Mac.</string>
   <key>NSBluetoothAlwaysUsageDescription</key><string>Atlas notices when the phone you choose comes near this Mac, so that it can greet you. It keeps no history, and nothing leaves this Mac.</string>
+  <key>NSAppleEventsUsageDescription</key><string>Atlas works in your other programs when you ask it to.</string>
   <key>NSCalendarsFullAccessUsageDescription</key><string>Atlas tells you what is on, and writes what you ask for into a calendar of its own. It changes nothing in your other calendars.</string>
   <key>NSCalendarsUsageDescription</key><string>Atlas tells you what is on, and writes what you ask for into a calendar of its own. It changes nothing in your other calendars.</string>
   <key>NSRemindersFullAccessUsageDescription</key><string>Atlas puts your payments and dated tasks into a list of its own, so that your iPhone reminds you. It touches no other reminders.</string>

@@ -118,9 +118,14 @@ final class Recogniser: @unchecked Sendable {
   /// Makes the words final. That takes a moment, and nobody waits long for it.
   func endTurn(_ done: @escaping (String) -> Void) {
     let began = Date()
-    let work = Task { [analyzer] in try? await analyzer.finalize(through: nil) }
+    // The last word may not be written down yet, even if everything so far is final.
+    var isWritten = false
+    let work = Task { [analyzer] in
+      try? await analyzer.finalize(through: nil)
+      DispatchQueue.main.async { isWritten = true }
+    }
     func look() {
-      if open.isEmpty || Date().timeIntervalSince(began) > 0.5 {
+      if (isWritten && open.isEmpty) || Date().timeIntervalSince(began) > 0.7 {
         let words = all
         (sure, open) = ("", "")
         work.cancel()
