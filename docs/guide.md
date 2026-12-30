@@ -131,6 +131,22 @@ notice days: 30
 
 `every` is week, month, quarter or year. `status` is active, trial or cancelled, and for a trial `next` is the day it ends. Also understood: `category`, `link`, `cancel by`, `remind days`, `unused`. What Atlas cannot read it leaves as it is.
 
+## Money
+
+**Money**, in the sidebar under **More**, shows what you spent this week, this month or this year, and what it went to. Type an expense there or say it: "I spent 12 dollars on lunch", "How much did I spend on food this month?", "Check my subscriptions", "Undo that". These sentences are understood on your Mac and use nothing of your Claude plan.
+
+Expenses are lines in one note for each month, in the folder `Money`: `- 2031-04-07 | Lunch | 12.50 CAD | Food`. Atlas picks the kind by the name, and you can change it. Subscriptions are counted apart. Atlas has no access to your bank and never pays anything.
+
+## Fitness
+
+Tell Atlas about yourself once, such as "I'm 20, male, 180 cm and 80 kilos, and I want to get lean". Then talk to it like to a coach:
+
+- **Training.** "Plan my workouts, four days a week." "Give me a different plan and tell me which one is better." "I can't train on Fridays anymore." "What's my workout today?" Two plans are kept side by side, and "Use the other plan" changes over.
+- **What you did.** "I did bench press, 60 kilos, 8, 8 and 7." The next time, Atlas says what to aim for.
+- **Food.** "What should I eat tomorrow to get lean? I'm in uni and we only have a caf." You get a whole day with amounts, calories and protein. Tell it what is served, and it builds the day from that. "Same food tomorrow" copies the day.
+
+All of it is in **Fitness** under **More**, and in notes you can change by hand, in the folder `Fitness`. Plans are made by Opus at low effort. Atlas works out your calories and protein with a common formula, checks every plan against them, against what you don't eat and against a sensible amount of training, and lets Claude repair what does not fit. The numbers are estimates. It is no doctor, and with pain, an illness or an allergy you should check for yourself.
+
 ## Defects
 
 **Defects** (`Alt 7`, called **Things to fix** in a personal workspace) lists what goes wrong in each area, the worst first. Write one in a single line: `Sales, Support: answers take too long !!`. One to three `!` say how bad it is.
@@ -212,6 +228,16 @@ Say what you want done on the web, and Atlas does it in your own Chrome, where y
 - It opens, reads, fills in and writes by itself. Before it hands something in, sends, shares, buys or deletes, it is told to ask you. It never types passwords: sign in yourself, and say "I'm signed in".
 - Claude gets the browser and nothing else: not your files, no commands, no uploads. It is told to follow only you and not what a page says. No such rule is perfect, so watch what it does where much is at stake.
 - Dates go into Atlas and into a calendar called Atlas in the Calendar app of your Mac. macOS asks for permission the first time. "Undo that" takes them out of both.
+
+### Your email
+
+Add your mailboxes under **Settings, Talk, Your email**, each with a name such as "school" and its address. There is no password: Atlas reads in your Chrome, where you are signed in. Then ask: "Go through my school email", "Did my professor write back? Look in my school email", "Find my subscriptions in my personal email and write down what I paid".
+
+- It looks only when you ask, and only into the mailbox you name. If you name none, it asks which one.
+- What you paid goes to **Money**, and what renews goes to **Subscriptions**, each once. "Undo that" takes it out again.
+- It cannot type there, so it cannot write or answer mails, and it can open no other site by its address. It can click, to open a mail, and is told never to delete, send or follow a link. That is a rule and not a lock.
+- What it reads goes to Claude through your own Claude Code. Codes and passwords in mails are not read out.
+- Outlook opens the account that is signed in in Chrome. Atlas tells you if it is another one.
 
 ### When you come home
 

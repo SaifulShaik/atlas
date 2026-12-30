@@ -35,7 +35,9 @@ For your own notes, run `npm start`. They live in `~/Atlas`. After that, `npm st
 
 **Collects your tasks.** A task is a line in any note, such as `- [ ] Ring the printer due:2027-03-05`. It turns up in Today when it is due. In the capture window you can type `friday` instead of the date.
 
-**Knows what you pay for and what is wrong.** Subscriptions remind you before a payment or the end of a trial. Defects turn their area of the brain red until they are solved.
+**Coaches you.** Plan a week of training, compare two plans, log your sets, and get a day of meals that fits what your cafeteria serves.
+
+**Knows what you pay for and what is wrong.** Say what you spent, or let it find receipts in a mailbox you name. Subscriptions remind you before a payment or the end of a trial. Defects turn their area of the brain red until they are solved.
 
 **Ask Atlas.** Plan a week or a month of marketing from your ideas, let the open questions in your notes and playbooks be answered from the other notes, or just ask. Every answer names the notes it comes from, and every plan has days that show up in your tasks. It runs through your own Claude Code.
 
