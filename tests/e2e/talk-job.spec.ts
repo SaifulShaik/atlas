@@ -36,8 +36,8 @@ test('a job in the browser asks, goes on, writes its dates down, and can be take
       lines(
         { type: 'step', text: 'Opening example.com' },
         isFirst
-          ? { type: 'done', answer: 'Your course page wants a sign-in.', question: 'Can you sign in there?', page: 'https://example.com/in', events: [] }
-          : { type: 'done', answer: 'I went through the syllabus.', question: '', page: '', events: ['Essay', 'Midterm'].map((title) => ({ title, day, start: 600, length: null, place: null })) },
+          ? { type: 'done', answer: 'Your course page wants a sign-in.', question: 'Can you sign in there?', page: 'https://example.com/in', payments: [], events: [] }
+          : { type: 'done', answer: 'I went through the syllabus.', question: '', page: '', payments: [], events: ['Essay', 'Midterm'].map((title) => ({ title, day, start: 600, length: null, place: null })) },
       ),
     );
   });
@@ -75,7 +75,7 @@ test('files that a job changed can be taken back', async ({ page }) => {
   await page.route('**/api/talk', (route) => (route.request().method() === 'POST' ? route.fulfill({ contentType: 'application/x-ndjson', body: `${JSON.stringify({ type: 'text', text: '{"do":"job","on":"mac","hard":false}\n' })}\n{"type":"end"}\n` }) : route.continue()));
   await page.route('**/api/talk/job', (route) => {
     expect(route.request().postDataJSON()).toMatchObject({ on: 'mac', hard: false });
-    return route.fulfill({ contentType: 'application/x-ndjson', body: `${JSON.stringify({ type: 'done', answer: 'Your essay is fixed.', question: '', page: '', events: [], undo: 'abc' })}\n` });
+    return route.fulfill({ contentType: 'application/x-ndjson', body: `${JSON.stringify({ type: 'done', answer: 'Your essay is fixed.', question: '', page: '', payments: [], events: [], undo: 'abc' })}\n` });
   });
   await page.route('**/api/talk/job/undo', (route) => {
     back = (route.request().postDataJSON() as { id: string }).id;
