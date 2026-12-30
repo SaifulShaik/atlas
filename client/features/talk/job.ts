@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { isHalt, readReply, type Found, type JobEnd } from '../../../shared/talk/jobs.ts';
 import { sayTime } from '../../../shared/talk/words.ts';
-import { doJob, messageOf } from '../../lib/api.ts';
+import { api, doJob, messageOf } from '../../lib/api.ts';
 import { keepPageWhile } from '../../lib/letGo.ts';
 import { calendarApp, hasCalendar } from '../../lib/macApp.ts';
 import { today } from '../../lib/time.ts';
@@ -20,8 +20,14 @@ export interface Heard {
 }
 
 let running: AbortController | null = null;
+/** Where it is done, and how much thinking it needs. */
+export interface How {
+  on: 'web' | 'mac';
+  hard: boolean;
+}
+
 /** A job that waits for an answer. */
-let waiting: { said: string; end: JobEnd } | null = null;
+let waiting: { said: string; end: JobEnd; how: How } | null = null;
 
 /** The calendar of the Mac as lines of text, for Claude to know. */
 export async function macCalendar(days: number): Promise<string> {
@@ -43,14 +49,14 @@ export function forJob(said: string, heard: Heard): boolean {
   }
   const reply = waiting && readReply(said);
   if (!waiting || !reply) return false;
-  const { said: task, end } = waiting;
+  const { said: task, end, how } = waiting;
   waiting = null;
   if (reply === 'no') heard.tell("Okay, I'll leave it there.");
-  else void startJob(`${task}\n\n(You asked: ${end.question})\n\n${said}`, '', heard, `You said: ${end.answer}\nYou asked: ${end.question}\nPage: ${end.page || 'none'}`);
+  else void startJob(`${task}\n\n(You asked: ${end.question})\n\n${said}`, '', heard, how, `You said: ${end.answer}\nYou asked: ${end.question}\nPage: ${end.page || 'none'}`);
   return true;
 }
 
-export async function startJob(said: string, before: string, heard: Heard, soFar = ''): Promise<void> {
+export async function startJob(said: string, before: string, heard: Heard, how: How, soFar = ''): Promise<void> {
   if (running) return heard.tell("I'm still working on the last thing. Say stop if you don't need it.");
   const stop = (running = new AbortController());
   waiting = null;
@@ -63,10 +69,11 @@ export async function startJob(said: string, before: string, heard: Heard, soFar
     heard.note(`The job "${said.slice(0, 200)}" ended: ${text}`);
   };
   try {
-    if (appNames().includes('Google Chrome')) await launch(['Google Chrome']);
-    const end = await doJob({ said, before, soFar, calendar: await macCalendar(120) }, (step) => useJob.setState({ step }), stop.signal);
+    if (how.on === 'web' && appNames().includes('Google Chrome')) await launch(['Google Chrome']);
+    const end = await doJob({ ...how, yes: !!soFar, said, before, soFar, calendar: how.on === 'web' ? await macCalendar(120) : '' }, (step) => useJob.setState({ step }), stop.signal);
     const { saved, words } = await writeDown(end.events);
-    if (end.question) waiting = { said, end };
+    if (end.undo) saved.push(changed(end.undo));
+    if (end.question) waiting = { said, end, how };
     report([end.answer, words, end.question].filter(Boolean).join(' ') || 'Done.', { saved });
   } catch (error) {
     if (!stop.signal.aborted) report(messageOf(error), { isProblem: true });
@@ -75,6 +82,16 @@ export async function startJob(said: string, before: string, heard: Heard, soFar
     useJob.setState({ step: null });
   }
 }
+
+/** Files on this computer that are different now. */
+const changed = (id: string): Saved => ({
+  what: 'Changes on your Mac',
+  where: 'Files',
+  undo: async () => {
+    const { failed } = await api.undoJob(id);
+    if (failed.length) throw new Error(`These stay as they are: ${failed.join(', ')}.`);
+  },
+});
 
 async function writeDown(events: Found[]): Promise<{ saved: Saved[]; words: string }> {
   if (!events.length) return { saved: [], words: '' };

@@ -27,7 +27,7 @@ test('a job in the browser asks, goes on, writes its dates down, and can be take
     Object.assign(window, { webkit: { messageHandlers: { atlasCalendar: calendar } } });
   });
   const lines = (...events: object[]) => ({ contentType: 'application/x-ndjson', body: events.map((event) => `${JSON.stringify(event)}\n`).join('') });
-  await page.route('**/api/talk', (route) => (route.request().method() === 'POST' ? route.fulfill(lines({ type: 'text', text: '{"do":"job"}\n' }, { type: 'end' })) : route.continue()));
+  await page.route('**/api/talk', (route) => (route.request().method() === 'POST' ? route.fulfill(lines({ type: 'text', text: '{"do":"job","on":"web","hard":true}\n' }, { type: 'end' })) : route.continue()));
   await page.route('**/api/talk/job', (route) => {
     jobs.push(route.request().postDataJSON() as Record<string, string>);
     const isFirst = jobs.length === 1;
@@ -46,7 +46,7 @@ test('a job in the browser asks, goes on, writes its dates down, and can be take
   await page.keyboard.press('ControlOrMeta+.');
   await type(page, 'Go through my syllabus and put my assignments into my calendar');
   await expect(panel(page)).toContainText('Can you sign in there?');
-  expect(jobs[0]).toMatchObject({ said: 'Go through my syllabus and put my assignments into my calendar', before: '', calendar: '2027-01-05 9 am Dentist' });
+  expect(jobs[0]).toMatchObject({ on: 'web', hard: true, yes: false, said: 'Go through my syllabus and put my assignments into my calendar', before: '', calendar: '2027-01-05 9 am Dentist' });
 
   await type(page, "I'm signed in");
   await expect(panel(page)).toContainText('I went through the syllabus. 2 dates are in your calendar.');
@@ -68,4 +68,25 @@ test('a job can be stopped', async ({ page }) => {
   await type(page, 'stop');
   await expect(panel(page)).toContainText('Stopped.');
   await expect(panel(page).getByRole('button', { name: 'Stop the job' })).toBeHidden();
+});
+
+test('files that a job changed can be taken back', async ({ page }) => {
+  let back = '';
+  await page.route('**/api/talk', (route) => (route.request().method() === 'POST' ? route.fulfill({ contentType: 'application/x-ndjson', body: `${JSON.stringify({ type: 'text', text: '{"do":"job","on":"mac","hard":false}\n' })}\n{"type":"end"}\n` }) : route.continue()));
+  await page.route('**/api/talk/job', (route) => {
+    expect(route.request().postDataJSON()).toMatchObject({ on: 'mac', hard: false });
+    return route.fulfill({ contentType: 'application/x-ndjson', body: `${JSON.stringify({ type: 'done', answer: 'Your essay is fixed.', question: '', page: '', events: [], undo: 'abc' })}\n` });
+  });
+  await page.route('**/api/talk/job/undo', (route) => {
+    back = (route.request().postDataJSON() as { id: string }).id;
+    return route.fulfill({ json: { failed: [] } });
+  });
+  await page.goto('/company');
+  await page.keyboard.press('ControlOrMeta+.');
+  await type(page, 'Fix the grammar in my essay');
+  await expect(panel(page)).toContainText('Your essay is fixed.');
+  await expect(panel(page)).toContainText('Changes on your Mac');
+  await type(page, 'undo that');
+  await expect(panel(page)).toContainText('Taken back.');
+  expect(back).toBe('abc');
 });

@@ -98,7 +98,7 @@ export async function talk(turn: { said: string; done: string }, onText: (text: 
 }
 
 /** Claude does something in the browser. `onStep` hears what. */
-export async function doJob(job: { said: string; before: string; soFar: string; calendar: string }, onStep: (step: string) => void, signal: AbortSignal): Promise<JobEnd> {
+export async function doJob(job: { on: 'web' | 'mac'; hard: boolean; yes: boolean; said: string; before: string; soFar: string; calendar: string }, onStep: (step: string) => void, signal: AbortSignal): Promise<JobEnd> {
   let end: JobEnd | null = null;
   await listen<JobEvent>('/api/talk/job', job, signal, (event) => {
     if (event.type === 'step') onStep(event.text);
@@ -149,6 +149,7 @@ export interface TaskChange {
 export const api = {
   /** Somebody is about to talk. Says whether Claude can be used. */
   talkReady: () => request<ClaudeStatus>('POST', '/api/talk/ready'),
+  undoJob: (id: string) => request<{ failed: string[] }>('POST', '/api/talk/job/undo', { body: { id } }),
   /** Tokens by day. */
   talkUsage: () => request<UsageLog>('GET', '/api/talk/usage'),
   endTalk: () => request<{ ok: true }>('DELETE', '/api/talk', { keepalive: true }),

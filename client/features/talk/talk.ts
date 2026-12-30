@@ -11,7 +11,7 @@ import { setLanded, setTalkState } from '../../store/talk.ts';
 import type { Undo } from '../../store/tidy.ts';
 import { carryOut, known, savedOf, sayOutcomes, type Place } from './commands.ts';
 import { findApps } from './windows.ts';
-import { forJob, macCalendar, startJob, type Heard } from './job.ts';
+import { forJob, macCalendar, startJob, type Heard, type How } from './job.ts';
 import { setMuted } from './mute.ts';
 import { groundFor, keepWords, save, undoOf, type Outcome, type Saved } from './save.ts';
 
@@ -193,7 +193,7 @@ export async function ask(said: string, quietly = false): Promise<Outcome[]> {
   const earlier = before;
   before = `${before}\n${said}`.slice(-6000);
   const outcomes: Outcome[] = [];
-  let isJob = false;
+  let job: How | null = null;
   let left = 0;
   let kept: Promise<unknown> | null = null;
   // The words go into the note first. Taking back what was made of them leaves them there.
@@ -227,7 +227,10 @@ export async function ask(said: string, quietly = false): Promise<Outcome[]> {
   const reply = new Reply({
     onItem: (value) => {
       // Claude only says that there is something to do. What it is are the words of the person.
-      if (!quietly && value && typeof value === 'object' && (value as { do?: unknown }).do === 'job') return void (isJob = true);
+      if (!quietly && value && typeof value === 'object' && (value as { do?: unknown }).do === 'job') {
+        const { on, hard } = value as { on?: unknown; hard?: unknown };
+        return void (job = { on: on === 'mac' ? 'mac' : 'web', hard: hard === true });
+      }
       const item = readItem(value, ground);
       if (!item) left++;
       work = work.then(keep).then(async () => void (item && outcomes.push(await save(item))));
@@ -264,7 +267,7 @@ export async function ask(said: string, quietly = false): Promise<Outcome[]> {
     change(id, () => ({ isProblem: true }));
     speak(`${problem} Your words are in today's note.`);
   }
-  if (isJob && !problem && !stop.signal.aborted) void startJob(said, earlier, heard);
+  if (job && !problem && !stop.signal.aborted) void startJob(said, earlier, heard, job);
   // Nothing to show: it was interrupted before the first word.
   if (!useTalk.getState().entries.find((entry) => entry.id === id)?.text) useTalk.setState(({ entries }) => ({ entries: entries.filter((entry) => entry.id !== id) }));
   return outcomes;
