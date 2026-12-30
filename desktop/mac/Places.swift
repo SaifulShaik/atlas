@@ -94,6 +94,8 @@ enum WindowOrder: Equatable {
   case launch(String)
   /// A website from the list below, by its name, or what it finds for some words. An address cannot be said.
   case visit(String, words: String?)
+  /// A window of another profile of Chrome, by its folder. Nothing else can be handed to Chrome.
+  case chrome(String)
   /// Somebody wants to talk, in a window that only shows something.
   case talk
 
@@ -113,6 +115,7 @@ enum WindowOrder: Equatable {
       guard let words = body["words"] else { return .visit(site, words: nil) }
       guard let words = words as? String, (1...200).contains(words.count), Sites.searches[site] != nil else { return nil }
       return .visit(site, words: words)
+    case "chrome": return (body["folder"] as? String).flatMap { $0.range(of: "\\A(Default|Profile [0-9]{1,3})\\z", options: .regularExpression) == nil ? nil : .chrome($0) }
     case "talk": return .talk
     default: return nil
     }

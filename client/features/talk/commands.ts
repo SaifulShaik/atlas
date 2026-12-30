@@ -6,6 +6,7 @@ import { nextPayment, priceText, soonestFirst, totalsOf, yearly } from '../../..
 import { nextAim, planOn } from '../../../shared/training.ts';
 import type { NotePath } from '../../../shared/types.ts';
 import { api, messageOf } from '../../lib/api.ts';
+import { windowsApp } from '../../lib/macApp.ts';
 import { minutesOf } from '../../../shared/times.ts';
 import { addDays, toDay } from '../../../shared/dates.ts';
 import { allSteps, type Thing } from '../../../shared/schedule.ts';
@@ -39,7 +40,7 @@ export interface Told {
 export function known(): Known {
   const state = useVault.getState();
   const now = today();
-  return { today: now, currency: homeCurrency(), mealDays: mealsOf(state).flatMap(({ day }) => day ?? []), trains: plansOf(state).some(({ active }) => active), areas: state.settings.areas, steps: allSteps(calendarOf(state, now)), noteNamed, setups: state.settings.talk.setups, apps: appNames() };
+  return { today: now, currency: homeCurrency(), mealDays: mealsOf(state).flatMap(({ day }) => day ?? []), trains: plansOf(state).some(({ active }) => active), areas: state.settings.areas, steps: allSteps(calendarOf(state, now)), noteNamed, setups: state.settings.talk.setups, apps: appNames(), chrome: state.settings.talk.chrome };
 }
 
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
@@ -99,7 +100,7 @@ function sayTasks(): string {
 }
 
 /** The places a target stands for. The notes of the meetings can be several. A sentence says that there are none. */
-export function placesOf(target: Exclude<Target, { kind: 'app' | 'site' }>): Place[] | string {
+export function placesOf(target: Exclude<Target, { kind: 'app' | 'site' | 'chrome' }>): Place[] | string {
   switch (target.kind) {
     case 'view':
       return [{ label: { brain: 'Brain', company: 'Areas', today: 'Today', tidy: 'Tidy up', subscriptions: 'Subscriptions', money: 'Money', fitness: 'Fitness', defects: 'Defects', ask: 'Ask Atlas', skills: 'Skills', review: 'Waiting for you', search: 'Search', settings: 'Settings' }[target.view], to: { view: target.view } }];
@@ -243,6 +244,11 @@ export async function carryOut(commands: Command[]): Promise<Told> {
       case 'open': {
         if (command.target.kind === 'app') {
           apps.push(command.target.name);
+          break;
+        }
+        if (command.target.kind === 'chrome') {
+          const { name, folder } = command.target;
+          said.push((await windowsApp.chrome(folder).catch(() => false)) ? `Your ${name} Chrome is open.` : 'Chrome did not open.');
           break;
         }
         if (command.target.kind === 'site') {

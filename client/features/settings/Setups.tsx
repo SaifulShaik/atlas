@@ -14,7 +14,7 @@ async function known(): Promise<Known> {
     const path = [...notes.keys()].find((one) => titleOf(one).toLowerCase() === words.toLowerCase());
     return path ? { path, title: titleOf(path) } : null;
   };
-  return { today: today(), areas: settings.areas, steps: [], noteNamed, apps: hasWindows() ? await windowsApp.apps() : [] };
+  return { today: today(), areas: settings.areas, steps: [], noteNamed, apps: hasWindows() ? await windowsApp.apps() : [], chrome: settings.talk.chrome };
 }
 
 /** A few words of one's own that open several things. The same can be said in a conversation. */

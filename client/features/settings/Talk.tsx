@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import type { CheckIn } from '../../../shared/talk/checkin.ts';
 import { commandKeys } from '../../app/commands.ts';
-import { hasHome, hasVoice } from '../../lib/macApp.ts';
+import { hasHome, hasVoice, hasWindows } from '../../lib/macApp.ts';
 import { updateSettings } from '../../store/actions.ts';
 import { toggleTalk } from '../../store/ui.ts';
 import { useSettings } from '../../store/vault.ts';
@@ -11,6 +11,7 @@ import { save } from './save.ts';
 import { SavedField } from './SavedField.tsx';
 import css from './settings.module.css';
 import { AccountSettings } from './Accounts.tsx';
+import { ChromeSettings } from './Chrome.tsx';
 import { SetupSettings } from './Setups.tsx';
 import { UsageSettings } from './Usage.tsx';
 import { VoiceSettings } from './Voice.tsx';
@@ -51,6 +52,7 @@ export function TalkSettings() {
       </div>
       {hasHome() && <HomeSettings />}
       <AccountSettings />
+      {hasWindows() && <ChromeSettings />}
       <SetupSettings />
       <UsageSettings />
       <SavedField

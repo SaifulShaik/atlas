@@ -62,10 +62,13 @@ describe.skipIf(process.platform !== 'darwin' || !existsSync(SWIFT))('windows of
       { do: 'open', workspace: 'w', windows: [{ path: '/calendar', screen: 'moon' }] },
       { do: 'shell', name: 'ls' },
       { do: 'launch' },
+      ...['', 'Profile', 'Profile 2 --load-extension=/x', '../Profile 2', 'Profile 2\n', 'Guest'].map((folder) => ({ do: 'chrome', folder })),
     ];
     expect(ask(...orders.map((order) => JSON.stringify(order)))).toEqual(orders.map(() => 'refused'));
     expect(ask(JSON.stringify({ do: 'open', workspace: 'w', windows: [{ path: '/note/Daily%2F2026.md?x=1', screen: 'here' }] }))).toEqual(['fine']);
   });
+
+  it('opens a profile of Chrome only by its folder', () => expect(ask(JSON.stringify({ do: 'chrome', folder: 'Default' }), JSON.stringify({ do: 'chrome', folder: 'Profile 12' }))).toEqual(['fine', 'fine']));
 
   it('opens an app only by its whole name', () => {
     const launch = (name: string): string => ask(JSON.stringify({ do: 'launch', name }))[0]!;

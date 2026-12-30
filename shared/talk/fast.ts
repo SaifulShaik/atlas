@@ -3,6 +3,8 @@ import { addDays } from '../dates.ts';
 import { readCosts, readSpent, type CostQuestion, type ExpenseText } from '../expenses.ts';
 import type { AreaId, NotePath } from '../types.ts';
 import type { CheckIn } from './checkin.ts';
+import type { ChromeProfile } from '../types.ts';
+import { profileNamed } from './chrome.ts';
 import { appNamed, readSearch, siteNamed, type SearchSite } from './apps.ts';
 import { stepNamed, type Step } from '../routines.ts';
 import { readDay, readTask } from '../tidy/thoughts.ts';
@@ -24,6 +26,8 @@ export type Target =
   | { kind: 'note'; path: NotePath; title: string }
   /** Another app of this Mac, by the name it has there. */
   | { kind: 'app'; name: string }
+  /** Another profile of Chrome, by what somebody calls it. */
+  | { kind: 'chrome'; name: string; folder: string }
   /** A well-known website, by its name. */
   | { kind: 'site'; name: string };
 
@@ -95,6 +99,7 @@ export interface Known {
   setups?: Setup[];
   /** Names of the apps on this Mac. Only the Mac app knows them. */
   apps?: string[];
+  chrome?: ChromeProfile[];
 }
 
 /** Longer than this is somebody thinking aloud, and that is for Claude. */
@@ -300,6 +305,8 @@ function outside(name: string, { apps }: Known): Target | null {
 function targetOf(name: string, day: string | null, known: Known): Target | null {
   const text = name.replace(/^(?:(?:up|my|the|a|our) )+/i, '').replace(/ (?:view|page|tab)$/i, '');
   const low = text.toLowerCase();
+  const profile = known.apps?.length ? profileNamed(name, known.chrome ?? []) : null;
+  if (profile) return { kind: 'chrome', ...profile };
   // "Notes" can be an app. "My notes" are the ones in Atlas, and the brain shows them all.
   if (/^(?:all )?my notes$/i.test(name)) return { kind: 'view', view: 'brain' };
   if (/^(?:calendar|schedule|agenda)$/.test(low)) return { kind: 'calendar', mode: day ? 'day' : null, day };

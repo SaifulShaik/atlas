@@ -111,6 +111,14 @@ export interface NoteMeta {
   rev: string;
 }
 
+/** Another profile of Chrome, which has sign-ins of its own. */
+export interface ChromeProfile {
+  /** What somebody calls it: "school". */
+  name: string;
+  /** The folder Chrome keeps it in: "Default" or "Profile 2". */
+  folder: string;
+}
+
 export interface MailAccount {
   /** What somebody calls it: "school". */
   name: string;
@@ -149,6 +157,7 @@ export interface Settings {
   talk: {
     /** Mailboxes that Atlas may look into when they are named. No passwords: Chrome is signed in there. */
     accounts: MailAccount[];
+    chrome: ChromeProfile[];
     /** A quick and cheap one, because an answer should come at once. Empty means Claude Code's own default model. */
     model: string;
     /** Times such as "07:30" at which Atlas asks about the day. Null means never, and so it begins. */

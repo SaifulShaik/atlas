@@ -253,6 +253,8 @@ In the Mac app, Atlas can say hello when your phone comes near. Choose the phone
 
 The Mac app can put views in windows of their own: "Open my calendar on my monitor", "on the other screen", "on both", "Open today and Pricing side by side", "on the left of my monitor". They come back where they were the next time you start Atlas. With one screen, everything goes there. "Open Safari" opens another app by its name. Atlas cannot choose the screen for other apps.
 
+**Another Chrome profile** opens by a name you give it: "Open my school Chrome". Add it once under Settings, Talk, **Chrome profiles**. macOS keeps Chrome's list of profiles from other apps, so you copy the path from `chrome://version` in that profile. This only opens the window. Jobs in the browser stay in the profile where the Claude extension is connected.
+
 **Setups** open several things with a few words: "When I say work time, open my calendar on the monitor and today's meeting notes here." From then on "work time" is enough. They are listed in Settings, Talk, where you can also write or remove them. Each workspace has its own.
 
 ## Ask Atlas

@@ -16,7 +16,7 @@ it('reads the days of reminders and the red of the brain, and survives nonsense'
 });
 
 it('asks about the day only at real times that somebody chose', () => {
-  expect(readSettings({}).talk).toEqual({ model: 'haiku', morning: null, evening: null, setups: [], accounts: [] });
+  expect(readSettings({}).talk).toEqual({ model: 'haiku', morning: null, evening: null, setups: [], accounts: [], chrome: [] });
   const chosen = readSettings({ talk: { morning: '07:30', evening: '21:00', model: 'sonnet' } });
   expect(chosen.talk).toMatchObject({ model: 'sonnet', morning: '07:30', evening: '21:00' });
   expect(readSettings({ talk: { morning: null, evening: '25:00', model: '--tools Bash' } }, chosen).talk).toMatchObject({ model: 'sonnet', morning: null, evening: '21:00' });

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs/promises';
-import type { Area, MailAccount, Settings, WorkspaceKind } from '../shared/types.ts';
+import { profileFolder } from '../shared/talk/chrome.ts';
+import type { Area, ChromeProfile, MailAccount, Settings, WorkspaceKind } from '../shared/types.ts';
 import { DEFAULT_AREAS, MAX_AREAS, REGIONS, guessAreas, slug, startAreas } from '../shared/areas.ts';
 import type { Setup } from '../shared/talk/fast.ts';
 import { topFolder } from '../shared/paths.ts';
@@ -19,7 +20,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reminders: { days: REMIND_DAYS },
   remoteImages: false,
   skills: { model: '', starred: [], areas: {} },
-  talk: { model: 'haiku', morning: null, evening: null, setups: [], accounts: [] },
+  talk: { model: 'haiku', morning: null, evening: null, setups: [], accounts: [], chrome: [] },
 };
 
 type Loose = Record<string, unknown>;
@@ -86,6 +87,7 @@ export function readSettings(input: unknown, base: Settings = DEFAULT_SETTINGS):
       evening: time(talk.evening, base.talk.evening),
       setups: readSetups(talk.setups) ?? base.talk.setups,
       accounts: readAccounts(talk.accounts) ?? base.talk.accounts,
+      chrome: readProfiles(talk.chrome) ?? base.talk.chrome,
     },
   };
 }
@@ -99,6 +101,17 @@ function readAccounts(input: unknown): MailAccount[] | null {
     if (name && /^[^\s@/?#]+@[^\s@/?#]+\.[^\s@/?#]+$/.test(address)) accounts.set(name, { name, address, at: pick(from.at, ['gmail', 'outlook'], 'gmail') });
   }
   return [...accounts.values()];
+}
+
+function readProfiles(input: unknown): ChromeProfile[] | null {
+  if (!Array.isArray(input)) return null;
+  const profiles = new Map<string, ChromeProfile>();
+  for (const item of input.slice(0, 10)) {
+    const from = object(item);
+    const [name, folder] = [text(from.name, '', 30).replace(/\s+/g, ' ').toLowerCase(), profileFolder(text(from.folder, '', 40))];
+    if (name && folder) profiles.set(name, { name, folder });
+  }
+  return [...profiles.values()];
 }
 
 const MAX_SETUPS = 30;

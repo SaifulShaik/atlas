@@ -55,6 +55,15 @@ final class SideWindows: NSObject, NSWindowDelegate, WKScriptMessageHandlerWithR
     case .visit(let name, let words):
       let isOpen = Sites.url(name, words: words).map { NSWorkspace.shared.open($0) } ?? false
       replyHandler(["name": isOpen ? name : NSNull()] as [String: Any], nil)
+    case .chrome(let folder):
+      guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.google.Chrome") else { return replyHandler(["name": NSNull()], nil) }
+      let how = NSWorkspace.OpenConfiguration()
+      how.arguments = ["--profile-directory=\(folder)"]
+      // An open Chrome hears nothing of the arguments. A second one hands them over to it and ends.
+      how.createsNewApplicationInstance = true
+      NSWorkspace.shared.openApplication(at: app, configuration: how) { _, error in
+        DispatchQueue.main.async { replyHandler(["name": error == nil ? folder : NSNull()] as [String: Any], nil) }
+      }
     case .launch(let name):
       guard let app = Apps.named(name) else { return replyHandler(["name": NSNull()], nil) }
       NSWorkspace.shared.openApplication(at: app.url, configuration: .init()) { _, error in

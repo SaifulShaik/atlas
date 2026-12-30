@@ -143,6 +143,8 @@ export const windowsApp = {
   launch: (name: string) => ask<{ name: string | null }>({ do: 'launch', name }).then((answer) => answer.name),
   /** A website from the list of the app, by its name. With words, what it finds for them. */
   visit: (name: string, words?: string) => ask<{ name: string | null }>({ do: 'visit', name, ...(words && { words }) }).then((answer) => answer.name),
+  /** Opens a window of another Chrome profile. */
+  chrome: (folder: string) => ask<{ name: string | null }>({ do: 'chrome', folder }).then((answer) => answer.name !== null),
   /** Talking happens in the first window. */
   talk: () => ask({ do: 'talk' }),
 };

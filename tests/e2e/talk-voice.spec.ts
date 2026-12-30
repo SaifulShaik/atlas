@@ -49,7 +49,7 @@ async function inMacApp(page: Page, { mic = 'yes', lack = null as string | null,
     const atlasWindows = {
       postMessage: async (order: { do: string; name?: string }) => {
         window.moves.push(order);
-        return { apps: { apps: ['Calendar', 'Google Chrome', 'Notes', 'Safari'] }, visit: { name: order.name }, launch: { name: order.name }, open: { isMissing: window.app.screens === 1 } }[order.do] ?? {};
+        return { apps: { apps: ['Calendar', 'Google Chrome', 'Notes', 'Safari'] }, visit: { name: order.name }, launch: { name: order.name }, chrome: { name: 'x' }, open: { isMissing: window.app.screens === 1 } }[order.do] ?? {};
       },
     };
     Object.assign(window, { webkit: { messageHandlers: { atlasVoice, atlasWindows } } });
@@ -290,4 +290,21 @@ test('a goodbye puts Atlas on mute until somebody calls it, and the tokens can b
   await page.keyboard.press('Escape');
   await page.goto('/settings/talk');
   await expect(page.getByRole('row', { name: /Since Atlas counts/ })).toContainText('1,234');
+});
+
+test('another Chrome profile gets a name in the settings and opens by it', async ({ page }) => {
+  await inMacApp(page);
+  await page.goto('/settings/talk');
+  const path = page.getByLabel('Profile path');
+  await page.getByLabel('I call this profile').fill('School');
+  await path.fill('/somewhere/else');
+  await page.getByRole('button', { name: 'Add the profile' }).click();
+  await expect(page.getByText('It should end in "Default"')).toBeVisible();
+  await path.fill('/Users/ana/Library/Application Support/Google/Chrome/Profile 2');
+  await page.getByRole('button', { name: 'Add the profile' }).click();
+  await expect(page.getByRole('button', { name: 'Remove school' })).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+.');
+  await type(page, 'Open my school Chrome');
+  await expect(panel(page)).toContainText('Your school Chrome is open.');
+  expect(await moves(page)).toContainEqual({ do: 'chrome', folder: 'Profile 2' });
 });
