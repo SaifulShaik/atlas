@@ -58,7 +58,7 @@ export function readBody(said: string): Partial<Body> {
   const body: Partial<Body> = {};
   const set = <K extends 'weight' | 'height' | 'age' | 'sessions'>(name: K, value: number | null): void => void (value !== null && (body[name] = value));
   // "I weigh 170 pounds", "I'm 170 pounds", "my weight is 78 kilos", but not "I benched 80 kilos".
-  const weigh = /\b(?:i weigh(?:ed)?(?: in at)?|my weight(?: is|'s)?(?: now)?|i(?:'m| am)(?: (?:about|around|at|now|like|currently))*)\s+(?:[^.!?]{0,40}?\band\s+|[^.!?\d]{0,12})?(?=(\d(?:[^.!?]|\.\d){0,60}))/gi;
+  const weigh = /\b(?:i weigh(?:ed)?(?: in at)?|my weight(?: is|'s)?(?: now)?|i(?:'m| am)(?: (?:about|around|at|now|like|currently))*)\s+(?:[^.!?\d]{0,16}|[^.!?]{0,40}?\band\s+)(?=(\d(?:[^.!?]|\.\d){0,60}))/gi;
   for (const [, found = ''] of said.matchAll(weigh)) {
     const rest = found.split(/\b(?:bench\w*|squat\w*|deadlift\w*|lift\w*|curl\w*|row\w*|press\w*|trouble|goal|want)\b/i)[0]!;
     const [kg, lb] = [KG.exec(rest), LB.exec(rest)];
@@ -69,7 +69,7 @@ export function readBody(said: string): Partial<Body> {
   if (cm) set('height', Number(cm[1]));
   else if (metres) set('height', between(Number(metres[1]!.replace(',', '.')) * 100, 120, 230));
   else if (feet && Number(feet[2] ?? 0) < 12) set('height', between((Number(feet[1]) * 12 + Number(feet[2] ?? 0)) * 2.54, 120, 230));
-  const age = /\b(?:i(?:'m| am)|i just turned|my age is)\s+(\d{2})(?:\s+years?(?: old)?|(?=\s*(?:[,.!?]|and\b|$)))/i.exec(said) ?? /\b(\d{2})[- ]years?[- ]old\b/i.exec(said);
+  const age = /\b(?:i(?:'m| am)|i just turned|my age is)\s+(\d{2})(?:\s+years?(?: old)?|(?=\s*(?:[,.!?]|and\b|$)))/i.exec(said) ?? /\b(\d{2})[- ]years?[- ]old\b/i.exec(said) ?? /\b(?:male|man|guy|boy|female|woman|girl),?\s+(\d{2})(?=\s*(?:[,.]\s|$))/i.exec(said);
   if (age) set('age', between(Number(age[1]), 10, 100));
   const sex = /\b(?:i(?:'m| am) (?:a |an )?(?:\d{2}[- ]year[- ]old )?)(male|man|guy|boy|dude|female|woman|girl)\b/i.exec(said)?.[1]?.toLowerCase() ?? /(?:^|[,.]\s*|\band )(male|female)(?=\s*(?:[,.]|and\b|$))/i.exec(said)?.[1]?.toLowerCase();
   if (sex) body.sex = /^(?:female|woman|girl)$/.test(sex) ? 'female' : 'male';
