@@ -188,26 +188,29 @@ export function startTalk(file: string, talk: ClaudeTalk, onLine: (line: string)
   };
 }
 
-export interface ClaudeHands extends Pick<ClaudeTask, 'prompt' | 'rules' | 'cwd'> {
+/** What a job works with: the browser, or this computer. Never both, so nothing on a page can reach a file. */
+export type HandsPlace = { on: 'web' } | { on: 'mac'; settings: string; extra: string };
+
+export interface ClaudeHands extends Pick<ClaudeTask, 'prompt' | 'rules' | 'cwd' | 'model' | 'budget'> {
+  place: HandsPlace;
   answer: object;
   /** Tools of the browser it may use, and those that are taken away. */
   allow: string[];
   deny: string[];
 }
 
-/** A job gets the browser and nothing else. What nobody allowed is refused without a question. */
-export function handsArgs({ rules, answer, allow, deny }: Omit<ClaudeHands, 'prompt' | 'cwd'>): string[] {
+/** A job gets the browser or this computer, and nothing else. What nobody allowed is refused without a question. */
+export function handsArgs({ rules, answer, allow, deny, place, model, budget }: Omit<ClaudeHands, 'prompt' | 'cwd'>): string[] {
   return [
-    ...['-p', '--restricted', '--safe-mode', '--strict-mcp-config', '--chrome', '--no-session-persistence'],
-    ...['--tools', ''],
-    ...['--allowedTools', ...allow],
+    ...['-p', '--restricted', '--strict-mcp-config', '--no-session-persistence'],
+    // The safe mode would switch off the check that every call on this computer has to pass.
+    ...(place.on === 'web' ? ['--safe-mode', '--chrome', '--tools', '', '--allowedTools', ...allow] : ['--no-chrome', '--settings', place.settings, '--tools', allow.join(','), '--add-dir', place.extra]),
     ...['--disallowedTools', ...deny],
     ...['--permission-prompts', 'none'],
-    ...['--max-budget-usd', '4'],
+    ...['--max-budget-usd', String(budget)],
     ...['--output-format', 'stream-json', '--verbose'],
     ...['--json-schema', JSON.stringify(answer)],
-    // Pages can try to talk a small model into something. The large one withstands that better, and low effort keeps it quick.
-    ...['--effort', 'low', '--model=opus'],
+    ...['--effort', 'low', `--model=${model}`],
     ...['--system-prompt', rules],
   ];
 }

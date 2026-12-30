@@ -9,7 +9,10 @@ import { nextDays, sayTime } from '../../shared/talk/words.ts';
 import type { WorkspaceKind } from '../../shared/types.ts';
 import { findClaude, NOT_FOUND, startHands } from '../claude.ts';
 import { PROJECT } from '../project.ts';
-import { ClaudeStream } from '../runs/stream.ts';
+import { ClaudeStream, LIMIT_REACHED } from '../runs/stream.ts';
+import { SECRET_RULES } from './guard.ts';
+import { Before } from './undo.ts';
+import { openWatch } from './watch.ts';
 import { countUsage } from './usage.ts';
 import { talkRules } from './prompt.ts';
 
@@ -20,55 +23,87 @@ import { talkRules } from './prompt.ts';
 export const HANDS = ['tabs_context_mcp', 'tabs_create_mcp', 'tabs_close_mcp', 'navigate', 'get_page_text', 'read_page', 'find', 'computer', 'form_input', 'browser_batch'].map((name) => `mcp__claude-in-chrome__${name}`);
 export const NOT_HANDS = ['javascript_tool', 'file_upload', 'upload_image', 'gif_creator', 'read_console_messages', 'read_network_requests', 'resize_window', 'list_connected_browsers', 'select_browser', 'switch_browser'].map((name) => `mcp__claude-in-chrome__${name}`);
 
+/** Only looks: no clicks and no typing. A page that fools the small model gets nothing out of it. */
+export const EYES = HANDS.filter((name) => !/(?:computer|form_input|browser_batch)$/.test(name));
+/** What a job on this computer can use. Every call passes server/talk/guard.ts first. */
+export const TOOLS_ON_MAC = ['Read', 'Edit', 'Write', 'Glob', 'Grep', 'Bash'];
+
 const LONGEST = 20 * 60_000;
-const NO_CHROME = 'I can\'t reach Chrome. Open it, and check that the Claude extension is installed there and signed in.';
+const NO_CHROME = "I can't reach Chrome. Open it, and check that the Claude extension is installed there and signed in.";
 const text = { type: 'string' };
-const ANSWER = {
-  type: 'object',
-  properties: { answer: text, question: text, page: text, events: { type: 'array', items: { type: 'object', properties: { title: text, day: text, start: text, minutes: { type: 'integer' }, place: text }, required: ['title', 'day'] } } },
-  required: ['answer', 'question', 'page', 'events'],
+const events = { type: 'array', items: { type: 'object', properties: { title: text, day: text, start: text, minutes: { type: 'integer' }, place: text }, required: ['title', 'day'] } };
+const ANSWERS = {
+  web: { type: 'object', properties: { answer: text, question: text, page: text, events, stuck: { type: 'boolean' } }, required: ['answer', 'question', 'page', 'events', 'stuck'] },
+  mac: { type: 'object', properties: { answer: text, question: text, stuck: { type: 'boolean' } }, required: ['answer', 'question', 'stuck'] },
 };
 
 export interface Job {
+  on: 'web' | 'mac';
+  /** Worth the large model. The small one does the rest for a fraction, and passes on what it cannot do. */
+  hard: boolean;
+  /** They said yes to what was asked before. */
+  yes: boolean;
   said: string;
   /** What they said before in this conversation. */
   before: string;
   /** What an earlier part of the job did, asked and where it stopped. */
   soFar: string;
+  /** Notes in Atlas that may be meant. */
+  notes?: string[];
   /** What is in the calendar of the computer. */
   calendar: string;
 }
 
-export function jobPrompt({ said, before, soFar, calendar }: Job, now: Date): string {
+export function jobPrompt({ said, before, soFar, calendar, notes }: Pick<Job, 'said' | 'before' | 'soFar' | 'calendar' | 'notes'>, now: Date): string {
   const mark = randomBytes(8).toString('hex');
   const block = (words: string): string => `<material mark="${mark}">\n${words}\n</material mark="${mark}">`;
   const today = toDay(now);
   const parts = [`It is ${nextDays(today, 1)[0]!}, ${sayTime(minutesOf(now))}. The next days: ${nextDays(today, 8).slice(1).join(', ')}.`];
   if (calendar) parts.push(`Already in their calendar, so don't give it again:\n\n${block(calendar)}`);
+  if (notes?.length) parts.push(`Notes in Atlas with a name like that:\n\n${block(notes.join('\n'))}`);
   if (soFar) parts.push(`You have begun this job already. This is where you stopped:\n\n${block(soFar)}`);
   if (before) parts.push(`They said earlier in this conversation, for you to know what "it" and "that" are:\n\n${before}`);
   parts.push(`They say:\n\n${said}`);
   return parts.join('\n\n');
 }
 
-/** Does one job in the browser. Ends early when `signal` does. */
-export async function doJob(job: Job, kind: WorkspaceKind, tell: (event: JobEvent) => void, signal: AbortSignal): Promise<void> {
+/** Does one job. Ends early when `signal` does. */
+export async function doJob(job: Job, { kind, path: notes }: { kind: WorkspaceKind; path: string }, tell: (event: JobEvent) => void, signal: AbortSignal): Promise<void> {
+  const isDone = await attempt(job, kind, notes, tell, signal);
+  if (!isDone && !signal.aborted) await attempt({ ...job, hard: true }, kind, notes, tell, signal);
+}
+
+/** False when the small model could not do it, and the large one should. */
+async function attempt(job: Job, kind: WorkspaceKind, notes: string, tell: (event: JobEvent) => void, signal: AbortSignal): Promise<boolean> {
   const file = await findClaude();
-  if (!file) return tell({ type: 'problem', text: NOT_FOUND });
-  const rules = talkRules(await fs.readFile(nodePath.join(PROJECT, 'templates/talk/job.md'), 'utf8'), kind);
-  const cwd = await fs.mkdtemp(nodePath.join(os.tmpdir(), 'atlas-job-'));
+  const fail = (words: string): true => {
+    tell({ type: 'problem', text: words });
+    return true;
+  };
+  if (!file) return fail(NOT_FOUND);
+  const { on, hard } = job;
+  const template = await fs.readFile(nodePath.join(PROJECT, `templates/talk/${on === 'web' ? 'job' : 'mac'}.md`), 'utf8');
+  const rules = talkRules(template, kind).replaceAll('{{notes}}', () => notes);
+  // A job in the browser begins in an empty folder. One on this computer begins at home.
+  const own = on === 'web' ? await fs.mkdtemp(nodePath.join(os.tmpdir(), 'atlas-job-')) : null;
+  const before = new Before();
+  const watch = on === 'mac' ? await openWatch({ roots: [os.homedir(), notes], yes: job.yes }, before) : null;
   let last = '';
   const step = (words: string | null): void => {
     if (words && words !== last) tell({ type: 'step', text: (last = words) });
   };
-  const stream = new ClaudeStream({ vault: cwd, skill: null, tools: [...HANDS, ...NOT_HANDS], onStep: () => {} });
+  const allow = on === 'mac' ? TOOLS_ON_MAC : hard ? HANDS : EYES;
+  const deny = on === 'mac' ? SECRET_RULES : [...NOT_HANDS, ...HANDS.filter((name) => !allow.includes(name))];
+  const stream = new ClaudeStream({ vault: own ?? os.homedir(), skill: null, tools: on === 'mac' ? TOOLS_ON_MAC : [...HANDS, ...NOT_HANDS], onStep: () => {} });
   let isLate = false;
   try {
-    if (signal.aborted) return;
-    const claude = startHands(file, { prompt: jobPrompt(job, new Date()), rules, answer: ANSWER, cwd, allow: HANDS, deny: NOT_HANDS }, (line) => {
+    if (signal.aborted) return true;
+    const place = watch ? { on: 'mac' as const, settings: watch.settings, extra: notes } : { on: 'web' as const };
+    // Pages can try to talk a small model into something, so it only looks. The large one withstands that better.
+    const claude = startHands(file, { prompt: jobPrompt(job, new Date()), rules, answer: ANSWERS[on], cwd: own ?? os.homedir(), allow, deny, place, model: hard ? 'opus' : 'haiku', budget: hard ? 4 : 0.3 }, (line) => {
       if (!stream.read(line)) claude.stop();
       for (const [tool, input] of toolsIn(line)) step(sayStep(tool, input));
-      if (stream.offered && !stream.offered.some((tool) => HANDS.includes(tool))) {
+      if (on === 'web' && stream.offered && !stream.offered.some((tool) => HANDS.includes(tool))) {
         stream.problem ??= NO_CHROME;
         claude.stop();
       }
@@ -82,11 +117,16 @@ export async function doJob(job: Job, kind: WorkspaceKind, tell: (event: JobEven
     clearTimeout(late);
     // Also when somebody stopped it.
     await countUsage('jobs', stream.takeTokens());
-    if (signal.aborted) return;
-    if (stream.output) tell({ type: 'done', ...readJobEnd(stream.output, toDay(new Date())) });
-    else tell({ type: 'problem', text: isLate ? 'That took more than twenty minutes, so I stopped. Try a smaller part of it.' : stream.explain(code, errors) });
+    if (signal.aborted) return true;
+    const isUntouched = before.count === 0;
+    if (!hard && isUntouched && (stream.output?.stuck === true || (!stream.output && !isLate && stream.problem !== NO_CHROME && stream.problem !== LIMIT_REACHED))) return false;
+    if (!stream.output) return fail(isLate ? 'That took more than twenty minutes, so I stopped. Try a smaller part of it.' : stream.explain(code, errors));
+    tell({ type: 'done', ...readJobEnd(stream.output, toDay(new Date())), ...(before.count && { undo: before.id }) });
+    return true;
   } finally {
-    await fs.rm(cwd, { recursive: true, force: true, maxRetries: 3 }).catch(() => {});
+    watch?.close();
+    await before.close();
+    if (own) await fs.rm(own, { recursive: true, force: true, maxRetries: 3 }).catch(() => {});
   }
 }
 

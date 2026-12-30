@@ -1,8 +1,9 @@
 import type { TalkEvent } from '../../shared/types.ts';
 import { claudeStatus } from '../claude.ts';
+import { takeBack } from '../talk/undo.ts';
 import { readUsage } from '../talk/usage.ts';
 import { doJob } from '../talk/hands.ts';
-import type { JobEvent } from '../../shared/talk/jobs.ts';
+import { notesMeant, type JobEvent } from '../../shared/talk/jobs.ts';
 import { badRequest, readJson, type Router } from '../http.ts';
 
 /** Long enough for ten minutes of talking. */
@@ -33,8 +34,12 @@ export default (router: Router): Router =>
       res.end();
     })
     .get('/api/talk/usage', () => readUsage())
-    /** Does something in the browser. Hanging up ends it. */
-    .post('/api/talk/job', async (req, res, { info }) => {
+    .post('/api/talk/job/undo', async (req) => {
+      const { id } = await readJson<{ id?: unknown }>(req.raw);
+      return { failed: await takeBack(text(id)) };
+    })
+    /** Does something in the browser or on this computer. Hanging up ends it. */
+    .post('/api/talk/job', async (req, res, { info, notebook }) => {
       const body = await readJson<Record<string, unknown>>(req.raw, 256 * 1024);
       const said = text(body.said);
       if (!said || said.length > MOST) throw badRequest('Say what to do, in a few sentences.');
@@ -42,7 +47,7 @@ export default (router: Router): Router =>
       res.once('close', () => stop.abort());
       res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' });
       const send = (event: JobEvent): void => void (res.writableEnded || res.destroyed || res.write(`${JSON.stringify(event)}\n`));
-      await doJob({ said, before: text(body.before).slice(-4000), soFar: text(body.soFar).slice(0, 4000), calendar: text(body.calendar).slice(0, 8000) }, info.kind, send, stop.signal);
+      await doJob({ notes: body.on === 'mac' ? notesMeant(`${text(body.before).slice(-300)} ${said}`, notebook.list()) : [], on: body.on === 'mac' ? 'mac' : 'web', hard: body.hard === true, yes: body.yes === true, said, before: text(body.before).slice(-4000), soFar: text(body.soFar).slice(0, 4000), calendar: text(body.calendar).slice(0, 8000) }, info, send, stop.signal);
       res.end();
     })
     .delete('/api/talk', async (_req, _res, { talk }) => {

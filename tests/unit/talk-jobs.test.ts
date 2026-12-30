@@ -1,17 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { handsArgs } from '../../server/claude.ts';
-import { HANDS, jobPrompt, NOT_HANDS } from '../../server/talk/hands.ts';
-import { isHalt, readFound, readJobEnd, readReply, sayStep } from '../../shared/talk/jobs.ts';
+import { EYES, HANDS, jobPrompt, NOT_HANDS } from '../../server/talk/hands.ts';
+import { isHalt, notesMeant, readFound, readJobEnd, readReply, sayStep } from '../../shared/talk/jobs.ts';
 
 const today = '2026-12-28';
 
 describe('jobs in the browser', () => {
   it('get the browser and nothing else', () => {
-    const args = handsArgs({ rules: 'r', answer: {}, allow: HANDS, deny: NOT_HANDS });
+    const args = handsArgs({ rules: 'r', answer: {}, allow: HANDS, deny: NOT_HANDS, place: { on: 'web' }, model: 'opus', budget: 4 });
     expect(args[args.indexOf('--tools') + 1]).toBe('');
     for (const flag of ['--restricted', '--strict-mcp-config', '--chrome']) expect(args).toContain(flag);
     expect(args.join(' ')).not.toContain('dangerously');
     expect(HANDS.some((tool) => /javascript|upload|network/.test(tool))).toBe(false);
+    // The small model can look, and nothing more.
+    expect(EYES.some((tool) => /computer|form_input|batch/.test(tool))).toBe(false);
+    const mac = handsArgs({ rules: 'r', answer: {}, allow: ['Read', 'Bash'], deny: [], place: { on: 'mac', settings: '{"hooks":{}}', extra: '/notes' }, model: 'haiku', budget: 0.3 });
+    expect(mac).not.toContain('--chrome');
+    expect(mac).not.toContain('--allowedTools');
+    // With it, the check before every call would be switched off.
+    expect(mac).not.toContain('--safe-mode');
+    expect(mac[mac.indexOf('--settings') + 1]).toBe('{"hooks":{}}');
     expect(HANDS.filter((tool) => NOT_HANDS.includes(tool))).toEqual([]);
   });
 
@@ -36,6 +44,13 @@ describe('jobs in the browser', () => {
     expect(sayStep(`${chrome}browser_batch`, { actions: [{ name: 'computer', input: {} }] })).toBe('Working on the page');
     expect(sayStep(`${chrome}computer`, { action: 'screenshot' })).toBe('Looking at the page');
     expect(sayStep('StructuredOutput', {})).toBeNull();
+  });
+
+  it('get the notes that may be meant', () => {
+    const notes = ['List', 'Packing list', 'Essay on bees', 'Music'].map((title) => ({ title, path: `${title}.md` }));
+    expect(notesMeant('Delete the note called list', notes)).toEqual(['List.md', 'Packing list.md']);
+    expect(notesMeant('Fix my bee essay', notes)).toEqual(['Essay on bees.md']);
+    expect(notesMeant('Turn it down', notes)).toEqual([]);
   });
 
   it('understand yes, no and stop', () => {

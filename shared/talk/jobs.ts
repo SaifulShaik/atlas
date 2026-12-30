@@ -18,6 +18,8 @@ export interface JobEnd {
   /** Where it stopped. */
   page: string;
   events: Found[];
+  /** Files were changed, and this takes it back. */
+  undo?: string;
 }
 export type JobEvent = { type: 'step'; text: string } | ({ type: 'done' } & JobEnd) | { type: 'problem'; text: string };
 
@@ -48,7 +50,7 @@ export function readJobEnd(value: Record<string, unknown>, today: string): JobEn
 /** What a job is doing, in a few words. */
 export function sayStep(tool: string, input: Record<string, unknown>): string | null {
   const name = tool.replace(/^mcp__claude-in-chrome__/, '');
-  if (name === tool) return null;
+  if (name === tool) return onMac(tool, input);
   if (name === 'navigate') return opening(input.url);
   if (name === 'browser_batch') {
     const steps = Array.isArray(input.actions) ? (input.actions as { name?: string; input?: Record<string, unknown> }[]) : [];
@@ -59,12 +61,37 @@ export function sayStep(tool: string, input: Record<string, unknown>): string | 
   if (name === 'computer') return input.action === 'type' ? 'Writing' : /click|key|drag/.test(String(input.action)) ? 'Working on the page' : 'Looking at the page';
   return name.startsWith('tabs') ? 'Getting Chrome ready' : 'Reading the page';
 }
+function onMac(tool: string, input: Record<string, unknown>): string | null {
+  const file = String(input.file_path ?? '').split('/').at(-1)!.slice(0, 60);
+  if (tool === 'Read') return `Reading ${file}`;
+  if (tool === 'Edit' || tool === 'Write') return `Writing ${file}`;
+  if (tool === 'Glob' || tool === 'Grep') return 'Looking for files';
+  if (tool !== 'Bash') return null;
+  const [name] = String(input.command).split(' ');
+  return name === 'osascript' ? `Working in ${/application "([^"]{1,40})"/.exec(String(input.command))?.[1] ?? 'your Mac'}` : name === 'open' ? 'Opening it' : /^(?:mv|cp|mkdir|trash)$/.test(name!) ? 'Moving files' : 'Looking for files';
+}
 function opening(url: unknown): string {
   try {
     return `Opening ${new URL(/^https?:/.test(String(url)) ? String(url) : `https://${String(url)}`).hostname.replace(/^www\./, '')}`;
   } catch {
     return 'Going to another page';
   }
+}
+
+/** Notes whose names share words with what was said, the best ones first. A job then does not have to look for them. */
+export function notesMeant(said: string, notes: Iterable<{ path: string; title: string }>, most = 12): string[] {
+  const wordsOf = (text: string): string[] => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 2);
+  const heard = new Set(wordsOf(said).flatMap((word) => [word, word.replace(/s$/, '')]));
+  return [...notes]
+    .map(({ path, title }) => {
+      const words = wordsOf(title);
+      const hits = words.filter((word) => heard.has(word) || heard.has(word.replace(/s$/, ''))).length;
+      return { path, score: words.length ? hits + hits / words.length : 0 };
+    })
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, most)
+    .map(({ path }) => path);
 }
 
 const YES = /^(?:yes|yeah|yep|yup|sure|ok(?:ay)?|go ahead|do it|please do|go on|continue|done|i(?:'m| am) (?:signed|logged) in|signed in|logged in)\b/i;
