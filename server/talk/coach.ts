@@ -8,7 +8,7 @@ import { checkMeals, forbidden, readMeals, sumOf, writeMeals } from '../../share
 import { FACTS, plainText, readCoached, type Coached } from '../../shared/talk/coach.ts';
 import { nextDays, sayTime } from '../../shared/talk/words.ts';
 import { minutesOf } from '../../shared/times.ts';
-import { checkTraining, readLog, readTraining, writeLogged, writeTraining } from '../../shared/training.ts';
+import { checkTraining, readLog, readTraining, writeLogged, writeTraining, type TrainingDay } from '../../shared/training.ts';
 import type { JobEvent } from '../../shared/talk/jobs.ts';
 import { findClaude, NOT_FOUND, startHands } from '../claude.ts';
 import type { Core } from '../context.ts';
@@ -45,7 +45,7 @@ export interface Trainee {
   body: Body;
   targets: Targets | null;
   /** The plan they follow, what they did lately, and what they ate. */
-  plan: string;
+  plan: TrainingDay[] | null;
   log: string;
   meals: string;
 }
@@ -59,7 +59,7 @@ export function traineeOf({ notebook, settings }: Pick<Core, 'notebook' | 'setti
   return {
     body,
     targets: targetsFor(body),
-    plan: plan ? writeTraining(plan.days) : '',
+    plan: plan?.days ?? null,
     log: readLog(notes, settings.value).filter(({ day }) => day >= since).slice(0, 40).map(writeLogged).join('\n'),
     meals: readMeals(notes, settings.value).slice(0, 1).map(({ day, meals }) => `${day ?? 'Without a day'}:\n${writeMeals(meals)}`).join('\n'),
   };
@@ -71,7 +71,7 @@ export function coachPrompt({ said, before }: CoachTask, { body, targets, plan, 
   const today = toDay(now);
   const parts = [`It is ${nextDays(today, 1)[0]!}, ${sayTime(minutesOf(now))}. The next days: ${nextDays(today, 8).slice(1).join(', ')}.`, `What is known about them:\n\n${block(describeBody(body))}`];
   parts.push(targets ? `The targets for a day: ${targets.kcal} kcal, ${targets.protein[0]} to ${targets.protein[1]} g of protein. They would stay the same at about ${targets.stay} kcal.${targets.careful ? `\nCareful: ${targets.careful}` : ''}` : 'There are no targets yet, because their weight or height is not known.');
-  if (plan) parts.push(`The training plan they follow now:\n\n${block(plan)}`);
+  if (plan) parts.push(`The training plan they follow now:\n\n${block(writeTraining(plan))}`);
   if (log) parts.push(`What they did in the last four weeks:\n\n${block(log)}`);
   if (meals) parts.push(`Their last plan of meals:\n\n${block(meals)}`);
   if (before) parts.push(`They said earlier in this conversation:\n\n${before}`);
@@ -80,11 +80,14 @@ export function coachPrompt({ said, before }: CoachTask, { body, targets, plan, 
 }
 
 /** What the app finds wrong with it, for Claude to repair. */
-export function faultsOf({ plans, meals, facts }: Coached, { body, targets }: Trainee): string[] {
+export function faultsOf({ plans, meals, facts }: Coached, { body, targets, plan }: Trainee): string[] {
   const avoid = [body.avoid, body.diet, facts.avoid, facts.diet].filter(Boolean).join(', ') || null;
   const named = (faults: string[], name: string): string[] => faults.map((fault) => `${name}: ${fault}`);
+  // What was so before is theirs. Somebody who only moves a day does not want more exercises.
+  const kindOf = (fault: string): string => fault.replace(/\b(?:Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day\b/g, 'A day');
+  const old = new Set(plan ? checkTraining(plan, body.sessions).map(kindOf) : []);
   return [
-    ...plans.flatMap(({ days, title }) => named(checkTraining(days, body.sessions), title)),
+    ...plans.flatMap(({ days, title }) => named(checkTraining(days, body.sessions).filter((fault) => !old.has(kindOf(fault))), title)),
     ...(plans.length === 2 && JSON.stringify(plans[0]!.days) === JSON.stringify(plans[1]!.days) ? ['The two plans are the same.'] : []),
     ...(meals ? named(checkMeals(meals.meals, targets, avoid), 'The meals') : []),
   ];
