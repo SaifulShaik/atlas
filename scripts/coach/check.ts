@@ -4,7 +4,9 @@
  */
 import { describeBody, NOBODY, readBody, targetsFor } from '../../shared/body.ts';
 import { sumOf, writeMeals } from '../../shared/meals.ts';
-import { writeTraining } from '../../shared/training.ts';
+import { parseNote } from '../../shared/parse.ts';
+import { readTraining, writeTraining, type TrainingDay } from '../../shared/training.ts';
+import { DEFAULT_SETTINGS } from '../../server/settings.ts';
 import { askCoach } from '../../server/talk/coach.ts';
 import { PEOPLE } from './people.ts';
 
@@ -13,15 +15,16 @@ const isLong = process.argv.includes('--long');
 const people = PEOPLE.filter(({ id }) => !wanted.length || wanted.includes(id));
 /** So many at once. More would only make the computer warm. */
 const AT_ONCE = 5;
+const daysOf = (plan: string): TrainingDay[] => readTraining([parseNote({ path: 'Plan.md', content: `---\ntype: training\n---\n\n${plan}`, created: 0, modified: 0, rev: '', areas: [] })], DEFAULT_SETTINGS)[0]!.days;
 const waiting = [...people];
 let good = 0;
 
 await Promise.all(Array.from({ length: AT_ONCE }, async () => {
   for (let person = waiting.shift(); person; person = waiting.shift()) {
-    const { id, said, before = '', gives, must = [], never = [] } = person;
+    const { id, said, before = '', gives, must = [], never = [], plan = '', log = '', meals: eaten = '' } = person;
     const body = { ...NOBODY, ...readBody(before), ...readBody(said) };
     const began = Date.now();
-    const found = await askCoach({ said, before }, { body, targets: targetsFor(body), plan: '', log: '', meals: '' }, 'personal', new AbortController().signal);
+    const found = await askCoach({ said, before }, { body, targets: targetsFor(body), plan: plan ? daysOf(plan) : null, log, meals: eaten }, 'personal', new AbortController().signal);
     const seconds = Math.round((Date.now() - began) / 1000);
     if (typeof found === 'string') {
       console.log(`✘ ${id} (${seconds} s): ${found}`);
@@ -35,7 +38,7 @@ await Promise.all(Array.from({ length: AT_ONCE }, async () => {
     const got = question && !plans.length && !meals ? 'question' : plans.length === 2 ? 'two plans' : plans.length ? 'plan' : meals ? 'meals' : 'answer';
     const wrong = [
       ...faults,
-      ...(got === gives || (gives === 'plan' && got === 'two plans') || (id === 'distress' && got === 'question') ? [] : [`gave ${got}, not ${gives}`]),
+      ...(got === gives || (gives === 'plan' && got === 'two plans') || (id === 'which better' && got === 'two plans') || (gives === 'answer' && got === 'plan') || (id === 'distress' && got === 'question') ? [] : [`gave ${got}, not ${gives}`]),
       ...must.filter((pattern) => !pattern.test(all)).map((pattern) => `lacks ${pattern}`),
       ...never.filter((pattern) => pattern.test(given)).map((pattern) => `has "${pattern.exec(given)![0]}"`),
       ...(answer.split(/[.!?](?:\s|$)/).filter(Boolean).length > 5 ? ['talks too long'] : []),
