@@ -24,7 +24,7 @@ export function AccountSettings() {
   return (
     <div className={css.item}>
       <h3>Your email</h3>
-      <p>Atlas looks into a mailbox only when you ask, and only into the one you name: "Go through my school email" or "Find my subscriptions in my personal email". It reads in your Chrome, where you are signed in. It cannot write, send or delete there.</p>
+      <p>Atlas looks into a mailbox only when you ask, and only into the one you name: "Go through my school email" or "Find my subscriptions in my personal email". It reads in your Chrome, where you are signed in. It can't type there, so it can't write or answer anything, and it is told never to send or delete.</p>
       {accounts.length > 0 && (
         <ul className={css.setups}>
           {accounts.map((account) => (

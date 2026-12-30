@@ -87,15 +87,14 @@ async function attempt(job: Job, kind: WorkspaceKind, notes: string, tell: (even
     return true;
   };
   if (!file) return fail(NOT_FOUND);
-  const { on, hard } = job;
+  const { on, hard, account } = job;
+  if (on === 'mail' && !account) return fail('Tell me which mailbox you mean.');
   const template = await fs.readFile(nodePath.join(PROJECT, `templates/talk/${{ web: 'job', mac: 'mac', mail: 'mail' }[on]}.md`), 'utf8');
   const rules = talkRules(template, kind).replaceAll('{{notes}}', () => notes).replaceAll('{{inbox}}', () => (job.account ? addressOf(job.account) : ''));
   // A job in the browser begins in an empty folder. One on this computer begins at home.
   const own = on !== 'mac' ? await fs.mkdtemp(nodePath.join(os.tmpdir(), 'atlas-job-')) : null;
   const before = new Before();
   const rulesOnMac = { roots: [os.homedir(), notes], yes: job.yes };
-  const { account } = job;
-  if (on === 'mail' && !account) return fail('Tell me which mailbox you mean.');
   const watch = on === 'mac' ? await openWatch((tool, input) => judge(tool, input, rulesOnMac), before) : account ? await openWatch((tool, input) => judgeMail(tool, input, account)) : null;
   let last = '';
   const step = (words: string | null): void => {
