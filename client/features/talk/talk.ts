@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { CheckIn } from '../../../shared/talk/checkin.ts';
+import { isForCoach } from '../../../shared/talk/coach.ts';
 import { understand } from '../../../shared/talk/fast.ts';
 import { readItem } from '../../../shared/talk/items.ts';
 import { readGoodbye } from '../../../shared/talk/mute.ts';
@@ -159,6 +160,12 @@ async function answer(words: string): Promise<void> {
     const commands = understand(said, known());
     // In a check-in every word is an answer, except for the two that always work.
     if (script && !commands?.every((command) => command.do === 'stop' || command.do === 'undo')) return await script(said);
+    if (!commands && isForCoach(said)) {
+      await keepWords(said).catch(() => {});
+      const earlier = before;
+      before = `${before}\n${said}`.slice(-6000);
+      return void startJob(said, earlier, heard, { on: 'coach', hard: true });
+    }
     if (!commands) return void (await ask(said));
     const asked = commands.find((command) => command.do === 'checkIn');
     if (asked) return checkIn.start(asked.when);
@@ -229,7 +236,7 @@ export async function ask(said: string, quietly = false): Promise<Outcome[]> {
       // Claude only says that there is something to do. What it is are the words of the person.
       if (!quietly && value && typeof value === 'object' && (value as { do?: unknown }).do === 'job') {
         const { on, hard } = value as { on?: unknown; hard?: unknown };
-        return void (job = { on: on === 'mac' ? 'mac' : 'web', hard: hard === true });
+        return void (job = { on: on === 'mac' || on === 'mail' || on === 'coach' ? on : 'web', hard: hard === true });
       }
       const item = readItem(value, ground);
       if (!item) left++;

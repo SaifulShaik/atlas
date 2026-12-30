@@ -8,6 +8,8 @@ const Brain = lazy(() => import('../features/brain/index.tsx'));
 const Calendar = lazy(() => import('../features/calendar/index.tsx'));
 const Company = lazy(() => import('../features/company/index.tsx'));
 const Defects = lazy(() => import('../features/defects/index.tsx'));
+const Fitness = lazy(() => import('../features/fitness/index.tsx'));
+const Money = lazy(() => import('../features/money/index.tsx'));
 const Notes = lazy(() => import('../features/notes/index.tsx'));
 const Plugin = lazy(() => import('../features/plugins/index.tsx'));
 const Review = lazy(() => import('../features/review/index.tsx'));
@@ -38,6 +40,10 @@ export function renderView(route: Route): ReactNode {
       return <Defects />;
     case 'subscriptions':
       return <Subscriptions />;
+    case 'money':
+      return <Money />;
+    case 'fitness':
+      return <Fitness />;
     case 'ask':
       return <Ask />;
     case 'skills':

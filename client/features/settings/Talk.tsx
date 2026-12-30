@@ -10,6 +10,7 @@ import { HomeSettings } from './Home.tsx';
 import { save } from './save.ts';
 import { SavedField } from './SavedField.tsx';
 import css from './settings.module.css';
+import { AccountSettings } from './Accounts.tsx';
 import { SetupSettings } from './Setups.tsx';
 import { UsageSettings } from './Usage.tsx';
 import { VoiceSettings } from './Voice.tsx';
@@ -49,6 +50,7 @@ export function TalkSettings() {
         ))}
       </div>
       {hasHome() && <HomeSettings />}
+      <AccountSettings />
       <SetupSettings />
       <UsageSettings />
       <SavedField

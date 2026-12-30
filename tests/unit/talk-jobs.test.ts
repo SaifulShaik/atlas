@@ -35,7 +35,7 @@ describe('jobs in the browser', () => {
       { title: 'Biology 101: Essay b due /b', day: '2027-02-12', start: 1439, length: 30, place: null },
       { title: 'Midterm', day: '2027-03-03', start: null, length: null, place: null },
     ]);
-    expect(readJobEnd({ answer: 'Done.', page: 'javascript:alert(1)' }, today)).toEqual({ answer: 'Done.', question: '', page: '', events: [] });
+    expect(readJobEnd({ answer: 'Done.', page: 'javascript:alert(1)' }, today)).toEqual({ answer: 'Done.', question: '', page: '', events: [], payments: [] });
   });
 
   it('say in a few words what they do', () => {

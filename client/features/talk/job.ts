@@ -1,10 +1,20 @@
 import { create } from 'zustand';
-import { isHalt, readReply, type Found, type JobEnd } from '../../../shared/talk/jobs.ts';
+import { readBody } from '../../../shared/body.ts';
+import { afterCycles, cyclesUntil } from '../../../shared/cycles.ts';
+import { categoryOf, sayMoney, sums } from '../../../shared/expenses.ts';
+import { money } from '../../../shared/money.ts';
+import type { MailAccount } from '../../../shared/types.ts';
+import { isHalt, readReply, type Found, type JobEnd, type Payment } from '../../../shared/talk/jobs.ts';
 import { sayTime } from '../../../shared/talk/words.ts';
 import { api, doJob, messageOf } from '../../lib/api.ts';
 import { keepPageWhile } from '../../lib/letGo.ts';
 import { calendarApp, hasCalendar } from '../../lib/macApp.ts';
 import { today } from '../../lib/time.ts';
+import { plural } from '../../lib/words.ts';
+import { addExpenses, saveCoached } from '../../store/life.ts';
+import { subscriptionsOf } from '../../store/records.ts';
+import { addSubscription } from '../../store/subscriptions.ts';
+import { useVault } from '../../store/vault.ts';
 import { toast, useUi } from '../../store/ui.ts';
 import { addAll, type Saved } from './save.ts';
 import { keepForLater } from './mute.ts';
@@ -22,8 +32,10 @@ export interface Heard {
 let running: AbortController | null = null;
 /** Where it is done, and how much thinking it needs. */
 export interface How {
-  on: 'web' | 'mac';
+  on: 'web' | 'mac' | 'mail' | 'coach';
   hard: boolean;
+  /** The mail account to look into. */
+  account?: MailAccount;
 }
 
 /** A job that waits for an answer. */
@@ -47,21 +59,35 @@ export function forJob(said: string, heard: Heard): boolean {
     heard.tell('Stopped.');
     return true;
   }
-  const reply = waiting && readReply(said);
+  // The coach asks for facts, and a mailbox is chosen by its name.
+  const isFact = waiting && ((waiting.how.on === 'coach' && Object.keys(readBody(said)).length > 0) || (waiting.how.on === 'mail' && !waiting.how.account && accountNamed(said) !== null));
+  const reply = isFact ? 'yes' : waiting && readReply(said);
   if (!waiting || !reply) return false;
   const { said: task, end, how } = waiting;
   waiting = null;
-  if (reply === 'no') heard.tell("Okay, I'll leave it there.");
+  if (reply !== 'no' && (how.on === 'coach' || (how.on === 'mail' && !how.account))) void startJob(how.on === 'mail' ? `${task} (${said})` : said, how.on === 'mail' ? '' : task, heard, how);
+  else if (reply === 'no') heard.tell("Okay, I'll leave it there.");
   else void startJob(`${task}\n\n(You asked: ${end.question})\n\n${said}`, '', heard, how, `You said: ${end.answer}\nYou asked: ${end.question}\nPage: ${end.page || 'none'}`);
   return true;
 }
 
 export async function startJob(said: string, before: string, heard: Heard, how: How, soFar = ''): Promise<void> {
   if (running) return heard.tell("I'm still working on the last thing. Say stop if you don't need it.");
+  if (how.on === 'mail' && !how.account) {
+    const accounts = useVault.getState().settings.talk.accounts;
+    const account = accounts.length > 1 ? accountNamed(`${said} ${before}`) : (accounts[0] ?? null);
+    if (accounts.length && !account) {
+      const question = `Which mailbox: ${accounts.map(({ name }) => name).join(' or ')}?`;
+      waiting = { said, end: { answer: '', question, page: '', events: [], payments: [] }, how };
+      return heard.tell(question);
+    }
+    if (!account) return heard.tell('Tell me first which mailboxes you have. Add them in Settings, Talk, under Your email, and then ask me again.');
+    how = { ...how, account };
+  }
   const stop = (running = new AbortController());
   waiting = null;
   useJob.setState({ step: 'Starting' });
-  heard.tell(soFar ? 'Okay, going on.' : "On it. I'll tell you when it's done.");
+  heard.tell(soFar ? 'Okay, going on.' : how.on === 'coach' ? 'Give me a moment.' : how.account ? `I'll look into your ${how.account.name} email.` : "On it. I'll tell you when it's done.");
   /** With the panel closed nobody would see or hear it. */
   const report = (text: string, more: { saved?: Saved[]; isProblem?: boolean } = {}): void => {
     if (useUi.getState().talk) heard.tell(text, more);
@@ -69,12 +95,15 @@ export async function startJob(said: string, before: string, heard: Heard, how: 
     heard.note(`The job "${said.slice(0, 200)}" ended: ${text}`);
   };
   try {
-    if (how.on === 'web' && appNames().includes('Google Chrome')) await launch(['Google Chrome']);
+    if (how.on !== 'mac' && how.on !== 'coach' && appNames().includes('Google Chrome')) await launch(['Google Chrome']);
     const end = await doJob({ ...how, yes: !!soFar, said, before, soFar, calendar: how.on === 'web' ? await macCalendar(120) : '' }, (step) => useJob.setState({ step }), stop.signal);
     const { saved, words } = await writeDown(end.events);
+    const paid = await writeMoney(end.payments);
+    saved.push(...paid.saved);
+    if (end.coached) saved.push(...(await saveCoached(end.coached, { ...readBody(before), ...readBody(said) })));
     if (end.undo) saved.push(changed(end.undo));
     if (end.question) waiting = { said, end, how };
-    report([end.answer, words, end.question].filter(Boolean).join(' ') || 'Done.', { saved });
+    report([end.answer, words, paid.words, end.question].filter(Boolean).join(' ') || 'Done.', { saved });
   } catch (error) {
     if (!stop.signal.aborted) report(messageOf(error), { isProblem: true });
   } finally {
@@ -92,6 +121,33 @@ const changed = (id: string): Saved => ({
     if (failed.length) throw new Error(`These stay as they are: ${failed.join(', ')}.`);
   },
 });
+
+/** The mailbox that somebody names, by its own name or its address. */
+function accountNamed(said: string): MailAccount | null {
+  const words = ` ${said.toLowerCase().replace(/[^\p{L}\p{N}@.]+/gu, ' ')} `;
+  const found = useVault.getState().settings.talk.accounts.filter(({ name, address }) => words.includes(` ${name.toLowerCase()} `) || words.includes(address.toLowerCase()));
+  return found.length === 1 ? found[0]! : null;
+}
+
+/** Puts what was paid once with the expenses, and what is paid again and again with the subscriptions. */
+async function writeMoney(payments: Payment[]): Promise<{ saved: Saved[]; words: string }> {
+  if (!payments.length) return { saved: [], words: '' };
+  const saved: Saved[] = [];
+  const now = today();
+  const { added, path, undo } = await addExpenses(payments.filter(({ every, day }) => !every && day <= now).map(({ what, day, amount, currency }) => ({ what, day, amount, currency, category: categoryOf(what) })));
+  if (added.length) saved.push({ where: 'Money', what: plural(added.length, 'expense'), path, undo });
+  const known = subscriptionsOf(useVault.getState());
+  const fresh = new Map<string, Payment>();
+  // The latest receipt says what it costs now.
+  for (const one of payments.filter(({ every }) => every).toSorted((a, b) => a.day.localeCompare(b.day))) if (!known.some(({ title }) => title.toLowerCase() === one.what.toLowerCase())) fresh.set(one.what.toLowerCase(), one);
+  for (const { what, amount, currency, every, day } of fresh.values()) {
+    const next = day >= now ? day : afterCycles(day, every!, Math.max(1, cyclesUntil(day, every!, now)));
+    const done = await addSubscription(what, { price: amount, currency, every, next, category: categoryOf(what) === 'Other' ? null : categoryOf(what) });
+    saved.push({ where: 'Subscription', what: `${what}, ${money(amount, currency)} a ${every}`, path: done.path, undo: done.undo });
+  }
+  const parts = [added.length ? `${plural(added.length, 'expense')}, ${sayMoney(sums(added))} together` : '', fresh.size ? plural(fresh.size, 'subscription') : ''].filter(Boolean);
+  return { saved, words: parts.length ? `I wrote down ${parts.join(' and ')}.` : 'All of these payments were written down already.' };
+}
 
 async function writeDown(events: Found[]): Promise<{ saved: Saved[]; words: string }> {
   if (!events.length) return { saved: [], words: '' };

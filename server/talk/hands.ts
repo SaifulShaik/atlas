@@ -6,11 +6,12 @@ import { toDay } from '../../shared/dates.ts';
 import { minutesOf } from '../../shared/times.ts';
 import { readJobEnd, sayStep, type JobEvent } from '../../shared/talk/jobs.ts';
 import { nextDays, sayTime } from '../../shared/talk/words.ts';
-import type { WorkspaceKind } from '../../shared/types.ts';
+import type { MailAccount, WorkspaceKind } from '../../shared/types.ts';
 import { findClaude, NOT_FOUND, startHands } from '../claude.ts';
 import { PROJECT } from '../project.ts';
 import { ClaudeStream, LIMIT_REACHED } from '../runs/stream.ts';
-import { SECRET_RULES } from './guard.ts';
+import { judge, SECRET_RULES } from './guard.ts';
+import { addressOf, judgeMail } from './mail.ts';
 import { Before } from './undo.ts';
 import { openWatch } from './watch.ts';
 import { countUsage } from './usage.ts';
@@ -32,13 +33,17 @@ const LONGEST = 20 * 60_000;
 const NO_CHROME = "I can't reach Chrome. Open it, and check that the Claude extension is installed there and signed in.";
 const text = { type: 'string' };
 const events = { type: 'array', items: { type: 'object', properties: { title: text, day: text, start: text, minutes: { type: 'integer' }, place: text }, required: ['title', 'day'] } };
+const payments = { type: 'array', items: { type: 'object', properties: { what: text, amount: { type: 'number' }, currency: text, day: text, every: text }, required: ['what', 'amount', 'day'] } };
 const ANSWERS = {
+  mail: { type: 'object', properties: { answer: text, question: text, page: text, events, payments }, required: ['answer', 'question', 'page', 'events', 'payments'] },
   web: { type: 'object', properties: { answer: text, question: text, page: text, events, stuck: { type: 'boolean' } }, required: ['answer', 'question', 'page', 'events', 'stuck'] },
   mac: { type: 'object', properties: { answer: text, question: text, stuck: { type: 'boolean' } }, required: ['answer', 'question', 'stuck'] },
 };
 
 export interface Job {
-  on: 'web' | 'mac';
+  on: 'web' | 'mac' | 'mail';
+  /** The mailbox, for a job in one. */
+  account?: MailAccount;
   /** Worth the large model. The small one does the rest for a fraction, and passes on what it cannot do. */
   hard: boolean;
   /** They said yes to what was asked before. */
@@ -54,11 +59,12 @@ export interface Job {
   calendar: string;
 }
 
-export function jobPrompt({ said, before, soFar, calendar, notes }: Pick<Job, 'said' | 'before' | 'soFar' | 'calendar' | 'notes'>, now: Date): string {
+export function jobPrompt({ said, before, soFar, calendar, notes, account }: Pick<Job, 'account' | 'said' | 'before' | 'soFar' | 'calendar' | 'notes'>, now: Date): string {
   const mark = randomBytes(8).toString('hex');
   const block = (words: string): string => `<material mark="${mark}">\n${words}\n</material mark="${mark}">`;
   const today = toDay(now);
   const parts = [`It is ${nextDays(today, 1)[0]!}, ${sayTime(minutesOf(now))}. The next days: ${nextDays(today, 8).slice(1).join(', ')}.`];
+  if (account) parts.push(`The mailbox they named: ${account.name}, ${account.address}. It opens at ${addressOf(account)}`);
   if (calendar) parts.push(`Already in their calendar, so don't give it again:\n\n${block(calendar)}`);
   if (notes?.length) parts.push(`Notes in Atlas with a name like that:\n\n${block(notes.join('\n'))}`);
   if (soFar) parts.push(`You have begun this job already. This is where you stopped:\n\n${block(soFar)}`);
@@ -82,12 +88,15 @@ async function attempt(job: Job, kind: WorkspaceKind, notes: string, tell: (even
   };
   if (!file) return fail(NOT_FOUND);
   const { on, hard } = job;
-  const template = await fs.readFile(nodePath.join(PROJECT, `templates/talk/${on === 'web' ? 'job' : 'mac'}.md`), 'utf8');
-  const rules = talkRules(template, kind).replaceAll('{{notes}}', () => notes);
+  const template = await fs.readFile(nodePath.join(PROJECT, `templates/talk/${{ web: 'job', mac: 'mac', mail: 'mail' }[on]}.md`), 'utf8');
+  const rules = talkRules(template, kind).replaceAll('{{notes}}', () => notes).replaceAll('{{inbox}}', () => (job.account ? addressOf(job.account) : ''));
   // A job in the browser begins in an empty folder. One on this computer begins at home.
-  const own = on === 'web' ? await fs.mkdtemp(nodePath.join(os.tmpdir(), 'atlas-job-')) : null;
+  const own = on !== 'mac' ? await fs.mkdtemp(nodePath.join(os.tmpdir(), 'atlas-job-')) : null;
   const before = new Before();
-  const watch = on === 'mac' ? await openWatch({ roots: [os.homedir(), notes], yes: job.yes }, before) : null;
+  const rulesOnMac = { roots: [os.homedir(), notes], yes: job.yes };
+  const { account } = job;
+  if (on === 'mail' && !account) return fail('Tell me which mailbox you mean.');
+  const watch = on === 'mac' ? await openWatch((tool, input) => judge(tool, input, rulesOnMac), before) : account ? await openWatch((tool, input) => judgeMail(tool, input, account)) : null;
   let last = '';
   const step = (words: string | null): void => {
     if (words && words !== last) tell({ type: 'step', text: (last = words) });
@@ -98,12 +107,12 @@ async function attempt(job: Job, kind: WorkspaceKind, notes: string, tell: (even
   let isLate = false;
   try {
     if (signal.aborted) return true;
-    const place = watch ? { on: 'mac' as const, settings: watch.settings, extra: notes } : { on: 'web' as const };
+    const place = !watch ? { on: 'web' as const } : on === 'mail' ? { on, settings: watch.settings } : { on: 'mac' as const, settings: watch.settings, extra: notes };
     // Pages can try to talk a small model into something, so it only looks. The large one withstands that better.
     const claude = startHands(file, { prompt: jobPrompt(job, new Date()), rules, answer: ANSWERS[on], cwd: own ?? os.homedir(), allow, deny, place, model: hard ? 'opus' : 'haiku', budget: hard ? 4 : 0.3 }, (line) => {
       if (!stream.read(line)) claude.stop();
       for (const [tool, input] of toolsIn(line)) step(sayStep(tool, input));
-      if (on === 'web' && stream.offered && !stream.offered.some((tool) => HANDS.includes(tool))) {
+      if (on !== 'mac' && stream.offered && !stream.offered.some((tool) => HANDS.includes(tool))) {
         stream.problem ??= NO_CHROME;
         claude.stop();
       }

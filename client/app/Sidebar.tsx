@@ -1,4 +1,4 @@
-import { AudioLines, Brain, CalendarRange, ChevronDown, ChevronRight, Hammer, Inbox, ListTodo, MessageCircleQuestionMark, MoonStar, Network, PanelLeft, Plus, Puzzle, Repeat, Search, Settings2, SquarePen, Stamp, Smartphone, SunMedium, TriangleAlert, Unplug, type LucideIcon } from 'lucide-react';
+import { AudioLines, Brain, CalendarRange, ChevronDown, ChevronRight, Dumbbell, Hammer, Inbox, ListTodo, type LucideIcon, MessageCircleQuestionMark, MoonStar, Network, PanelLeft, Plus, Puzzle, Repeat, Search, Settings2, Smartphone, SquarePen, Stamp, SunMedium, TriangleAlert, Unplug, Wallet } from 'lucide-react';
 import { useEffect, useRef, useState, type FocusEvent, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { inboxNotes, isTemplate, useVault, type VaultState } from '../store/vault.ts';
@@ -89,7 +89,7 @@ function PluginItems() {
 
 const REMEMBERED = 'more-views';
 /** Views behind "More". */
-const RARE = new Set<ViewId>(['tidy', 'ask', 'skills', 'defects', 'subscriptions', 'plugin']);
+const RARE = new Set<ViewId>(['tidy', 'ask', 'skills', 'defects', 'subscriptions', 'money', 'fitness', 'plugin']);
 
 /** What is used now and then. Opens by itself while one of its views is open, so that it is always clear where one is. */
 function More({ children }: { children: ReactNode }) {
@@ -208,7 +208,9 @@ export function Sidebar() {
         <More>
           <Item to={{ view: 'tidy' }} icon={Inbox} label="Tidy up" count={inbox} meaning={plural(inbox, 'note to sort', 'notes to sort')} />
           <Item to={{ view: 'defects' }} icon={TriangleAlert} label={DEFECTS_VIEW[kind]} count={defects} meaning={defects ? defectCount(defects, kind) : undefined} />
+          <Item to={{ view: 'money' }} icon={Wallet} label="Money" />
           <Item to={{ view: 'subscriptions' }} icon={Repeat} label="Subscriptions" />
+          {kind === 'personal' && <Item to={{ view: 'fitness' }} icon={Dumbbell} label="Fitness" />}
           <Item to={{ view: 'ask' }} icon={MessageCircleQuestionMark} label="Ask Atlas" />
           <Item to={{ view: 'skills' }} icon={Hammer} label="Skills" />
           <PluginItems />

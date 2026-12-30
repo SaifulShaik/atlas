@@ -1,3 +1,6 @@
+import { readBody, type Body } from '../body.ts';
+import { addDays } from '../dates.ts';
+import { readCosts, readSpent, type CostQuestion, type ExpenseText } from '../expenses.ts';
 import type { AreaId, NotePath } from '../types.ts';
 import type { CheckIn } from './checkin.ts';
 import { appNamed, readSearch, siteNamed, type SearchSite } from './apps.ts';
@@ -8,7 +11,7 @@ import { isBack, readName, readOuting, type Outing } from './outing.ts';
 import { lengthTo, readLength, TIME, timeFrom } from '../times.ts';
 
 /** Views that can be opened by name. */
-export type ViewName = 'brain' | 'company' | 'today' | 'tidy' | 'subscriptions' | 'defects' | 'ask' | 'skills' | 'review' | 'search' | 'settings';
+export type ViewName = 'brain' | 'company' | 'today' | 'tidy' | 'subscriptions' | 'money' | 'fitness' | 'defects' | 'ask' | 'skills' | 'review' | 'search' | 'settings';
 
 export type Target =
   | { kind: 'view'; view: ViewName }
@@ -47,6 +50,17 @@ export type Command =
   | { do: 'setup'; name: string; say: string | null }
   | { do: 'next' }
   | { do: 'usage' }
+  | { do: 'spent'; expense: ExpenseText }
+  | { do: 'costs'; ask: CostQuestion }
+  /** What is paid again and again. */
+  | { do: 'subs' }
+  | { do: 'workout'; day: string }
+  /** The meals that are planned for a day. */
+  | { do: 'meals'; day: string }
+  | { do: 'sameMeals'; from: string; to: string }
+  /** Follows the other training plan from now on. */
+  | { do: 'otherPlan' }
+  | { do: 'body'; body: Partial<Body> }
   | { do: 'search'; site: SearchSite; words: string }
   /** Something to open that is neither here nor on this Mac. */
   | { do: 'missing'; name: string }
@@ -69,6 +83,10 @@ export type Command =
 /** What the words can mean in this workspace. */
 export interface Known {
   today: string;
+  /** The currency somebody pays with, days with planned meals, and whether they follow a training plan. */
+  currency?: string | null;
+  mealDays?: string[];
+  trains?: boolean;
   areas: { id: AreaId; name: string }[];
   /** Steps of today's routine. */
   steps: Step[];
@@ -143,7 +161,42 @@ function usedSetup(text: string, known: Known): Command[] | null {
 
 const CHECK_IN = /^(?:(?:let's |start |do |begin )*(?:do )?(?:my |the |an? )?(?:(morning|evening) )?check[- ]?in|ask me (?:about|how) my day(?: was)?|(?:let's )?talk about my day)$/i;
 
+const SUBS = /^(?:(?:check|go through|show(?: me)?|list|read(?: me)?|tell me(?: about)?) (?:all )?(?:of )?my subscriptions?|what(?:'s| is| are) my subscriptions?|what subscriptions? do i (?:have|pay(?: for)?)|how much (?:do i (?:pay|spend) (?:for|on)|are|do) (?:all )?(?:of )?my subscriptions?(?: cost(?: me)?)?|what do my subscriptions? cost(?: me)?|which subscriptions? (?:are|is) (?:due|next))\??$/i;
+const WORKOUT = /^(?:what(?:'s| is) (?:my |the )?(?:workout|training|gym(?: session)?)(?: plan)?|what (?:am i|do i|should i) (?:train(?:ing)?|work(?:ing)? ?out|do(?:ing)? (?:at|in) the gym)|(?:tell|read|give) me my (?:workout|training))(?: (?:for |on )?(.+?))?\??$/i;
+const MEALS = /^(?:what (?:should|do|can|am) i (?:eat|eating|have to eat)|what(?:'s| is) (?:my|the) (?:meal plan|food|diet)|what are my meals|(?:tell|read|give) me my (?:meals|meal plan|food))(?: (?:for |on )?(.+?))?\??$/i;
+const SAME_FOOD = /^(?:(?:i(?:'ll| will| want to| wanna)|let me|let's) )?(?:(?:eat|have|copy|repeat|use|do|keep) )?(?:the )?same (?:food|meals?|thing to eat|meal plan|diet)(?: as today)?(?: again)?(?: (?:for|on|to) )?\s*(.+)?$|^(?:copy|repeat) (?:my |today's |the )*(?:food|meals?|meal plan|diet)(?: (?:for|on|to|again) )?\s*(.+)?$/i;
+const OTHER_PLAN = /^(?:(?:use|switch to|follow|take|go with|i(?:'ll| want to| wanna)? (?:take|use|follow|go with)) )(?:the )?(?:other|second) (?:(?:training|workout|gym) )?(?:plan|one|split)$/i;
+
+/** Money, training and food, as far as it is written down already. */
+function ownThings(text: string, { today, currency = null, mealDays = [], trains = false }: Known): Command[] | null {
+  const expense = readSpent(text, today, currency);
+  if (expense) return [{ do: 'spent', expense }];
+  const ask = readCosts(text, today);
+  if (ask) return [{ do: 'costs', ask }];
+  if (SUBS.test(text)) return [{ do: 'subs' }];
+  const dayIn = (words: string | undefined): string | null => (words ? (/^(?:today|now|tonight)$/i.test(words) ? today : readDay(words.replace(/^(?:for|on) /i, ''), today)) : today);
+  const workout = trains && WORKOUT.exec(text);
+  if (workout) {
+    const day = dayIn(workout[1]);
+    if (day) return [{ do: 'workout', day }];
+  }
+  const same = mealDays.length ? SAME_FOOD.exec(text) : null;
+  if (same) {
+    const to = (same[1] ?? same[2]) ? dayIn(same[1] ?? same[2]) : addDays(today, 1);
+    const from = mealDays.filter((day) => day !== to).toSorted().findLast((day) => day <= (to ?? '')) ?? null;
+    if (to && from) return [{ do: 'sameMeals', from, to }];
+  }
+  const meals = MEALS.exec(text);
+  const day = meals && dayIn(meals[1]);
+  if (day && mealDays.includes(day)) return [{ do: 'meals', day }];
+  if (trains && OTHER_PLAN.test(text)) return [{ do: 'otherPlan' }];
+  if (/^i (?:now )?weigh(?:ed(?: in at)?)?(?: now)? [\d.]+ ?(?:kg|kilos?|kilograms?|lbs?|pounds)(?: (?:now|today|this morning))?$/i.test(text)) return [{ do: 'body', body: readBody(text) }];
+  return null;
+}
+
 function one(text: string, known: Known): Command[] | null {
+  const own = ownThings(text, known);
+  if (own) return own;
   if (/^(?:stop(?: it| talking| listening)?|(?:be )?quiet|never ?mind|that's (?:all|it)(?: for now)?|(?:good)?bye(?: bye)?|good ?night|(?:thanks|thank you)(?:,? that's all)?|we're done|end(?: the)? conversation)$/i.test(text)) return [{ do: 'stop' }];
   if (/^(?:undo(?: (?:that|this|it|the last (?:one|thing)))?|take (?:that|it) back|scrap that|(?:no,? )?(?:remove|delete) that(?: again)?)$/i.test(text)) return [{ do: 'undo' }];
   if (/^(?:(?:how many|how much|what's my|what are my|show me my|tell me my) )(?:claude )?(?:tokens?|usage)(?: usage| use)?(?: (?:did|have|do) (?:i|we) (?:used?|spent|spend))?(?: (?:with|on|for) (?:you|atlas))?(?: (?:so far|today|this week))*$/i.test(text)) return [{ do: 'usage' }];
@@ -211,6 +264,8 @@ const VIEWS: [RegExp, ViewName][] = [
   [/^(?:today|to[- ]?dos?|to[- ]?do list|tasks?|task list)$/, 'today'],
   [/^(?:inbox|tidy up)$/, 'tidy'],
   [/^(?:subscriptions?|payments|bills)$/, 'subscriptions'],
+  [/^(?:money|expenses|spending|finances|budget|costs)$/, 'money'],
+  [/^(?:fitness|training|gym|workouts?|(?:training|workout|gym|meal|food) plan|meals|meal prep|diet)$/, 'fitness'],
   [/^(?:defects?|issues|problems)$/, 'defects'],
   [/^ask atlas$/, 'ask'],
   [/^skills$/, 'skills'],

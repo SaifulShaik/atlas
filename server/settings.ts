@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs/promises';
-import type { Area, Settings, WorkspaceKind } from '../shared/types.ts';
+import type { Area, MailAccount, Settings, WorkspaceKind } from '../shared/types.ts';
 import { DEFAULT_AREAS, MAX_AREAS, REGIONS, guessAreas, slug, startAreas } from '../shared/areas.ts';
 import type { Setup } from '../shared/talk/fast.ts';
 import { topFolder } from '../shared/paths.ts';
@@ -19,7 +19,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reminders: { days: REMIND_DAYS },
   remoteImages: false,
   skills: { model: '', starred: [], areas: {} },
-  talk: { model: 'haiku', morning: null, evening: null, setups: [] },
+  talk: { model: 'haiku', morning: null, evening: null, setups: [], accounts: [] },
 };
 
 type Loose = Record<string, unknown>;
@@ -85,8 +85,20 @@ export function readSettings(input: unknown, base: Settings = DEFAULT_SETTINGS):
       morning: time(talk.morning, base.talk.morning),
       evening: time(talk.evening, base.talk.evening),
       setups: readSetups(talk.setups) ?? base.talk.setups,
+      accounts: readAccounts(talk.accounts) ?? base.talk.accounts,
     },
   };
+}
+
+function readAccounts(input: unknown): MailAccount[] | null {
+  if (!Array.isArray(input)) return null;
+  const accounts = new Map<string, MailAccount>();
+  for (const item of input.slice(0, 10)) {
+    const from = object(item);
+    const [name, address] = [text(from.name, '', 30).replace(/\s+/g, ' ').toLowerCase(), text(from.address, '', 120)];
+    if (name && /^[^\s@/?#]+@[^\s@/?#]+\.[^\s@/?#]+$/.test(address)) accounts.set(name, { name, address, at: pick(from.at, ['gmail', 'outlook'], 'gmail') });
+  }
+  return [...accounts.values()];
 }
 
 const MAX_SETUPS = 30;

@@ -8,8 +8,10 @@ import { EVERY_DAY, readDays, readRepeat, type Repeat, type Weekday } from '../r
 import { stepNamed, type Step, type StepKind, type StepText } from '../routines.ts';
 import { readDay } from '../tidy/thoughts.ts';
 import { readTime } from '../times.ts';
+import { categoryOf, readCategory, type ExpenseText } from '../expenses.ts';
+import type { Logged } from '../training.ts';
 import { capital } from './fast.ts';
-import { isSaid, isTimeSaid } from './words.ts';
+import { isNumberSaid, isSaid, isTimeSaid } from './words.ts';
 
 /** Where a new note goes. `isNew` says that the folder has to be made first. */
 export interface Spot {
@@ -29,6 +31,9 @@ export type Item =
   | { do: 'learned'; text: string }
   | { do: 'folder'; spot: Spot }
   | { do: 'defect'; title: string; area: AreaId | null; severity: Severity; next: string | null }
+  | { do: 'spent'; expense: ExpenseText }
+  /** What was lifted, or done with the own weight. */
+  | { do: 'sets'; logged: Logged }
   | { do: 'subscription'; name: string; price: number | null; currency: string | null; every: Every | null; next: string | null };
 
 /** What an item is checked against. */
@@ -41,6 +46,8 @@ export interface Ground {
   settings: Pick<Settings, 'areas' | 'folders'>;
   folders: string[];
   steps: Step[];
+  /** What somebody pays with when they only say "dollars". */
+  currency?: string | null;
   /** The note with this name, or null. Never one of the templates. */
   noteNamed: (title: string) => NotePath | null;
 }
@@ -190,6 +197,21 @@ export function readItem(value: unknown, ground: Ground): Item | null {
       const next = line(from.next, 200);
       const area = ground.settings.areas.find((one) => typeof from.area === 'string' && (same(one.name, from.area) || same(one.id, from.area)));
       return { do: 'defect', title: nameOf(title), area: area?.id ?? null, severity: from.severity === 1 || from.severity === 3 ? from.severity : 2, next: own(next) ? next : null };
+    }
+    case 'spent': {
+      const what = line(from.what, 80);
+      const amount = typeof from.amount === 'number' ? Math.round(from.amount * 100) / 100 : 0;
+      if (!own(what) || !(amount > 0) || amount >= 1e6 || !isNumberSaid(amount, heard)) return null;
+      const day = typeof from.day === 'string' && isDay(from.day) && from.day <= today && from.day > addDays(today, -400) ? from.day : today;
+      const currency = typeof from.currency === 'string' ? readCurrency(from.currency) : null;
+      return { do: 'spent', expense: { day, what: capital(what), amount, currency: currency ?? ground.currency ?? null, category: (typeof from.category === 'string' && readCategory(from.category)) || categoryOf(what) } };
+    }
+    case 'sets': {
+      const name = line(from.exercise, 60);
+      const reps = (Array.isArray(from.reps) ? from.reps : []).filter((one) => whole(one, 500)).slice(0, 12) as number[];
+      const weight = typeof from.weight === 'number' && from.weight > 0 && from.weight < 1000 ? from.weight : null;
+      if (!own(name) || !reps.length || ![...new Set(reps), ...(weight === null ? [] : [weight])].every((number) => isNumberSaid(number, heard))) return null;
+      return { do: 'sets', logged: { day: today, name: capital(name.replace(/[|:]/g, ' ')), unit: from.unit === 'lb' ? 'lb' : 'kg', sets: reps.map((count) => ({ weight, reps: count })) } };
     }
     case 'subscription': {
       const name = line(from.name, 80);

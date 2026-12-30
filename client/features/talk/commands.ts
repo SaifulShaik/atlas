@@ -1,7 +1,13 @@
 import { sayUsage } from '../../../shared/talk/usage.ts';
-import { api } from '../../lib/api.ts';
+import { saySpent } from '../../../shared/expenses.ts';
+import { sayMeals } from '../../../shared/meals.ts';
+import { money } from '../../../shared/money.ts';
+import { nextPayment, priceText, soonestFirst, totalsOf, yearly } from '../../../shared/subscriptions.ts';
+import { nextAim, planOn } from '../../../shared/training.ts';
+import type { NotePath } from '../../../shared/types.ts';
+import { api, messageOf } from '../../lib/api.ts';
 import { minutesOf } from '../../../shared/times.ts';
-import { toDay } from '../../../shared/dates.ts';
+import { addDays, toDay } from '../../../shared/dates.ts';
 import { allSteps, type Thing } from '../../../shared/schedule.ts';
 import type { Command, Known, Target } from '../../../shared/talk/fast.ts';
 import { sayReceipts } from '../../../shared/talk/receipt.ts';
@@ -9,6 +15,9 @@ import { listed, onDay, sayDay, sayTime, sayWait } from '../../../shared/talk/wo
 import type { Route } from '../../app/router.ts';
 import { today } from '../../lib/time.ts';
 import { calendarOf, meetingNotesFor, nextThing, whatIsOn } from '../../store/calendar.ts';
+import { copyMeals, expensesOf, followPlan, homeCurrency, logOf, mealsOf, otherPlan, plansOf, saveBody } from '../../store/life.ts';
+import { subscriptionsOf } from '../../store/records.ts';
+import type { Undo } from '../../store/tidy.ts';
 import { useVault } from '../../store/vault.ts';
 import { appNames, keepSetup, launch, openPlaces, visit, type Opening } from './windows.ts';
 import { callMe, comeBack, goOut } from './home.ts';
@@ -30,7 +39,7 @@ export interface Told {
 export function known(): Known {
   const state = useVault.getState();
   const now = today();
-  return { today: now, areas: state.settings.areas, steps: allSteps(calendarOf(state, now)), noteNamed, setups: state.settings.talk.setups, apps: appNames() };
+  return { today: now, currency: homeCurrency(), mealDays: mealsOf(state).flatMap(({ day }) => day ?? []), trains: plansOf(state).some(({ active }) => active), areas: state.settings.areas, steps: allSteps(calendarOf(state, now)), noteNamed, setups: state.settings.talk.setups, apps: appNames() };
 }
 
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
@@ -93,7 +102,7 @@ function sayTasks(): string {
 export function placesOf(target: Exclude<Target, { kind: 'app' | 'site' }>): Place[] | string {
   switch (target.kind) {
     case 'view':
-      return [{ label: { brain: 'Brain', company: 'Areas', today: 'Today', tidy: 'Tidy up', subscriptions: 'Subscriptions', defects: 'Defects', ask: 'Ask Atlas', skills: 'Skills', review: 'Waiting for you', search: 'Search', settings: 'Settings' }[target.view], to: { view: target.view } }];
+      return [{ label: { brain: 'Brain', company: 'Areas', today: 'Today', tidy: 'Tidy up', subscriptions: 'Subscriptions', money: 'Money', fitness: 'Fitness', defects: 'Defects', ask: 'Ask Atlas', skills: 'Skills', review: 'Waiting for you', search: 'Search', settings: 'Settings' }[target.view], to: { view: target.view } }];
     case 'calendar':
       return [{ label: target.mode === 'routine' ? 'Your routine' : 'Calendar', to: { view: 'calendar', ...(target.mode && { mode: target.mode }), ...(target.day && { at: target.day }) } }];
     case 'area':
@@ -106,6 +115,47 @@ export function placesOf(target: Exclude<Target, { kind: 'app' | 'site' }>): Pla
       const meetings = meetingNotesFor(target.day);
       return meetings.length ? meetings.map(({ title, path }) => ({ label: title, to: { view: 'note', path } })) : `There are no meetings ${onDay(target.day, today())}.`;
     }
+  }
+}
+
+/** What is paid again and again: how much of it, what it costs, and what comes next. */
+function saySubs(): string {
+  const now = today();
+  const paid = subscriptionsOf(useVault.getState()).filter(({ status }) => status !== 'cancelled');
+  if (!paid.length) return "You haven't written down any subscriptions yet. Tell me one, or let me look for them in your email.";
+  const { totals } = totalsOf(paid);
+  const next = paid.filter((sub) => nextPayment(sub, now)).toSorted(soonestFirst(now)).slice(0, 3);
+  const most = paid.filter((sub) => yearly(sub) !== null).toSorted((a, b) => yearly(b)! - yearly(a)!)[0];
+  return [
+    `You have ${paid.length} ${paid.length === 1 ? 'subscription' : 'subscriptions'}${totals.length ? `, ${listed(totals.map(({ month, currency }) => money(month, currency)))} a month` : ''}.`,
+    next.length ? `Next ${next.length === 1 ? 'is' : 'are'} ${listed(next.map((sub) => `${sub.title} ${onDay(nextPayment(sub, now)!, now)}`))}.` : '',
+    most && paid.length > 2 ? `The most expensive is ${most.title}, ${priceText(most)}.` : '',
+  ].filter(Boolean).join(' ');
+}
+
+function sayWorkout(day: string): string {
+  const state = useVault.getState();
+  const plan = plansOf(state).find(({ active }) => active);
+  const planned = planOn(plan, day);
+  const when = sayDay(day, today());
+  if (!planned?.exercises.length) {
+    const next = [1, 2, 3, 4, 5, 6].map((ahead) => addDays(day, ahead)).find((one) => planOn(plan, one)?.exercises.length);
+    return `${capital(when)} is a rest day.${next ? ` Next is ${planOn(plan, next)!.name} ${onDay(next, today())}.` : ''}`;
+  }
+  const log = logOf(state);
+  const aims = planned.exercises.flatMap((exercise) => {
+    const aim = nextAim(exercise, log, day);
+    return aim ? [`${exercise.name}: ${aim}`] : [];
+  });
+  return [`${capital(when)} is ${planned.name}: ${listed(planned.exercises.map(({ name, sets, reps }) => `${name}, ${sets} sets of ${reps.replace(/(\d)-(\d)/, '$1 to $2')}`))}.`, ...aims.slice(0, 2)].join(' ');
+}
+
+async function doneAs(work: Promise<{ message: string; path?: NotePath; undo: Undo }>, where: string): Promise<Outcome> {
+  try {
+    const { message, path, undo } = await work;
+    return { saved: { what: message, where, path, undo }, words: message };
+  } catch (error) {
+    return { failed: messageOf(error) };
   }
 }
 
@@ -127,6 +177,41 @@ export async function carryOut(commands: Command[]): Promise<Told> {
         break;
       case 'tick':
         for (const step of command.steps) outcomes.push(await save({ do: 'tick', step }));
+        break;
+      case 'spent':
+        outcomes.push(await save({ do: 'spent', expense: command.expense }));
+        break;
+      case 'costs':
+        said.push(saySpent(expensesOf(useVault.getState()), command.ask.span, command.ask.category));
+        links.push({ label: 'Money', to: { view: 'money' } });
+        break;
+      case 'subs':
+        said.push(saySubs());
+        links.push({ label: 'Subscriptions', to: { view: 'subscriptions' } });
+        break;
+      case 'workout':
+        said.push(sayWorkout(command.day));
+        links.push({ label: 'Fitness', to: { view: 'fitness' } });
+        break;
+      case 'meals': {
+        const planned = mealsOf(useVault.getState()).find(({ day }) => day === command.day);
+        said.push(planned ? `${capital(sayDay(command.day, today()))} you eat: ${sayMeals(planned.meals)}` : 'No meals are planned for that day.');
+        links.push({ label: 'Fitness', to: { view: 'fitness' } });
+        break;
+      }
+      case 'sameMeals': {
+        const planned = mealsOf(useVault.getState()).find(({ day }) => day === command.from);
+        if (planned) outcomes.push(await doneAs(copyMeals(planned, command.to), 'Food'));
+        break;
+      }
+      case 'otherPlan': {
+        const other = otherPlan();
+        if (other) outcomes.push(await doneAs(followPlan(other), 'Training'));
+        else said.push('There is no other plan yet. Ask me for a different one.');
+        break;
+      }
+      case 'body':
+        outcomes.push(await doneAs(saveBody(command.body).then((done) => ({ ...done, message: `Your weight is written down${command.body.weight ? `, ${command.body.weight} kilos` : ''}.` })), 'About me'));
         break;
       case 'usage':
         said.push(sayUsage(await api.talkUsage(), today()));
@@ -205,5 +290,5 @@ export const savedOf = (outcomes: Outcome[]): Saved[] => outcomes.flatMap((outco
 export const sayOutcomes = (outcomes: Outcome[]): string =>
   [
     sayReceipts(savedOf(outcomes).flatMap(({ item }) => item ?? []), names()),
-    ...outcomes.flatMap((outcome) => ('known' in outcome ? outcome.known : 'failed' in outcome ? outcome.failed : [])),
+    ...outcomes.flatMap((outcome) => ('known' in outcome ? outcome.known : 'words' in outcome ? outcome.words : 'failed' in outcome ? outcome.failed : [])),
   ].filter(Boolean).join(' ');

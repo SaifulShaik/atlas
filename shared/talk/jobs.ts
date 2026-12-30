@@ -1,5 +1,8 @@
+import { readEvery, type Every } from '../cycles.ts';
 import { addDays, isDay } from '../dates.ts';
+import { hasCardNumber, readCurrency } from '../money.ts';
 import { readTime } from '../times.ts';
+import type { Coached } from './coach.ts';
 
 /** A date that a job has found, to be written into the calendar. */
 export interface Found {
@@ -10,6 +13,30 @@ export interface Found {
   place: string | null;
 }
 
+/** Money that a job has found, such as in a receipt. */
+export interface Payment {
+  what: string;
+  day: string;
+  amount: number;
+  currency: string | null;
+  /** Set when it is paid again and again. */
+  every: Every | null;
+}
+
+export function readPayments(value: unknown, today: string): Payment[] {
+  const seen = new Set<string>();
+  return (Array.isArray(value) ? value : []).slice(0, MOST).flatMap((one: Record<string, unknown> | null) => {
+    const what = plain(one?.what, 80);
+    const amount = Math.round(Number(one?.amount) * 100) / 100;
+    const day = one?.day;
+    if (!what || hasCardNumber(what) || !(amount > 0) || amount >= 1e6 || typeof day !== 'string' || !isDay(day) || day > addDays(today, 400) || day < addDays(today, -800)) return [];
+    const key = `${day} ${amount} ${what.toLowerCase()}`;
+    if (seen.has(key)) return [];
+    seen.add(key);
+    return [{ what, day, amount, currency: typeof one!.currency === 'string' ? readCurrency(one!.currency) : null, every: typeof one!.every === 'string' ? readEvery(one!.every) : null }];
+  });
+}
+
 /** What came of a job. */
 export interface JobEnd {
   answer: string;
@@ -18,6 +45,10 @@ export interface JobEnd {
   /** Where it stopped. */
   page: string;
   events: Found[];
+  /** Money that was spent, or is paid again and again. */
+  payments: Payment[];
+  /** Plans of the coach. */
+  coached?: Coached;
   /** Files were changed, and this takes it back. */
   undo?: string;
 }
@@ -44,7 +75,7 @@ export function readFound(value: unknown, today: string): Found[] {
 
 export function readJobEnd(value: Record<string, unknown>, today: string): JobEnd {
   const page = typeof value.page === 'string' && /^https:\/\/\S{1,2000}$/.test(value.page) ? value.page : '';
-  return { answer: plain(value.answer, 1200), question: plain(value.question, 400), page, events: readFound(value.events, today) };
+  return { answer: plain(value.answer, 1200), question: plain(value.question, 400), page, events: readFound(value.events, today), payments: readPayments(value.payments, today) };
 }
 
 /** What a job is doing, in a few words. */

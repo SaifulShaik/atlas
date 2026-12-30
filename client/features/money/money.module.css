@@ -1,0 +1,73 @@
+.add {
+  display: grid;
+  grid-template-columns: minmax(8rem, 2fr) minmax(5rem, 1fr) minmax(6rem, 1fr) minmax(8rem, 1fr) auto;
+  gap: var(--s3);
+  align-items: end;
+  margin-bottom: var(--s6);
+}
+
+.add input,
+.add select {
+  min-width: 0;
+  width: 100%;
+}
+
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s5);
+  align-items: baseline;
+  margin-block: var(--s5) var(--s6);
+  color: var(--text-2);
+}
+
+.totals strong {
+  color: var(--text);
+  font-size: var(--fs-2xl);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.totals p {
+  flex-basis: 100%;
+}
+
+.kinds {
+  display: grid;
+  gap: var(--s2);
+}
+
+.kinds li {
+  display: grid;
+  grid-template-columns: 6rem 1fr 6rem;
+  gap: var(--s3);
+  align-items: center;
+}
+
+.bar {
+  height: 0.5rem;
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  background: var(--text-3);
+}
+
+.amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.more {
+  margin-top: var(--s3);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+@media (max-width: 48rem) {
+  .add {
+    grid-template-columns: 1fr 1fr;
+  }
+}

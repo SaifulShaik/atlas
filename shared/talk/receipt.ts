@@ -1,5 +1,8 @@
 import { daysText } from '../repeats.ts';
+import { sayExpense, sayMoney, sums } from '../expenses.ts';
+import { money } from '../money.ts';
 import { titleOf } from '../paths.ts';
+import { writeLogged } from '../training.ts';
 import type { Item } from './items.ts';
 import { listed, onDay, sayDay, sayTime } from './words.ts';
 
@@ -41,6 +44,10 @@ export function receiptOf(item: Item, { today, placeName }: Names): Receipt {
       return { where: 'New folder', what: placeName(item.spot.folder) };
     case 'defect':
       return { where: 'Defect', what: item.title };
+    case 'spent':
+      return { where: 'Money', what: sayExpense(item.expense, today) };
+    case 'sets':
+      return { where: 'Training', what: writeLogged(item.logged).split(' | ').slice(1).join(': ') };
     case 'subscription':
       return { where: 'Subscription', what: item.name };
   }
@@ -72,6 +79,10 @@ export function sayReceipts(items: Item[], { today, inbox, placeName }: Names): 
   if (folders.length) parts.push(`there's a new folder called ${listed(folders.map(({ spot }) => titleOf(spot.folder)))}`);
   if (all('defect').length) parts.push(all('defect').length === 1 ? "there's a new defect" : `there are ${all('defect').length} new defects`);
   if (all('subscription').length) parts.push(`${isAre(all('subscription').map(({ name }) => name))} with your subscriptions`);
+  const spent = all('spent').map(({ expense }) => expense);
+  if (spent.length === 1) parts.push(`${money(spent[0]!.amount, spent[0]!.currency)} for ${spent[0]!.what.toLowerCase()} is written down`);
+  else if (spent.length) parts.push(`${spent.length} expenses are written down, ${sayMoney(sums(spent))} together`);
+  if (all('sets').length) parts.push(`${isAre([...new Set(all('sets').map(({ logged }) => logged.name))])} in your training log`);
   if (!parts.length) return '';
   const text = parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(', ')}, and ${parts.at(-1)}`;
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;

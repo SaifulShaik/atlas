@@ -111,6 +111,13 @@ export interface NoteMeta {
   rev: string;
 }
 
+export interface MailAccount {
+  /** What somebody calls it: "school". */
+  name: string;
+  address: string;
+  at: 'gmail' | 'outlook';
+}
+
 export interface NoteFile {
   meta: NoteMeta;
   content: string;
@@ -140,6 +147,8 @@ export interface Settings {
     areas: Record<string, AreaId>;
   };
   talk: {
+    /** Mailboxes that Atlas may look into when they are named. No passwords: Chrome is signed in there. */
+    accounts: MailAccount[];
     /** A quick and cheap one, because an answer should come at once. Empty means Claude Code's own default model. */
     model: string;
     /** Times such as "07:30" at which Atlas asks about the day. Null means never, and so it begins. */

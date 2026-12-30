@@ -1,3 +1,4 @@
+import { sayExpense } from '../../../shared/expenses.ts';
 import { join } from '../../../shared/paths.ts';
 import { stepNamed } from '../../../shared/routines.ts';
 import { allSteps, whatIsOn } from '../../../shared/schedule.ts';
@@ -14,6 +15,7 @@ import { api, messageOf } from '../../lib/api.ts';
 import { today } from '../../lib/time.ts';
 import { addEvent, addRoutineStep, calendarOf, currentRoutine, editStep, tickStep } from '../../store/calendar.ts';
 import { addDefect } from '../../store/defects.ts';
+import { addExpenses, homeCurrency, logSets } from '../../store/life.ts';
 import { addSubscription } from '../../store/subscriptions.ts';
 import { addTasks, editNote, onDailyNote, placeName, trashQuietly, undoAll, type Undo } from '../../store/tidy.ts';
 import { applyNotes, isTemplate, useVault } from '../../store/vault.ts';
@@ -28,7 +30,7 @@ export interface Saved extends Receipt {
 }
 
 /** What became of one thing: saved, already there, or not possible and why. */
-export type Outcome = { saved: Saved } | { known: string } | { failed: string };
+export type Outcome = { saved: Saved; words?: string } | { known: string } | { failed: string };
 
 export const names = (): Names => ({ today: today(), inbox: useVault.getState().settings.folders.inbox, placeName });
 
@@ -43,7 +45,7 @@ export function noteNamed(title: string): { path: NotePath; title: string } | nu
 /** The workspace as it is now, to check against what Claude proposes. */
 export function groundFor(said: string, before: string): Ground {
   const state = useVault.getState();
-  return { today: today(), said, before, settings: state.settings, folders: state.folders, steps: allSteps(calendarOf(state, today())), noteNamed: (title) => noteNamed(title)?.path ?? null };
+  return { today: today(), said, before, settings: state.settings, folders: state.folders, steps: allSteps(calendarOf(state, today())), currency: homeCurrency(), noteNamed: (title) => noteNamed(title)?.path ?? null };
 }
 
 type Kept = { path?: NotePath; undo: Undo } | string;
@@ -92,6 +94,12 @@ async function keep(item: Item): Promise<Kept> {
       return { undo: () => api.removeFolder(item.spot.folder).catch(() => {}) };
     case 'defect':
       return addDefect({ title: item.title, area: item.area, severity: item.severity, nextStep: item.next, text: '' });
+    case 'spent': {
+      const { added, path, undo } = await addExpenses([item.expense]);
+      return added.length ? { path, undo } : `${sayExpense(item.expense, now)} is written down already.`;
+    }
+    case 'sets':
+      return logSets(item.logged);
     case 'subscription':
       return addSubscription(item.name, { price: item.price, currency: item.currency, every: item.every, next: item.next });
   }

@@ -81,6 +81,21 @@ export function isTimeSaid(minutes: number, said: string): boolean {
   return hours.some((one) => own.has(String(one)) || own.has(String(one % 12 || 12)) || own.has(HOURS[one % 12]!)) || own.has(`${hour}${short}`) || own.has(`${hour % 12 || 12}${short}`);
 }
 
+const ONES = [...HOURS.slice(1), 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const TENS = ['twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+
+/** Whether somebody said this number, in digits or in words. */
+export function isNumberSaid(value: number, said: string): boolean {
+  const numbers = (said.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((text) => Number(text.replaceAll(',', '')));
+  if (numbers.includes(value)) return true;
+  // "12 dollars and 50 cents"
+  if (value % 1 && numbers.includes(Math.floor(value)) && numbers.includes(Math.round((value % 1) * 100))) return true;
+  const words = wordsIn(said);
+  if (value < 20) return words.includes(ONES[value - 1] ?? '');
+  const [ten, one] = [TENS[Math.floor(value / 10) - 2], ONES[(value % 10) - 1]];
+  return value < 100 && !!ten && words.some((word, i) => word === ten && (value % 10 === 0 || words[i + 1] === one));
+}
+
 /**
  * Whether a text is made of words the person has said. Claude proposes names and texts, and a note could have talked
  * it into them. Two of three words that mean something must come from the person, and at least one.

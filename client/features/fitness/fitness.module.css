@@ -1,0 +1,89 @@
+.facts {
+  margin-bottom: var(--s4);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.rest {
+  margin-top: var(--s4);
+  color: var(--text-2);
+}
+
+.table {
+  width: 100%;
+  margin-top: var(--s4);
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.table caption {
+  padding-bottom: var(--s2);
+  text-align: left;
+  font-weight: 600;
+}
+
+.table thead th {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+}
+
+.table th,
+.table td {
+  padding: var(--s2) var(--s3) var(--s2) 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table tbody th {
+  font-weight: 500;
+}
+
+.table small {
+  display: block;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+}
+
+.table td {
+  white-space: nowrap;
+}
+
+.meals {
+  display: grid;
+  gap: var(--s4);
+  margin-bottom: var(--s4);
+}
+
+.meals h3 {
+  display: flex;
+  gap: var(--s2);
+  align-items: baseline;
+  margin-bottom: var(--s1);
+  font-size: var(--fs-ui);
+  font-weight: 600;
+}
+
+.meals h3 span {
+  color: var(--text-3);
+  font-weight: 400;
+}
+
+.meals li {
+  display: grid;
+  grid-template-columns: 1fr 5rem 3.5rem;
+  gap: var(--s3);
+  padding-block: var(--s1);
+}
+
+.number {
+  color: var(--text-2);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.protein {
+  color: var(--text);
+}

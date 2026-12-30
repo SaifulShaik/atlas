@@ -14,6 +14,7 @@ describe('what somebody says about their body', () => {
     ['I can train four days a week and want to put on muscle', { sessions: 4, goal: 'gain' }],
     ['I benched 80 kilos today', {}],
     ["I'm 20 minutes late", {}],
+    ["I'm 20 years old, male, 180 cm and 80 kilos", { age: 20, sex: 'male', height: 180, weight: 80 }],
     ["I'm 19 and I bench 135 pounds", { age: 19 }],
     ["I'm in for 45 pounds of trouble", {}],
   ])('reads "%s"', (said, body) => {

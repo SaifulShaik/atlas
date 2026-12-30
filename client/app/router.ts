@@ -13,6 +13,8 @@ export type Route =
   | { view: 'calendar'; mode?: CalendarMode; at?: string }
   | { view: 'tidy'; part?: 'loose-ends' }
   | { view: 'subscriptions' }
+  | { view: 'money' }
+  | { view: 'fitness' }
   | { view: 'defects' }
   /** `job` and `area` fill in the form. */
   | { view: 'ask'; job?: AskKind; area?: AreaId }
@@ -53,6 +55,8 @@ export function toHref(route: Route): string {
     case 'calendar':
       return `/calendar${route.mode ? `/${route.mode}${route.at ? `/${encodePath(route.at)}` : ''}` : ''}`;
     case 'subscriptions':
+    case 'money':
+    case 'fitness':
     case 'defects':
       return `/${route.view}`;
     default:
@@ -95,6 +99,8 @@ export function fromHref(href: string): Route {
       return { view, mode, at: mode && (mode === 'routine' ? where : isDay(where) && where) || undefined };
     }
     case 'subscriptions':
+    case 'money':
+    case 'fitness':
     case 'defects':
       return { view };
     case 'plugin':
