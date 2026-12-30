@@ -15,11 +15,12 @@ const type = async (page: Page, words: string): Promise<void> => {
   await page.getByRole('dialog', { name: 'Talk to Atlas' }).getByRole('textbox').fill(words);
   await page.keyboard.press('Enter');
 };
-const job = (page: Page, end: object, asked: object[] = []): Promise<void> =>
-  page.route('**/api/talk/job', (route) => {
+const job = async (page: Page, end: object, asked: object[] = []): Promise<void> => {
+  await page.route('**/api/talk/job', (route) => {
     asked.push(route.request().postDataJSON() as object);
     return route.fulfill({ contentType: 'application/x-ndjson', body: `${JSON.stringify({ type: 'done', answer: 'Here it is.', question: '', page: '', events: [], payments: [], ...end })}\n` });
   });
+};
 const open = async (page: Page, at = '/today'): Promise<void> => {
   await page.goto(at);
   await expect(page.getByRole('main').getByRole('heading').first()).toBeVisible();
