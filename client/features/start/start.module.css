@@ -11,8 +11,15 @@
 
 /* The height is the same as that of the words in talk.module.css. */
 .talking {
-  height: calc(100% - 24dvh);
-  padding-bottom: 0;
+  padding-bottom: 24dvh;
+}
+
+/* In a small window the parts stand below each other, and would be behind the words. */
+@media (max-width: 60rem) {
+  .talking {
+    height: calc(100% - 24dvh);
+    padding-bottom: 0;
+  }
 }
 
 .talking .dial {

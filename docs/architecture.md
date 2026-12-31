@@ -104,6 +104,10 @@ A check-in (`checkin.ts`) asks its questions with plain code. Claude only sorts 
 
 **Windows** are placed by `Places.swift`, which only calculates, and opened by `Windows.swift`. A setup is kept as the words of the person and understood again each time, so it can never do more than those words.
 
+**Your day.** `shared/talk/briefing.ts` turns what the notes say about a day into sentences, each with the part of the view it is about. `Mouth.swift` tells the page when a sentence begins to be heard, and `client/store/day.ts` lights that part. Without a voice, the time somebody needs to read it decides.
+
+**The desk.** `shared/talk/desk.ts` understands timers, alarms, the volume and the time. In the app, `Desk.swift` keeps the alarms over a restart and says them, in the conversation if there is one. `Alarms` only calculates, so tests can let hours pass at once.
+
 **"Hey Atlas"** (`Wake.swift`) is off until somebody switches it on in Settings, Talk. It looks at how loud the room is and looks for words only while somebody speaks. That costs Atlas under 1 % of a core, but macOS itself spends about 15 % on a sound device that stays open, measured with silent speakers. Nobody has measured a real microphone yet. So `WakeRule` in `Power.swift` keeps the microphone closed on battery, unless somebody allows it, and also in a conversation, behind a locked or dark screen and on low power. macOS tells the app when the power changes; nothing asks again and again. The name counts anywhere in what is said, because people call in the middle of things. `WakeWords` knows it by its sound and by the second thoughts of the recogniser, since a short name is rarely written down right. Sound without words, such as music, gets a rest until something louder comes. A microphone that goes silent is opened again. `npm run check:hearing` measures all of this in made-up rooms; run it after every change to `Wake.swift`.
 
 Measured in December 2026 on an M2, with sentences made by `say` and the check programs in `desktop/mac/check`:

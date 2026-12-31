@@ -33,6 +33,10 @@ For your own notes, run `npm start`. They live in `~/Atlas`. After that, `npm st
 
 **Listens when you talk.** Press `Cmd .` and say or type what is on your mind. Atlas splits it into tasks, events, steps of your routine and notes, puts each where it belongs and tells you what it did. "Undo that" takes it back. It answers "What's next?" and opens "my calendar and meeting notes for today" at once and without Claude. In the Mac app you can talk out loud, and views open on the screen you name. Your voice never leaves your Mac. [How that works](docs/guide.md#talking-to-atlas).
 
+**Starts your day.** Say "Start my day". The whole day stands in one ring of 24 hours, with training, food, routine and tasks around it. Atlas goes through it one sentence at a time and lights the part it talks about. It also answers "Am I free at 3?", and in the Mac app it sets timers, alarms and the volume. None of this needs Claude.
+
+![Your day: a ring of 24 hours with events and routine, and the training card lit while Atlas talks about it](docs/images/day.png)
+
 **Collects your tasks.** A task is a line in any note, such as `- [ ] Ring the printer due:2027-03-05`. It turns up in Today when it is due. In the capture window you can type `friday` instead of the date.
 
 **Coaches you.** Plan a week of training, compare two plans, log your sets, and get a day of meals that fits what your cafeteria serves.
