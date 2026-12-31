@@ -50,7 +50,9 @@ describe('what clear sentences ask for', () => {
   it('answers questions about the day', () => {
     for (const text of ["what's next", 'What do I have next?', "What's up next?"]) expect(say(text), text).toEqual([{ do: 'next' }]);
     for (const text of ["What's on tomorrow?", 'what do I have on tomorrow', "what's on my calendar for tomorrow", "What's tomorrow's schedule?", 'how does my day look tomorrow']) expect(say(text), text).toEqual([{ do: 'day', day: '2026-12-29' }]);
-    for (const text of ['Good morning, Atlas.', "What's my day?", "How's my day looking?", "What's my day like today?"]) expect(say(text), text).toEqual([{ do: 'brief' }]);
+    for (const text of ['Good morning, Atlas.', 'Start my day', "Let's start my life", 'Brief me']) expect(say(text), text).toEqual([{ do: 'start' }]);
+    for (const text of ['Can I skip the gym?', 'Should I skip my workout today?', 'Do I have to go to the gym?']) expect(say(text), text).toEqual([{ do: 'skip' }]);
+    for (const text of ["What's my day?", "How's my day looking?", "What's my day like today?"]) expect(say(text), text).toEqual([{ do: 'brief' }]);
     expect(say('what do I have to do today')).toEqual([{ do: 'tasks' }]);
   });
 

@@ -13,7 +13,7 @@ import { isBack, readName, readOuting, type Outing } from './outing.ts';
 import { lengthTo, readLength, TIME, timeFrom } from '../times.ts';
 
 /** Views that can be opened by name. */
-export type ViewName = 'brain' | 'company' | 'today' | 'tidy' | 'subscriptions' | 'money' | 'fitness' | 'defects' | 'ask' | 'skills' | 'review' | 'search' | 'settings';
+export type ViewName = 'brain' | 'company' | 'today' | 'tidy' | 'subscriptions' | 'money' | 'fitness' | 'defects' | 'ask' | 'skills' | 'review' | 'search' | 'settings' | 'start';
 
 export type Target =
   | { kind: 'view'; view: ViewName }
@@ -72,6 +72,10 @@ export type Command =
   | { do: 'tasks' }
   /** The day in short, as in the morning. */
   | { do: 'brief' }
+  /** The day in the view made for it, part by part. */
+  | { do: 'start' }
+  /** "Can I skip the gym?" */
+  | { do: 'skip' }
   | { do: 'tick'; steps: Step[] }
   | { do: 'task'; text: string; due: string | null }
   | { do: 'event'; event: NewEvent }
@@ -220,13 +224,17 @@ function one(text: string, known: Known): Command[] | null {
 /* ---------- Questions ---------- */
 
 const NEXT = /^(?:(?:what's|whats|what is|what do i have|what have i got)(?: coming)?(?: up)? next(?: up)?(?: today)?|next up|what now)$/i;
-const BRIEF = /^(?:good morning|morning|(?:what's|whats|what is|how's|how is) my day(?: (?:look(?:ing)?(?: like)?|like))?(?: today)?|(?:give me )?(?:my|the) (?:morning )?brief(?:ing)?|brief me)$/i;
+const START = /^(?:good morning|morning|(?:let's )?(?:start|begin|kick off) (?:my|the) (?:day|life|morning)|run me through (?:my|the) day|(?:give me )?(?:my|the) (?:morning )?brief(?:ing)?|brief me|wake up|all systems online)$/i;
+const SKIP = /^(?:can|could|may|should|do) i (?:have to |need to |really )*(?:skip|go to|do|miss) (?:my |the |today's )*(?:gym|workout|work out|training|leg day|exercises?)(?: today| tonight)?$/i;
+const BRIEF = /^(?:(?:what's|whats|what is|how's|how is) my day(?: (?:look(?:ing)?(?: like)?|like))?(?: today)?)$/i;
 const TASKS = /^(?:what do i (?:have|need|still have) to do(?: today)?|what(?:'s| is) due(?: today)?|what(?:'s| is) on my (?:to[- ]?do )?list(?: today)?|what are my tasks(?: (?:for )?today)?)$/i;
 const ABOUT_DAY = /^(?:what|whats|what's|how|how's|do i have|is there|have i got)\b/i;
 const DAY_WORDS = /\b(?:on|have|got|happening|planned|calendar|schedule|agenda|day|doing|plans?)\b/i;
 const FILLER = /\b(?:what's|whats|how's|what|how|is|are|am|do|does|i|have|got|doing|on|my|the|schedule|calendar|agenda|day|looks?|looking|like|planned|happening|going|for|there|anything|plans?|coming up)\b/gi;
 
 function asked(text: string, { today }: Known): Command[] | null {
+  if (START.test(text)) return [{ do: 'start' }];
+  if (SKIP.test(text)) return [{ do: 'skip' }];
   if (BRIEF.test(text)) return [{ do: 'brief' }];
   if (NEXT.test(text)) return [{ do: 'next' }];
   if (TASKS.test(text)) return [{ do: 'tasks' }];
@@ -272,6 +280,7 @@ const VIEWS: [RegExp, ViewName][] = [
   [/^(?:money|expenses|spending|finances|budget|costs)$/, 'money'],
   [/^(?:fitness|training|gym|workouts?|(?:training|workout|gym|meal|food) plan|meals|meal prep|diet)$/, 'fitness'],
   [/^(?:defects?|issues|problems)$/, 'defects'],
+  [/^(?:dashboard|start page|day view|my day|mission control)$/, 'start'],
   [/^ask atlas$/, 'ask'],
   [/^skills$/, 'skills'],
   [/^(?:drafts?|waiting for (?:me|you)|reviews?)$/, 'review'],
