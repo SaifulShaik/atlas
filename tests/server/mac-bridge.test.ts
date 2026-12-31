@@ -25,7 +25,7 @@ describe.skipIf(process.platform !== 'darwin' || !existsSync(SWIFT))('the way to
   beforeAll(async () => {
     dir = await fs.mkdtemp(nodePath.join(os.tmpdir(), 'atlas-bridge-'));
     const mac = nodePath.join(PROJECT, 'desktop/mac');
-    execFileSync(SWIFT, ['-swift-version', '5', ...['Line', 'Voice', 'Ear', 'Sound', 'Mouth', 'HumanVoice', 'Bridge', 'Places', 'Windows', 'Power', 'Nearness', 'Home', 'Desk', 'check/Pretend', 'check/bridge/main'].map((name) => nodePath.join(mac, `${name}.swift`)), '-o', nodePath.join(dir, 'check')], { stdio: 'pipe' });
+    execFileSync(SWIFT, ['-swift-version', '5', ...['Line', 'Voice', 'Ear', 'Sound', 'Mouth', 'HumanVoice', 'Bridge', 'Places', 'Windows', 'Power', 'Nearness', 'Home', 'Desk', 'Sprite', 'Buddy', 'check/Pretend', 'check/bridge/main'].map((name) => nodePath.join(mac, `${name}.swift`)), '-o', nodePath.join(dir, 'check')], { stdio: 'pipe' });
     server = createServer((req, res) => {
       if (req.url === '/say') return void req.on('data', (data) => said.push(String(data))).on('end', () => res.end());
       res.setHeader('content-type', 'text/html');
@@ -40,9 +40,11 @@ describe.skipIf(process.platform !== 'darwin' || !existsSync(SWIFT))('the way to
         ${TRY('page asks for a volume of 900', '{ do: "setVolume", to: 900 }', 'atlasDesk')}
         ${TRY('page asks for an alarm yesterday', '{ do: "alarm", text: "Late", at: 1000 }', 'atlasDesk')}
         ${TRY('page asks for a website nobody chose', '{ do: "visit", name: "https://example.com" }', 'atlasWindows')}
+        ${TRY('page asks for a figure nobody drew', '{ do: "mode", mode: "huge" }', 'atlasBuddy')}
+        ${TRY('page asks for the figure', '{ do: "status" }', 'atlasBuddy')}
         ${TRY('page asks for an app nobody has', '{ do: "launch", name: "/bin/sh" }', 'atlasWindows')}
       </script>
-      <iframe sandbox="allow-scripts" srcdoc="<script>${(TRY('plugin', '{ do: `begin` }') + TRY('plugin, an app', '{ do: `launch`, name: `Notes` }', 'atlasWindows') + TRY('plugin, a phone', '{ do: `phones` }', 'atlasHome') + TRY('plugin, a timer', '{ do: `alarms` }', 'atlasDesk')).replaceAll('"', '&quot;')}</script>"></iframe>
+      <iframe sandbox="allow-scripts" srcdoc="<script>${(TRY('plugin', '{ do: `begin` }') + TRY('plugin, an app', '{ do: `launch`, name: `Notes` }', 'atlasWindows') + TRY('plugin, a phone', '{ do: `phones` }', 'atlasHome') + TRY('plugin, a timer', '{ do: `alarms` }', 'atlasDesk') + TRY('plugin, the figure', '{ do: `show`, atlas: `Type your password` }', 'atlasBuddy')).replaceAll('"', '&quot;')}</script>"></iframe>
       <iframe src="/inside"></iframe><iframe src="http://localhost:${port}/other"></iframe>`);
     });
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -68,24 +70,27 @@ describe.skipIf(process.platform !== 'darwin' || !existsSync(SWIFT))('the way to
 
   it('is open for the page of Atlas, and closed for everything inside it', async () => {
     const home = `http://127.0.0.1:${port}`;
-    const printed = await open(home, `${home}/`, 15);
+    const printed = await open(home, `${home}/`, 18);
     expect(said.sort()).toEqual([
       'other address inside: no Only the page of Atlas can do this.',
+      'page asks for a figure nobody drew: no The app does not know that.',
       'page asks for a shell: no The app does not know that.',
       'page asks for a volume of 900: no The app does not know that.',
       'page asks for a website nobody chose: no The app does not know that.',
       'page asks for a window: no The app does not know that.',
       'page asks for an alarm yesterday: yes {"id":null}',
       'page asks for an app nobody has: yes {"name":null}',
+      'page asks for the figure: yes {"mode":"always"}',
       'page chooses no phone at all: no The app does not know that.',
       'page: yes {"mic":"unasked"}',
       'plugin, a phone: no Only the page of Atlas can do this.',
       'plugin, a timer: no Only the page of Atlas can do this.',
+      'plugin, the figure: no Only the page of Atlas can do this.',
       'plugin, an app: no Only the page of Atlas can do this.',
       'plugin: no Only the page of Atlas can do this.',
       'same address inside, an app: no Only the page of Atlas can do this.',
       'same address inside: no Only the page of Atlas can do this.',
-    ]);
+    ].sort());
     expect(printed).toBe('');
   }, 30_000);
 

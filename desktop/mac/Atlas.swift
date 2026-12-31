@@ -23,6 +23,10 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, Waking, WKNa
   private lazy var greeterBridge = HomeBridge(home: greeter, isHome: { [weak self] in self?.isHome($0) == true })
   private lazy var keeper = makeKeeper()
   private lazy var deskBridge = DeskBridge(keeper: keeper, isHome: { [weak self] in self?.isHome($0) == true })
+  private lazy var buddy = Buddy(showWindow: { [weak self] in self?.showWindow() }, tell: { [weak self] in self?.tellBuddyPage($0) })
+  private lazy var buddyBridge = BuddyBridge(buddy: buddy, isHome: { [weak self] in self?.isHome($0) == true }, onReady: { [weak self] in self?.pageIsReady() }, showWindow: { [weak self] in self?.showWindow() })
+  /// What the page should hear as soon as it is there. Nil while it is.
+  private var unheard: [[String: Any]]? = []
   private lazy var sides = SideWindows(main: { [unowned self] in window }, home: { [weak self] in self?.home }, adopt: { [unowned self] in ($0.navigationDelegate, $0.uiDelegate) = (self, self) }, onTalk: { [weak self] in self?.talk() })
   private lazy var waiter: Waiter? = makeWaiter()
   /// How often the microphone could not be opened in a row, and whether another try is on its way.
@@ -128,6 +132,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, Waking, WKNa
     followWaking()
     greeter.start()
     keeper.start()
+    buddy.start()
     // The window can open behind another one, or while the screen is locked.
     followSight()
   }
@@ -153,8 +158,31 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, Waking, WKNa
 
   private func tellPage(_ news: [String: Any]) {
     if news["kind"] as? String == "state" { followWaking() }
+    buddy.hear(news)
     guard let url = web.url, isHome(url) else { return }
     web.callAsyncJavaScript("dispatchEvent(new CustomEvent('atlas:voice', { detail: news }))", arguments: ["news": news], in: nil, in: .page)
+  }
+
+  private func showWindow() {
+    window.makeKeyAndOrderFront(nil)
+    NSApp.activate(ignoringOtherApps: true)
+  }
+
+  /// The figure at the edge of the screen has no conversation of its own. It is always the one of the page.
+  private func tellBuddyPage(_ wish: [String: Any]) {
+    if unheard != nil { unheard = Array((unheard! + [wish]).suffix(5)) }
+    guard unheard == nil, let url = web.url, isHome(url) else {
+      // The page was dropped while nobody looked.
+      comeBack()
+      return followSight()
+    }
+    web.callAsyncJavaScript("dispatchEvent(new CustomEvent('atlas:buddy', { detail: wish }))", arguments: ["wish": wish], in: nil, in: .page)
+  }
+
+  private func pageIsReady() {
+    let wishes = unheard ?? []
+    unheard = nil
+    wishes.forEach(tellBuddyPage)
   }
 
   /// Nobody is there, so nobody is listened to.
@@ -245,6 +273,10 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, Waking, WKNa
 
   private func wasCalled(_ words: String) {
     guard let url = web.url, isHome(url), voice.state == .resting else { return }
+    if buddy.isWanted, unheard == nil {
+      buddy.open()
+      return tellBuddyPage(["do": "call", "words": words])
+    }
     window.makeKeyAndOrderFront(nil)
     NSApp.activate(ignoringOtherApps: true)
     web.callAsyncJavaScript("dispatchEvent(new CustomEvent('atlas:talk', { detail: words }))", arguments: ["words": words], in: nil, in: .page)
@@ -255,7 +287,11 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, Waking, WKNa
   private func makeKeeper() -> Timekeeper {
     let keeper = Timekeeper(mouth: SpeakingMouth(sound: Sound()))
     keeper.tellTalk = { [weak self] text in
-      guard let self, self.voice.state != .resting, let url = self.web.url, self.isHome(url) else { return false }
+      guard let self else { return false }
+      guard self.voice.state != .resting, let url = self.web.url, self.isHome(url) else {
+        self.buddy.note(text)
+        return false
+      }
       self.tellPage(["kind": "timer", "text": text])
       return true
     }
@@ -274,8 +310,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, Waking, WKNa
   /// The conversation goes on in the window. Behind a locked screen it waits until somebody has unlocked it.
   private func showGreeting() {
     guard !isAway, greeter.isWaiting else { return }
-    window.makeKeyAndOrderFront(nil)
-    NSApp.activate(ignoringOtherApps: true)
+    if buddy.isWanted { comeBack(); followSight() } else { showWindow() }
     // A page that has to load first asks by itself.
     web.evaluateJavaScript("dispatchEvent(new Event('atlas:home')); 0") { _, _ in }
   }
@@ -283,6 +318,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, Waking, WKNa
   private func setAway(_ away: Bool) {
     // A screen that wakes up can still be locked.
     isAway = away || isLocked
+    buddy.isAway = isAway
     if isAway { stopTalking() } else { showGreeting() }
     followWaking()
   }
@@ -306,16 +342,20 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, Waking, WKNa
   }
 
   @objc private func talk() {
-    window.makeKeyAndOrderFront(nil)
-    NSApp.activate(ignoringOtherApps: true)
+    showWindow()
     web.evaluateJavaScript("dispatchEvent(new Event('atlas:talk')); 0") { _, _ in }
   }
 
   /// The red button. The page goes on without anybody in front of it, but the microphone does not.
-  func windowWillClose(_ note: Notification) { stopTalking() }
+  func windowWillClose(_ note: Notification) { if !buddy.isOpen { stopTalking() } }
 
   /// Another page, or the same one again. Whoever began to talk is gone.
-  func webView(_ web: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { if web === self.web { stopTalking() } }
+  func webView(_ web: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+    guard web === self.web else { return }
+    stopTalking()
+    unheard = unheard ?? []
+    buddy.close(after: unheard!.isEmpty ? 0 : 60)
+  }
 
   // MARK: Closing
 
@@ -341,7 +381,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, Waking, WKNa
 
   /// Frees the memory of the page, unless the page says that something would be lost. Then it asks again later.
   private func dropPage() {
-    guard left == nil, let url = web.url, isHome(url), window.attachedSheet == nil, voice.state == .resting, waiter?.isOn != true else { return }
+    guard left == nil, let url = web.url, isHome(url), window.attachedSheet == nil, !buddy.isOpen, voice.state == .resting, waiter?.isOn != true else { return }
     web.evaluateJavaScript("dispatchEvent(new Event('atlas:let-go', { cancelable: true }))") { answer, _ in
       guard answer as? Bool == true, self.unseen != nil, !self.quitting else { return }
       self.unseen?.invalidate()
@@ -364,6 +404,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, Waking, WKNa
     stopTalking()
     greeter.stop()
     keeper.stop()
+    buddy.leave()
     HumanVoice.shared.stop()
     followWaking()
     sides.leave()
@@ -381,11 +422,13 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, Waking, WKNa
   /// A web view costs almost nothing until it loads something. The one before it goes, with all its memory.
   private func putEmptyPage() {
     stopTalking()
+    unheard = []
     let configuration = WKWebViewConfiguration()
     bridge.join(configuration)
     greeterBridge.join(configuration)
     calendarBridge.join(configuration)
     deskBridge.join(configuration)
+    buddyBridge.join(configuration)
     sides.join(configuration)
     web = WKWebView(frame: .zero, configuration: configuration)
     web.navigationDelegate = self

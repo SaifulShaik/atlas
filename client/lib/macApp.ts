@@ -156,6 +156,29 @@ export const deskApp = {
   mute: (on: boolean) => atDesk<{ done: boolean }>({ do: 'mute', on }).then(({ done }) => done),
 };
 
+/** When the little figure is on the screen. */
+export type BuddyMode = 'always' | 'talk' | 'never';
+/** What the figure asks of the page: words somebody said or typed next to it, or a click. */
+export interface BuddyWish {
+  do: 'call' | 'say' | 'listen' | 'quiet' | 'stop' | 'undo' | 'window' | 'close';
+  words?: string;
+}
+export const hasBuddy = (): boolean => !isSideWindow && !!wayTo('atlasBuddy');
+const nudge = (body: object): Promise<{ mode: BuddyMode }> => wayTo('atlasBuddy')?.postMessage(body) as Promise<{ mode: BuddyMode }>;
+
+/** The little figure at the edge of the screen. It shows the conversation of this page beside other apps. */
+export const buddyApp = {
+  /** This page hears wishes from now on. */
+  ready: () => nudge({ do: 'ready' }),
+  status: () => nudge({ do: 'status' }),
+  mode: (mode: BuddyMode) => nudge({ do: 'mode', mode }),
+  show: (talk: { you: string; atlas: string; step: string; problem: string; busy: boolean; on: boolean; undo: boolean }) => nudge({ do: 'show', ...talk }),
+  /** Without `now` the last words stay for a moment. */
+  close: (now: boolean) => nudge({ do: 'close', now }),
+  /** Brings the window of this page in front of the other apps. */
+  window: () => nudge({ do: 'window' }),
+};
+
 export const hasWindows = (): boolean => !isSideWindow && !!wayTo('atlasWindows');
 const ask = <T>(body: object): Promise<T> => wayTo('atlasWindows')?.postMessage(body) as Promise<T>;
 
