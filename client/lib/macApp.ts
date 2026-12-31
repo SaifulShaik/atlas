@@ -22,6 +22,10 @@ export interface VoiceStatus {
   wake: boolean | null;
   /** It waits only while the Mac is plugged in. */
   onlyPlugged?: boolean;
+  /** Whether it would hear the name right now, and if not, why. */
+  why?: 'hears' | 'off' | 'battery' | 'lowPower' | 'call' | 'closed' | null;
+  /** So many ways to say the name it has learned from this person. */
+  learned?: number;
 }
 export interface Voices {
   voices: { id: string; name: string; isGood: boolean }[];
@@ -35,6 +39,7 @@ export type VoiceNews =
   | { kind: 'words' | 'turn' | 'problem'; text: string }
   | { kind: 'level'; level: number }
   | { kind: 'cut' }
+  | { kind: 'tried'; text: string; isCall: boolean }
   | { kind: 'ended'; why: string };
 
 export const hasVoice = (): boolean => !!wayTo('atlasVoice');
@@ -58,6 +63,11 @@ export const voiceApp = {
   choose: (voice: string) => order({ do: 'choose', voice }),
   wake: (on: boolean) => order<{ problem: string | null }>({ do: 'wake', on }),
   onlyPlugged: (on: boolean) => order({ do: 'onlyPlugged', on }),
+  /** Shows what it hears, as news, and starts no conversation. */
+  tryWake: (on: boolean) => order<{ problem: string | null }>({ do: 'tryWake', on }),
+  /** These words were a "Hey Atlas". Not done for words that everybody says all day. */
+  learn: (text: string) => order<{ done: boolean }>({ do: 'learn', text }),
+  forget: () => order({ do: 'forget' }),
   sample: () => order({ do: 'sample' }),
 };
 

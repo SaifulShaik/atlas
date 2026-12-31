@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { voiceApp, type Voices, type VoiceStatus } from '../../lib/macApp.ts';
 import { Button, Select, Switch } from '../../ui/index.ts';
+import { Hearing } from './Hearing.tsx';
 import css from './settings.module.css';
 
 const words = ({ mic, lack, language }: VoiceStatus): string => {
@@ -87,6 +88,7 @@ export function VoiceSettings() {
               onChange={(on) => void voiceApp.onlyPlugged(on).then(voiceApp.status).then(setStatus)}
             />
           )}
+          {status.wake && status.why && <Hearing status={status} refresh={() => void voiceApp.status().then(setStatus)} />}
         </>
       )}
       {problem && <p role="alert">{problem}</p>}

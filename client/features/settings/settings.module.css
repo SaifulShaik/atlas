@@ -376,3 +376,31 @@
   padding-left: 0;
   text-align: left;
 }
+
+.hearing {
+  display: grid;
+  gap: var(--s2);
+  width: 100%;
+  justify-items: start;
+}
+
+.hearing > p[data-hears] {
+  color: var(--text-2);
+}
+
+.heard {
+  display: grid;
+  gap: var(--s2);
+  width: 100%;
+}
+
+.heard li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s3);
+}
+
+.heard span {
+  color: var(--text-2);
+}

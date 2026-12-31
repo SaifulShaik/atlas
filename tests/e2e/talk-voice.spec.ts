@@ -5,17 +5,17 @@ declare global {
   interface Window {
     orders: { do: string; text?: string; hints?: string[] }[];
     moves: { do: string; name?: string; windows?: { path: string; screen: string; side: string | null; isMain: boolean }[] }[];
-    app: { onlyPlugged?: boolean; mic: string; lack: string | null; wake: boolean | null; asks: string; screens: number };
+    app: { why?: string; learned?: number; onlyPlugged?: boolean; mic: string; lack: string | null; wake: boolean | null; asks: string; screens: number };
   }
 }
 
 /** Puts a page into a Mac app that only pretends. It writes down every order and never hears anything by itself. */
-async function inMacApp(page: Page, { mic = 'yes', lack = null as string | null, wake = null as boolean | null, asks = 'yes', screens = 2 } = {}): Promise<void> {
+async function inMacApp(page: Page, { mic = 'yes', lack = null as string | null, wake = null as boolean | null, asks = 'yes', screens = 2, why = undefined as string | undefined } = {}): Promise<void> {
   await page.addInitScript((app) => {
     window.orders = [];
     window.moves = [];
     window.app = app;
-    const status = () => ({ mic: window.app.mic, lack: window.app.lack, wake: window.app.wake, onlyPlugged: window.app.onlyPlugged ?? true, language: 'English (Canada)' });
+    const status = () => ({ mic: window.app.mic, lack: window.app.lack, wake: window.app.wake, onlyPlugged: window.app.onlyPlugged ?? true, why: window.app.why, learned: window.app.learned, language: 'English (Canada)' });
     const answers: Record<string, () => unknown> = {
       status,
       allow: () => {
@@ -29,6 +29,15 @@ async function inMacApp(page: Page, { mic = 'yes', lack = null as string | null,
       wake: () => {
         window.app.wake = !window.app.wake;
         return { problem: null };
+      },
+      tryWake: () => ({ problem: null }),
+      learn: () => {
+        window.app.learned = 1;
+        return { done: true };
+      },
+      forget: () => {
+        window.app.learned = 0;
+        return {};
       },
       onlyPlugged: () => {
         window.app.onlyPlugged = !(window.app.onlyPlugged ?? true);
@@ -53,7 +62,7 @@ async function inMacApp(page: Page, { mic = 'yes', lack = null as string | null,
       },
     };
     Object.assign(window, { webkit: { messageHandlers: { atlasVoice, atlasWindows } } });
-  }, { mic, lack, wake, asks, screens });
+  }, { mic, lack, wake, asks, screens, why });
 }
 const orders = (page: Page): Promise<string[]> => page.evaluate(() => window.orders.map((order) => order.do));
 const spoken = (page: Page): Promise<string> => page.evaluate(() => window.orders.flatMap((order) => (order.do === 'say' ? order.text : [])).join(' '));
@@ -307,4 +316,24 @@ test('another Chrome profile gets a name in the settings and opens by it', async
   await type(page, 'Open my school Chrome');
   await expect(panel(page)).toContainText('Your school Chrome is open.');
   expect(await moves(page)).toContainEqual({ do: 'chrome', folder: 'Profile 2' });
+});
+
+test('the settings say why Atlas hears nobody, and it can learn how somebody says its name', async ({ page }) => {
+  await inMacApp(page, { wake: true, why: 'call' });
+  await page.goto('/settings/talk');
+  await expect(page.getByText('another app is using the microphone')).toBeVisible();
+  await page.evaluate(() => Object.assign(window.app, { why: 'hears' }));
+  await expect(page.getByText('Atlas is listening for its name.')).toBeVisible({ timeout: 8000 });
+  await page.getByRole('button', { name: 'Test whether it hears me' }).click();
+  await expect.poll(() => orders(page)).toContain('tryWake');
+  await tell(page, { kind: 'tried', text: 'Hey Atlas', isCall: true });
+  await tell(page, { kind: 'tried', text: 'He and this', isCall: false });
+  const heard = page.getByRole('list', { name: 'What it heard' });
+  await expect(heard).toContainText('It would have answered.');
+  await heard.getByRole('button', { name: 'I said Hey Atlas' }).click();
+  await expect(heard).toContainText('It knows this now.');
+  await page.getByRole('button', { name: 'Forget how I say it' }).click();
+  await expect(page.getByRole('button', { name: 'Forget how I say it' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect.poll(() => page.evaluate(() => window.orders.filter((order) => order.do === 'tryWake').length)).toBe(2);
 });
