@@ -344,7 +344,7 @@ final class Buddy: NSObject {
     guard isWanted else { return }
     if !model.isOpen { (model.talk, model.hearing, model.notice, model.isOpen) = (BuddyTalk(), "", nil, true) }
     follow()
-    if withKeyboard { panel?.makeKey(); model.focus += 1 }
+    if withKeyboard { panel?.makeKeyAndOrderFront(nil); model.focus += 1 }
     stay()
   }
 
