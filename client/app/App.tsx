@@ -6,7 +6,7 @@ import { startPlugins, usePlugins } from '../features/plugins/host.ts';
 import { useWorkspaceCommands } from '../features/workspaces/commands.ts';
 import { cx } from '../lib/cx.ts';
 import { ON_PHONE } from '../lib/phone.ts';
-import { hasHome, hasWindows, isSideWindow, windowsApp } from '../lib/macApp.ts';
+import { buddyApp, hasBuddy, hasHome, hasWindows, isSideWindow, windowsApp, type BuddyWish } from '../lib/macApp.ts';
 import { callTalk, openCapture, openPalette, toggleSidebar, toggleTalk, useUi } from '../store/ui.ts';
 import { useVault } from '../store/vault.ts';
 import { AREAS_VIEW, DEFECTS_VIEW, greet, useWorkspaces } from '../store/workspaces.ts';
@@ -34,12 +34,12 @@ function Shell() {
   useWorkspaceCommands();
   const route = useRoute((state) => state.route);
   const { name, kind } = useVault((state) => state.info);
-  const { sidebarOpen, drawerOpen, palette, capture, run, talk } = useUi();
+  const { sidebarOpen, drawerOpen, palette, capture, run, talk, aside } = useUi();
   const asks = useVault(({ settings }) => !!(settings.talk.morning || settings.talk.evening));
   const main = useRef<HTMLElement>(null);
   const isHome = useIsHome();
   const isDay = route.view === 'start';
-  const isStage = (isHome || isDay) && !!talk && !ON_PHONE;
+  const isStage = (isHome || isDay) && !!talk && !aside && !ON_PHONE;
   // The menu of the Mac app.
   useEffect(() => {
     const open = (event: Event): void => {
@@ -50,10 +50,23 @@ function Shell() {
     addEventListener('atlas:talk', open);
     return () => removeEventListener('atlas:talk', open);
   }, []);
+  // The little figure of the Mac app, which shows a conversation beside other apps.
+  useEffect(() => {
+    if (!hasBuddy()) return;
+    const hear = (event: Event): void => void import('../features/talk/buddy.ts').then(({ obey }) => obey((event as CustomEvent<BuddyWish>).detail));
+    addEventListener('atlas:buddy', hear);
+    void buddyApp.ready();
+    return () => removeEventListener('atlas:buddy', hear);
+  }, []);
   // Somebody came home. The Mac has said hello, and the conversation goes on here.
   useEffect(() => {
     if (!hasHome()) return;
-    const greet = (): void => void import('../features/talk/home.ts').then(({ takeGreeting }) => takeGreeting()).then((greeted) => greeted && useUi.setState({ talk: true, greeted }));
+    const greet = (): void => void import('../features/talk/home.ts').then(async ({ takeGreeting }) => {
+      const greeted = await takeGreeting();
+      if (!greeted) return;
+      const aside = hasBuddy() && !useUi.getState().talk && (await buddyApp.status()).mode !== 'never';
+      useUi.setState({ talk: true, greeted, ...(aside && { aside }) });
+    });
     greet();
     addEventListener('atlas:home', greet);
     return () => removeEventListener('atlas:home', greet);
@@ -93,7 +106,7 @@ function Shell() {
         <strong className="truncate">{title}</strong>
         <IconButton label="Find anything" icon={Search} onClick={() => openPalette()} />
         <IconButton label="Capture a thought" icon={SquarePen} onClick={() => openCapture()} />
-        {!ON_PHONE && <IconButton label="Talk to Atlas" icon={AudioLines} aria-expanded={!!talk} onClick={toggleTalk} />}
+        {!ON_PHONE && <IconButton label="Talk to Atlas" icon={AudioLines} aria-expanded={!!talk && !aside} onClick={toggleTalk} />}
       </div>
       <main className={css.main}>
         {!sidebarOpen && (

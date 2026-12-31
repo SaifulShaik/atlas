@@ -24,7 +24,7 @@ import { light } from '../../store/day.ts';
 import { factsOf } from '../start/facts.ts';
 import type { Undo } from '../../store/tidy.ts';
 import { useVault } from '../../store/vault.ts';
-import { appNames, keepSetup, launch, openPlaces, visit, type Opening } from './windows.ts';
+import { appNames, bringForward, keepSetup, launch, openPlaces, visit, type Opening } from './windows.ts';
 import { atDesk, ringAt } from './desk.ts';
 import { callMe, comeBack, goOut } from './home.ts';
 import { names, noteNamed, save, type Outcome, type Saved } from './save.ts';
@@ -290,6 +290,7 @@ export async function carryOut(commands: Command[]): Promise<Told> {
       case 'start':
         lines = briefing(factsOf(useVault.getState(), new Date()), today());
         said.push(...lines.map(({ text }) => text));
+        bringForward();
         go({ view: 'start' });
         break;
       case 'skip':

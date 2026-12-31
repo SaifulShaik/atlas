@@ -47,6 +47,8 @@ interface UiState {
   run: { skillId?: string; notePath?: NotePath; instruction?: string; revises?: string } | null;
   /** The conversation with Atlas is open. A check-in begins with its own questions. */
   talk: boolean | 'morning' | 'evening';
+  /** The conversation is shown by the little figure of the Mac app, beside other apps, and not in this window. */
+  aside: boolean;
   /** What somebody said together with "Hey Atlas". Null for everything that was opened with a click or a key. */
   called: string | null;
   /** What the Mac just said to somebody who came home. */
@@ -64,6 +66,7 @@ export const useUi = create<UiState>()(() => ({
   capture: null,
   run: null,
   talk: false,
+  aside: false,
   called: null,
   greeted: null,
   toasts: [],
@@ -90,8 +93,10 @@ export const toggleSidePanel = (): void =>
 export const openPalette = (palette: 'all' | 'commands' = 'all'): void => useUi.setState({ palette });
 export const openCapture = (text = '', folder?: string): void => useUi.setState({ capture: { text, folder } });
 /** "Hey Atlas" opens the conversation, with the words that came after it. */
-export const callTalk = (called: string): void => useUi.setState({ talk: true, called });
-export const toggleTalk = (): void => (isSideWindow ? void windowsApp.talk() : useUi.setState(({ talk }) => ({ talk: !talk })));
+export const callTalk = (called: string): void => useUi.setState({ talk: true, aside: false, called });
+export const toggleTalk = (): void => (isSideWindow ? void windowsApp.talk() : useUi.setState(({ talk, aside }) => ({ talk: !talk || aside, aside: false })));
+/** Whether the conversation is in this window. */
+export const useIsTalking = (): boolean => useUi(({ talk, aside }) => !!talk && !aside);
 export const openRun = (run: NonNullable<UiState['run']> = {}): void => useUi.setState({ run });
 
 let nextToast = 1;

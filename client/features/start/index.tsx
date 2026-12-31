@@ -18,7 +18,7 @@ import { tickStep, useCalendar, usePendingTicks } from '../../store/calendar.ts'
 import { useDay } from '../../store/day.ts';
 import { useLog } from '../../store/life.ts';
 import { useTalkState } from '../../store/talk.ts';
-import { callTalk, useUi } from '../../store/ui.ts';
+import { callTalk, useIsTalking } from '../../store/ui.ts';
 import { useVault } from '../../store/vault.ts';
 import { A, Button, Check, NoteLink } from '../../ui/index.ts';
 import { factsOf } from './facts.ts';
@@ -54,7 +54,7 @@ export default function Start() {
   const facts = factsOf(state, now);
   const lit = useDay(({ lines, at, lit }) => (at === null ? lit : (lines[at]?.part ?? null)));
   // The words of a conversation stand at the bottom, so the week makes room for them.
-  const isTalking = useUi((ui) => !!ui.talk) && !ON_PHONE;
+  const isTalking = useIsTalking() && !ON_PHONE;
   const events = eventsLeft(facts);
   const { training, meals, late, due, paying } = facts;
   const steps = facts.things.filter((thing) => thing.kind === 'step');

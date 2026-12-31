@@ -6,7 +6,7 @@ import { usePlans } from '../store/life.ts';
 import { usePhone } from '../store/phone.ts';
 import { useOpenDefects } from '../store/records.ts';
 import { useRuns, waitingRuns } from '../store/runs.ts';
-import { openCapture, openPalette, toggleSidebar, toggleTalk, useUi } from '../store/ui.ts';
+import { openCapture, openPalette, toggleSidebar, toggleTalk, useIsTalking, useUi } from '../store/ui.ts';
 import { updateSettings } from '../store/actions.ts';
 import { AREAS_VIEW, defectCount, DEFECTS_VIEW, KIND, loadWorkspaces, openAddWorkspace, OVER, switchTo, useKind, useWorkspaces } from '../store/workspaces.ts';
 import Explorer from '../features/explorer/index.tsx';
@@ -161,7 +161,7 @@ function PhoneNote() {
 
 /** Opens the conversation from anywhere, and ends it. */
 function TalkButton() {
-  const open = useUi((state) => !!state.talk);
+  const open = useIsTalking();
   const start = (): void => {
     useUi.setState({ drawerOpen: false });
     toggleTalk();

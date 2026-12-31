@@ -5,7 +5,7 @@ import { cx } from '../../lib/cx.ts';
 import { ON_PHONE } from '../../lib/phone.ts';
 import { useRedness } from '../../store/records.ts';
 import { openNote } from '../../store/tabs.ts';
-import { openCapture, useUi } from '../../store/ui.ts';
+import { openCapture, useIsTalking, useUi } from '../../store/ui.ts';
 import { useAreas, useSettings } from '../../store/vault.ts';
 import { Button } from '../../ui/index.ts';
 import { Areas } from './Areas.tsx';
@@ -44,7 +44,7 @@ export default function BrainView() {
   const red = useRedness();
   const hits = useNoteSearch(useDeferredValue(query), notes.nodes);
   const isHome = useIsHome();
-  const isTalking = useUi((state) => !!state.talk);
+  const isTalking = useIsTalking();
   const isStage = isHome && isTalking && !ON_PHONE;
   const view = useRef<HTMLDivElement>(null);
   const { width, height } = useSize(view);

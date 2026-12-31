@@ -6,8 +6,9 @@ import { useTalkState, type TalkState } from '../../store/talk.ts';
 import { useUi } from '../../store/ui.ts';
 import { A, Button, IconButton, NoteLink } from '../../ui/index.ts';
 import { cx } from '../../lib/cx.ts';
-import { begin, finish, interrupt, onStop, say, tell, undo, useTalk, wasGreeted, type Entry } from './talk.ts';
+import { begin, finish, interrupt, latest, onStop, say, tell, undo, useTalk, wasGreeted, type Entry } from './talk.ts';
 import { stopJob, useJob } from './job.ts';
+import { Aside } from './Aside.tsx';
 import { start } from './checkin.ts';
 import { likesVoice, loadModel, startVoice, stopVoice, useVoice } from './voice.ts';
 import { unmute } from './mute.ts';
@@ -21,15 +22,13 @@ const EXAMPLES = ['Start my day', 'Open my calendar and meeting notes for today'
 /** Words that were typed but not sent. Closing the panel by accident loses nothing. */
 let draft = '';
 
-/** What was asked last, and what came of it. The stage shows no more than that. */
-const latest = (entries: Entry[]): Entry[] => entries.slice(Math.max(0, entries.findLastIndex(({ who }) => who === 'you')));
-
 /** Mounted only while somebody talks. On the stage the words stand below the brain, anywhere else in a small panel. */
 export default function Talk({ isStage, isDay = false }: { isStage: boolean; isDay?: boolean }) {
   const { entries, busy } = useTalk();
   const [text, setText] = useState(draft);
   const [problem, setProblem] = useState<string | null>(null);
   const voice = useVoice();
+  const aside = useUi((state) => state.aside);
   const called = useUi((state) => state.called);
   const greeted = useUi((state) => state.greeted);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -38,14 +37,13 @@ export default function Talk({ isStage, isDay = false }: { isStage: boolean; isD
   useEffect(() => {
     let here = true;
     const focused = document.activeElement;
-    field.current?.focus();
     void findApps();
     void begin().then((found) => here && setProblem(found));
     onStop.add(close);
-    const { talk } = useUi.getState();
+    const { talk, aside } = useUi.getState();
     // The first question of a check-in waits for the voice.
     const missed = unmute();
-    void (likesVoice() || useUi.getState().called !== null ? startVoice() : Promise.resolve()).then(() => {
+    void ((likesVoice() && !aside) || useUi.getState().called !== null ? startVoice() : Promise.resolve()).then(() => {
       if (!here) return;
       if (missed) tell(missed);
       if (typeof talk === 'string') start(talk);
@@ -55,11 +53,15 @@ export default function Talk({ isStage, isDay = false }: { isStage: boolean; isD
       onStop.delete(close);
       stopVoice();
       finish();
+      const wasAside = useUi.getState().aside;
+      useUi.setState({ aside: false });
+      if (wasAside) return;
       // The side bar was hidden for the stage and lost the focus before this part was loaded.
       const back = focused instanceof HTMLElement && focused !== document.body && focused.isConnected ? focused : document.querySelector<HTMLElement>('[data-talk]');
       back?.focus({ preventScroll: true });
     };
   }, []);
+  useEffect(() => void (aside || field.current?.focus()), [aside]);
   useEffect(() => {
     if (greeted === null) return;
     wasGreeted(greeted);
@@ -81,7 +83,7 @@ export default function Talk({ isStage, isDay = false }: { isStage: boolean; isD
   // The latest words stay in sight.
   useLayoutEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [entries, voice.words, isStage]);
+  }, [entries, voice.words, isStage, aside]);
 
   const send = (words = text): void => {
     if (!words.trim()) return;
@@ -96,6 +98,7 @@ export default function Talk({ isStage, isDay = false }: { isStage: boolean; isD
     }
   };
 
+  if (aside) return <Aside problem={problem} />;
   return (
     <section className={isStage ? cx(css.stage, isDay && css.below) : css.panel} role="dialog" aria-label="Talk to Atlas" onKeyDown={onKeyDown}>
       <header className={css.head}>

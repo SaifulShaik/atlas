@@ -40,6 +40,9 @@ interface Talk {
 
 export const useTalk = create<Talk>()(() => ({ entries: [], busy: false }));
 
+/** What was asked last, and what came of it. */
+export const latest = (entries: Entry[]): Entry[] => entries.slice(Math.max(0, entries.findLastIndex(({ who }) => who === 'you')));
+
 /** What a voice does with an answer. Without one, the words on the screen are all, and then it rests. */
 export interface Mouth {
   say: (sentence: string) => void;

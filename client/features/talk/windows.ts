@@ -3,9 +3,10 @@ import { listed } from '../../../shared/talk/words.ts';
 import type { Where } from '../../../shared/talk/where.ts';
 import { titleOf } from '../../../shared/paths.ts';
 import { go, toHref } from '../../app/router.ts';
-import { hasWindows, windowsApp } from '../../lib/macApp.ts';
+import { buddyApp, hasWindows, windowsApp } from '../../lib/macApp.ts';
 import { openDaily, updateSettings } from '../../store/actions.ts';
 import { openNote } from '../../store/tabs.ts';
+import { useUi } from '../../store/ui.ts';
 import { useVault } from '../../store/vault.ts';
 import type { Place } from './commands.ts';
 import type { Outcome } from './save.ts';
@@ -23,8 +24,12 @@ export async function findApps(): Promise<void> {
   if (hasWindows() && !apps.length) apps = await windowsApp.apps().catch(() => []);
 }
 
+/** Somebody who talks beside another app does not see this window yet. */
+export const bringForward = (): void => void (useUi.getState().aside && buddyApp.window());
+
 /** Opens places in this window. The first one is the one to look at, so it comes last. */
 async function openHere(places: Place[]): Promise<void> {
+  if (places.length) bringForward();
   for (const { to } of places.toReversed()) {
     const day = to.view === 'note' && !useVault.getState().notes.has(to.path) ? titleOf(to.path) : null;
     if (day) await openDaily(day);

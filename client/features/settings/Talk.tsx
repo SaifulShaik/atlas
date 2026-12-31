@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import type { CheckIn } from '../../../shared/talk/checkin.ts';
 import { commandKeys } from '../../app/commands.ts';
-import { hasHome, hasVoice, hasWindows } from '../../lib/macApp.ts';
+import { hasBuddy, hasHome, hasVoice, hasWindows } from '../../lib/macApp.ts';
 import { updateSettings } from '../../store/actions.ts';
 import { toggleTalk } from '../../store/ui.ts';
 import { useSettings } from '../../store/vault.ts';
@@ -10,6 +10,7 @@ import { HomeSettings } from './Home.tsx';
 import { save } from './save.ts';
 import { SavedField } from './SavedField.tsx';
 import css from './settings.module.css';
+import { BuddySettings } from './Buddy.tsx';
 import { AccountSettings } from './Accounts.tsx';
 import { ChromeSettings } from './Chrome.tsx';
 import { SetupSettings } from './Setups.tsx';
@@ -40,6 +41,7 @@ export function TalkSettings() {
         </p>
       </div>
       {hasVoice() ? <VoiceSettings /> : <p className={css.hint}>Talking out loud works in the Atlas app on a Mac.</p>}
+      {hasBuddy() && <BuddySettings />}
       <div className={css.item}>
         <h3>Check-ins</h3>
         <p>At these times a small question waits in the corner. Nothing listens until you say yes.</p>
