@@ -212,6 +212,11 @@
   animation: in var(--normal) var(--ease);
 }
 
+/* The day keeps most of the window, and the words are its caption. */
+.stage.below {
+  height: 24dvh;
+}
+
 .stage > * {
   width: min(44rem, 100%);
   pointer-events: auto;

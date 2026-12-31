@@ -73,6 +73,7 @@ function TodayView() {
       intro={longDate(now)}
       actions={
         <>
+          <A to={{ view: 'start' }}>See the whole day</A>
           <Button variant="quiet" icon={CalendarDays} onClick={() => void openDaily(now)}>
             Open today's note
           </Button>

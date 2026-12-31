@@ -1,0 +1,75 @@
+import type { Page } from '@playwright/test';
+import { addDays, toDay } from '../../shared/dates.ts';
+import { FULL_DAYS } from '../../shared/training.ts';
+import { weekdayOf } from '../../shared/repeats.ts';
+import { fakeClaude, type FakeClaude } from '../helpers/skills.ts';
+import { expect, test } from './fixtures.ts';
+
+const TODAY = toDay(new Date());
+const VAULT = {
+  'Daily/Events/Standup.md': `---\ntype: event\ndate: ${TODAY}\nstart: "11:00"\nlength: 30\n---\n`,
+  'Daily/Routines/Mine.md': '---\ntype: routine\n---\n\n## Steps\n\n- 07:00-07:30 Run outside\n- 22:30 Read\n',
+  'Fitness/Plan.md': `---\ntype: training\nstatus: active\n---\n\n## ${FULL_DAYS[weekdayOf(TODAY)]}: Lower body\n\n- Squat: 4 x 6-8\n- Lunge: 3 x 10\n`,
+  'Fitness/Food.md': `---\ntype: meals\nday: ${TODAY}\n---\n\n## Lunch (12:30)\n\n- Rice bowl | 700 kcal | 40 g protein | 90 g carbs | 18 g fat\n`,
+  'Projects/Site.md': `- [ ] Send the invoice due:${addDays(TODAY, -3)}\n`,
+};
+
+let claude: FakeClaude;
+test.beforeEach(async ({ page }) => {
+  claude = await fakeClaude({});
+  await page.clock.setFixedTime(new Date(`${TODAY}T10:12:00`));
+});
+test.afterEach(() => claude.remove());
+test.use({ vault: VAULT });
+
+const card = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
+const lit = (page: Page) => page.locator('section[data-is-lit]');
+const panel = (page: Page) => page.getByRole('dialog', { name: 'Talk to Atlas' });
+
+test('the day at a glance shows what the notes say, and steps can be ticked', async ({ page, app }) => {
+  await page.goto('/start');
+  await expect(page.getByRole('heading', { name: 'Good morning' })).toBeVisible();
+  await expect(page.getByRole('img', { name: /^It is 10:12\. 3 things with a time today/ })).toBeVisible();
+  await expect(card(page, 'Coming up')).toContainText('11:00Standup');
+  await expect(card(page, 'Training')).toContainText('Lower body');
+  await expect(card(page, 'Food')).toContainText('700 kcal');
+  await expect(card(page, 'Tasks')).toContainText('1 late');
+  await card(page, 'Routine').getByRole('checkbox', { name: 'Run outside' }).check();
+  await expect(card(page, 'Routine')).toContainText('1 of 2');
+  await expect.poll(() => app.read(`Daily/${TODAY}.md`).catch(() => '')).toMatch(/- \[x\] .*Run outside/);
+});
+
+test('"Start my day" goes through the day, lights each part, and needs no Claude', async ({ page }) => {
+  await page.clock.resume();
+  await page.goto('/start');
+  await page.getByRole('button', { name: 'Start my day' }).click();
+  for (const name of ['Coming up', 'Training', 'Food', 'Routine', 'Tasks']) await expect(lit(page), name).toHaveAccessibleName(name, { timeout: 12_000 });
+  await expect(lit(page)).toHaveCount(0, { timeout: 12_000 });
+  // It is an overlay on the day, and closing it brings everything back.
+  await page.keyboard.press('Escape');
+  await expect(panel(page)).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Start my day' })).toBeVisible();
+  expect(await claude.calls()).toEqual([]);
+});
+
+test('from anywhere, "Start my day" opens the view, and a question lights its part', async ({ page }) => {
+  await page.goto('/company');
+  await page.keyboard.press('ControlOrMeta+.');
+  const words = panel(page).getByRole('textbox');
+  await words.fill('Start my day');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/start$/);
+  await words.fill('Can I skip the gym?');
+  await page.keyboard.press('Enter');
+  await expect(panel(page).getByRole('log')).toContainText('You can ask. It is Lower body today.');
+  await expect(lit(page)).toHaveAccessibleName('Training');
+  expect(await claude.calls()).toEqual([]);
+});
+
+test.describe('an empty day', () => {
+  test.use({ vault: { 'Note.md': 'Hello.\n' } });
+  test('says how to fill it', async ({ page }) => {
+    await page.goto('/start');
+    await expect(page.getByText('Your day is empty.')).toBeVisible();
+  });
+});

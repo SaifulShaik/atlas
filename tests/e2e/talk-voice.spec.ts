@@ -337,3 +337,23 @@ test('the settings say why Atlas hears nobody, and it can learn how somebody say
   await page.getByRole('button', { name: 'Done' }).click();
   await expect.poll(() => page.evaluate(() => window.orders.filter((order) => order.do === 'tryWake').length)).toBe(2);
 });
+
+test('with a voice, the day follows the sentence that is heard', async ({ page }) => {
+  await inMacApp(page);
+  await page.goto('/start');
+  await page.keyboard.press('ControlOrMeta+.');
+  await page.getByRole('button', { name: 'Talk out loud' }).click();
+  await expect(listening(page)).toBeVisible();
+  await tell(page, { kind: 'turn', text: 'Start my day' });
+  const said = async (): Promise<string[]> => page.evaluate(() => window.orders.filter((order) => order.do === 'say').map(({ text }) => text ?? ''));
+  await expect.poll(said).toContainEqual(expect.stringMatching(/calendar|event/));
+  const sentence = (await said()).find((text) => /calendar|event/.test(text))!;
+  await tell(page, { kind: 'state', state: 'speaking' });
+  await tell(page, { kind: 'saying', text: sentence });
+  await expect(page.locator('section[data-is-lit]')).toHaveAccessibleName('Coming up');
+  // It stays there for as long as the voice needs.
+  await page.waitForTimeout(400);
+  await expect(page.locator('section[data-is-lit]')).toHaveAccessibleName('Coming up');
+  await tell(page, { kind: 'state', state: 'listening' });
+  await expect(page.locator('section[data-is-lit]')).toHaveCount(0);
+});

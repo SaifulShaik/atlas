@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { CheckIn } from '../../../shared/talk/checkin.ts';
 import { isForCoach } from '../../../shared/talk/coach.ts';
+import type { Line } from '../../../shared/talk/briefing.ts';
 import { understand } from '../../../shared/talk/fast.ts';
 import { readItem } from '../../../shared/talk/items.ts';
 import { readGoodbye } from '../../../shared/talk/mute.ts';
@@ -8,6 +9,7 @@ import { Reply } from '../../../shared/talk/reply.ts';
 import { wordsIn } from '../../../shared/talk/words.ts';
 import { api, messageOf, talk } from '../../lib/api.ts';
 import { keepPageWhile } from '../../lib/letGo.ts';
+import { endDay, goThrough } from '../../store/day.ts';
 import { setLanded, setTalkState } from '../../store/talk.ts';
 import type { Undo } from '../../store/tidy.ts';
 import { carryOut, known, savedOf, sayOutcomes, type Place } from './commands.ts';
@@ -22,6 +24,8 @@ export interface Entry {
   text: string;
   saved: Saved[];
   links: Place[];
+  /** The day, sentence by sentence. */
+  lines?: Line[];
   /** Something went wrong, and the text says what. */
   isProblem?: boolean;
   /** Its things were taken back. */
@@ -42,8 +46,10 @@ export interface Mouth {
   hush: () => void;
   /** The answer is complete. */
   rest: () => void;
+  /** It says things out loud, and tells when each sentence begins. */
+  isLoud?: boolean;
 }
-export const mouth: Mouth = { say: () => {}, hush: () => {}, rest: () => setTalkState('resting') };
+export const mouth: Mouth = { isLoud: false, say: () => {}, hush: () => {}, rest: () => setTalkState('resting') };
 /** Told when somebody is done, such as with "that's all". */
 export const onStop = new Set<() => void>();
 
@@ -97,7 +103,9 @@ export function tell(text: string, more: Partial<Entry> = {}): void {
   const id = add({ who: 'atlas', text, ...more });
   remember(id, more.saved ?? []);
   show(more.saved ?? []);
-  if (text) mouth.say(text);
+  if (!more.lines) return void (text && mouth.say(text));
+  goThrough(more.lines, !!mouth.isLoud);
+  for (const line of more.lines) mouth.say(line.text);
 }
 
 /** Quiet until somebody says "Hey Atlas". What it was told to do goes on. */
@@ -133,6 +141,7 @@ export async function undo(entry = saves.at(-1)?.entry): Promise<void> {
 /** Ends the answer that is on its way. */
 export function interrupt(): void {
   answering?.abort();
+  endDay();
   mouth.hush();
 }
 

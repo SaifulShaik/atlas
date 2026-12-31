@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { messageOf } from '../../lib/api.ts';
 import { hasVoice, onVoiceNews, voiceApp, type VoiceNews } from '../../lib/macApp.ts';
 import { load, store } from '../../lib/storage.ts';
+import { endDay, reached } from '../../store/day.ts';
 import { setTalkLevel, setTalkState } from '../../store/talk.ts';
 import { known } from './commands.ts';
 import { interrupt, mouth, say } from './talk.ts';
@@ -34,7 +35,10 @@ let leave: (() => void) | null = null;
 const fail = (text: string, fix: 'download' | null = null): void => useVoice.setState({ ...NOTHING, problem: { text, fix } });
 
 function hear(news: VoiceNews): void {
-  if (news.kind === 'state') setTalkState(news.state === 'starting' ? 'resting' : news.state);
+  if (news.kind === 'state') {
+    setTalkState(news.state === 'starting' ? 'resting' : news.state);
+    if (news.state === 'listening') endDay();
+  } else if (news.kind === 'saying') reached(news.text);
   else if (news.kind === 'level') setTalkLevel(news.level);
   else if (news.kind === 'words') useVoice.setState({ words: news.text });
   else if (news.kind === 'cut') interrupt();
@@ -47,6 +51,7 @@ function hear(news: VoiceNews): void {
 
 /** Back to words on the screen only. */
 function letGo(): void {
+  if (mouth.isLoud) endDay();
   leave?.();
   leave = null;
   Object.assign(mouth, silent);
@@ -78,6 +83,7 @@ async function open(mine: number): Promise<void> {
     say: (text: string) => void voiceApp.say(text.slice(0, 1000)),
     hush: () => void voiceApp.hush(),
     rest: () => void voiceApp.rest(),
+    isLoud: true,
   });
   try {
     let status = await voiceApp.status();

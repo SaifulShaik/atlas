@@ -176,11 +176,14 @@ From the brain, the conversation gets the whole window. The dots swell while you
 **Clear words work at once**, cost nothing and need no Claude:
 
 - "Open my calendar and meeting notes for today", "Show me tomorrow's calendar", "Open Pricing"
-- "Good morning" or "What's my day?", "What's next?", "What's on tomorrow?", "What do I have to do today?"
+- "Start my day" or "Good morning", "Can I skip the gym?"
+- "What's my day?", "What's next?", "What's on tomorrow?", "What do I have to do today?"
 - "I did my run", "Remind me to call Ana on Friday", "Put lunch with Ben in my calendar tomorrow at noon"
 - "Undo that", "Stop", "That's all"
 
 They are in English for now.
+
+**Start my day.** Say it, or open **Your day** in the sidebar. The whole day stands in one ring of 24 hours: events on the outside, your routine inside, meals as dots, and a hand for now. Around it are what comes up, training, food, routine and tasks. Atlas goes through them one sentence at a time, and lights the part it talks about. A question such as "Can I skip the gym?" lights only that part. All of it comes from your notes and costs nothing.
 
 **Everything else goes to your own Claude Code.** Tell it about your day, and Atlas puts each thought where it belongs: tasks, events, steps of your routine, things to take, lines in a note, new notes and folders, defects, subscriptions. What it saved stands below the answer with links. **Undo** or "undo that" takes back everything from that answer. When Atlas is not sure about a place it uses the inbox and says so. Your own words are always kept in the note of the day, under **Said**.
 

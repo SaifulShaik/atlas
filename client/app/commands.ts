@@ -21,6 +21,7 @@ import {
   SquarePen,
   Stamp,
   SunMedium,
+  Sunrise,
   TriangleAlert,
   Wallet,
 } from 'lucide-react';
@@ -62,6 +63,7 @@ const base: Command[] = [
   { id: 'go-brain', title: 'Brain', group: 'Go to', icon: Brain, keys: 'alt+1', words: 'graph map home', run: () => go({ view: 'brain' }) },
   { id: 'go-company', title: 'Company', group: 'Go to', icon: Network, keys: 'alt+2', words: 'areas overview dashboard', run: () => go({ view: 'company' }) },
   { id: 'go-today', title: 'Today', group: 'Go to', icon: ListTodo, keys: 'alt+3', words: 'tasks due agenda', run: () => go({ view: 'today' }) },
+  { id: 'go-start', title: 'Your day', group: 'Go to', icon: Sunrise, words: 'start dashboard morning briefing glance', run: () => go({ view: 'start' }) },
   { id: 'go-calendar', title: 'Calendar', group: 'Go to', icon: CalendarRange, keys: 'alt+0', words: 'schedule week day month events meetings', run: () => go({ view: 'calendar' }) },
   { id: 'go-routine', title: 'Your routine', group: 'Go to', icon: ListChecks, words: 'habits steps schedule every day', run: () => go({ view: 'calendar', mode: 'routine' }) },
   { id: 'go-tidy', title: 'Tidy up', group: 'Go to', icon: Inbox, keys: 'alt+4', words: 'inbox sort triage clean', run: () => go({ view: 'tidy' }) },

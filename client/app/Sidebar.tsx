@@ -1,4 +1,4 @@
-import { AudioLines, Brain, CalendarRange, ChevronDown, ChevronRight, Dumbbell, Hammer, Inbox, ListTodo, type LucideIcon, MessageCircleQuestionMark, MoonStar, Network, PanelLeft, Plus, Puzzle, Repeat, Search, Settings2, Smartphone, SquarePen, Stamp, SunMedium, TriangleAlert, Unplug, Wallet } from 'lucide-react';
+import { AudioLines, Brain, CalendarRange, ChevronDown, ChevronRight, Dumbbell, Hammer, Inbox, ListTodo, type LucideIcon, MessageCircleQuestionMark, MoonStar, Network, PanelLeft, Plus, Puzzle, Repeat, Search, Settings2, Smartphone, SquarePen, Stamp, Sunrise, SunMedium, TriangleAlert, Unplug, Wallet } from 'lucide-react';
 import { useEffect, useRef, useState, type FocusEvent, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { inboxNotes, isTemplate, useVault, type VaultState } from '../store/vault.ts';
@@ -203,6 +203,7 @@ export function Sidebar() {
         <ul>
           <Item to={{ view: 'brain' }} icon={Brain} label="Brain" />
           <Item to={{ view: 'today' }} icon={ListTodo} label="Today" count={due} meaning={plural(due, 'task due', 'tasks due')} />
+          <Item to={{ view: 'start' }} icon={Sunrise} label="Your day" />
           <Item to={{ view: 'calendar' }} icon={CalendarRange} label="Calendar" />
           <Item to={{ view: 'company' }} icon={Network} label={AREAS_VIEW[kind]} />
           <Item to={{ view: 'review' }} icon={Stamp} label="Waiting for you" count={waiting} meaning={plural(waiting, 'draft to approve', 'drafts to approve')} />

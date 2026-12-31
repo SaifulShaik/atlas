@@ -1,3 +1,4 @@
+import { briefing, saySkip, type Line } from '../../../shared/talk/briefing.ts';
 import { sayUsage } from '../../../shared/talk/usage.ts';
 import { saySpent } from '../../../shared/expenses.ts';
 import { sayMeals } from '../../../shared/meals.ts';
@@ -13,11 +14,13 @@ import { allSteps, type Thing } from '../../../shared/schedule.ts';
 import type { Command, Known, Target } from '../../../shared/talk/fast.ts';
 import { sayReceipts } from '../../../shared/talk/receipt.ts';
 import { listed, onDay, sayDay, sayTime, sayWait } from '../../../shared/talk/words.ts';
-import type { Route } from '../../app/router.ts';
+import { go, type Route } from '../../app/router.ts';
 import { today } from '../../lib/time.ts';
 import { calendarOf, meetingNotesFor, nextThing, whatIsOn } from '../../store/calendar.ts';
 import { copyMeals, expensesOf, followPlan, homeCurrency, logOf, mealsOf, otherPlan, plansOf, saveBody } from '../../store/life.ts';
 import { subscriptionsOf } from '../../store/records.ts';
+import { light } from '../../store/day.ts';
+import { factsOf } from '../start/facts.ts';
 import type { Undo } from '../../store/tidy.ts';
 import { useVault } from '../../store/vault.ts';
 import { appNames, keepSetup, launch, openPlaces, visit, type Opening } from './windows.ts';
@@ -35,6 +38,8 @@ export interface Told {
   saved: Saved[];
   /** Places it is about. */
   links: Place[];
+  /** The day, sentence by sentence. The view of it follows them. */
+  lines?: Line[];
 }
 
 export function known(): Known {
@@ -103,7 +108,7 @@ function sayTasks(): string {
 export function placesOf(target: Exclude<Target, { kind: 'app' | 'site' | 'chrome' }>): Place[] | string {
   switch (target.kind) {
     case 'view':
-      return [{ label: { brain: 'Brain', company: 'Areas', today: 'Today', tidy: 'Tidy up', subscriptions: 'Subscriptions', money: 'Money', fitness: 'Fitness', defects: 'Defects', ask: 'Ask Atlas', skills: 'Skills', review: 'Waiting for you', search: 'Search', settings: 'Settings' }[target.view], to: { view: target.view } }];
+      return [{ label: { brain: 'Brain', company: 'Areas', today: 'Today', tidy: 'Tidy up', subscriptions: 'Subscriptions', money: 'Money', fitness: 'Fitness', start: 'Your day', defects: 'Defects', ask: 'Ask Atlas', skills: 'Skills', review: 'Waiting for you', search: 'Search', settings: 'Settings' }[target.view], to: { view: target.view } }];
     case 'calendar':
       return [{ label: target.mode === 'routine' ? 'Your routine' : 'Calendar', to: { view: 'calendar', ...(target.mode && { mode: target.mode }), ...(target.day && { at: target.day }) } }];
     case 'area':
@@ -168,6 +173,7 @@ export async function carryOut(commands: Command[]): Promise<Told> {
   const opened: Opening[] = [];
   const apps: string[] = [];
   const sites: string[] = [];
+  let lines: Line[] | undefined;
   for (const command of commands) {
     switch (command.do) {
       case 'task':
@@ -188,15 +194,18 @@ export async function carryOut(commands: Command[]): Promise<Told> {
         break;
       case 'subs':
         said.push(saySubs());
+        light('money');
         links.push({ label: 'Subscriptions', to: { view: 'subscriptions' } });
         break;
       case 'workout':
         said.push(sayWorkout(command.day));
+        light('training');
         links.push({ label: 'Fitness', to: { view: 'fitness' } });
         break;
       case 'meals': {
         const planned = mealsOf(useVault.getState()).find(({ day }) => day === command.day);
         said.push(planned ? `${capital(sayDay(command.day, today()))} you eat: ${sayMeals(planned.meals)}` : 'No meals are planned for that day.');
+        light('food');
         links.push({ label: 'Fitness', to: { view: 'fitness' } });
         break;
       }
@@ -219,14 +228,25 @@ export async function carryOut(commands: Command[]): Promise<Told> {
         break;
       case 'next':
         said.push(sayNext());
+        light('events');
         break;
       case 'day':
         said.push(sayDayOut(command.day));
+        light('events');
         links.push({ label: capital(sayDay(command.day, today())), to: { view: 'calendar', mode: 'day', at: command.day } });
         break;
       case 'brief':
         said.push(sayBrief());
         links.push({ label: 'Today', to: { view: 'today' } });
+        break;
+      case 'start':
+        lines = briefing(factsOf(useVault.getState(), new Date()), today());
+        said.push(...lines.map(({ text }) => text));
+        go({ view: 'start' });
+        break;
+      case 'skip':
+        said.push(saySkip(factsOf(useVault.getState(), new Date())));
+        light('training');
         break;
       case 'out':
         said.push(await goOut(command.outing));
@@ -239,6 +259,7 @@ export async function carryOut(commands: Command[]): Promise<Told> {
         break;
       case 'tasks':
         said.push(sayTasks());
+        light('tasks');
         links.push({ label: 'Today', to: { view: 'today' } });
         break;
       case 'open': {
@@ -285,7 +306,7 @@ export async function carryOut(commands: Command[]): Promise<Told> {
   }
   if (apps.length) said.unshift(await launch(apps));
   if (sites.length) said.push(await visit(sites));
-  return { text: [sayOutcomes(outcomes), ...said].filter(Boolean).join(' '), saved: savedOf(outcomes), links: [...links, ...opened.map(({ place }) => place)] };
+  return { text: [sayOutcomes(outcomes), ...said].filter(Boolean).join(' '), saved: savedOf(outcomes), links: [...links, ...opened.map(({ place }) => place)], lines };
 }
 
 const nameOf = ({ label, to }: Place): string => (to.view === 'note' ? label : to.view === 'calendar' ? (to.mode === 'routine' ? 'your routine' : 'your calendar') : label);

@@ -1,6 +1,7 @@
 import { ArrowUp, Mic, MicOff, Square, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { hasVoice } from '../../lib/macApp.ts';
+import { useDay } from '../../store/day.ts';
 import { useTalkState, type TalkState } from '../../store/talk.ts';
 import { useUi } from '../../store/ui.ts';
 import { A, Button, IconButton, NoteLink } from '../../ui/index.ts';
@@ -15,7 +16,7 @@ import css from './talk.module.css';
 
 const close = (): void => useUi.setState({ talk: false });
 
-const EXAMPLES = ["What's my day?", 'Open my calendar and meeting notes for today', 'I ran this morning, and I need to call the bank on Friday'];
+const EXAMPLES = ['Start my day', 'Open my calendar and meeting notes for today', 'I ran this morning, and I need to call the bank on Friday'];
 
 /** Words that were typed but not sent. Closing the panel by accident loses nothing. */
 let draft = '';
@@ -24,7 +25,7 @@ let draft = '';
 const latest = (entries: Entry[]): Entry[] => entries.slice(Math.max(0, entries.findLastIndex(({ who }) => who === 'you')));
 
 /** Mounted only while somebody talks. On the stage the words stand below the brain, anywhere else in a small panel. */
-export default function Talk({ isStage }: { isStage: boolean }) {
+export default function Talk({ isStage, isDay = false }: { isStage: boolean; isDay?: boolean }) {
   const { entries, busy } = useTalk();
   const [text, setText] = useState(draft);
   const [problem, setProblem] = useState<string | null>(null);
@@ -96,13 +97,13 @@ export default function Talk({ isStage }: { isStage: boolean }) {
   };
 
   return (
-    <section className={isStage ? css.stage : css.panel} role="dialog" aria-label="Talk to Atlas" onKeyDown={onKeyDown}>
+    <section className={isStage ? cx(css.stage, isDay && css.below) : css.panel} role="dialog" aria-label="Talk to Atlas" onKeyDown={onKeyDown}>
       <header className={css.head}>
         <h2>Talk to Atlas</h2>
         <IconButton label="End the conversation" icon={X} keys="escape" onClick={close} />
       </header>
       <div ref={log} className={css.log} role="log" aria-label="Conversation" tabIndex={0}>
-        {entries.length ? (isStage ? latest(entries) : entries).map((entry) => <Line key={entry.id} entry={entry} />) : !(isStage && voice.words) && <Start onPick={send} />}
+        {entries.length ? (isStage ? latest(entries) : entries).map((entry) => <Line key={entry.id} entry={entry} isDay={isStage && isDay} />) : !(isStage && voice.words) && <Start onPick={send} />}
         {voice.words && (
           <p className={cx(css.you, css.hearing)} data-long={lengthOf(voice.words)} aria-hidden>
             {voice.words}
@@ -204,8 +205,11 @@ function Start({ onPick }: { onPick: (words: string) => void }) {
   );
 }
 
-function Line({ entry }: { entry: Entry }) {
-  const { id, who, text, saved, links, isProblem, undone } = entry;
+function Line({ entry, isDay }: { entry: Entry; isDay: boolean }) {
+  const { id, who, saved, links, isProblem, undone, lines } = entry;
+  // In front of the day only the sentence of the moment is there, like a caption.
+  const now = useDay(({ at }) => (isDay && lines && at !== null ? lines[at]?.text : undefined));
+  const text = now ?? (isDay && lines ? lines.at(-1)!.text : entry.text);
   if (who === 'atlas' && !text) return null;
   return (
     <div className={cx(css.line, who === 'you' && css.you, isProblem && css.problem)}>

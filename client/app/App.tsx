@@ -28,7 +28,7 @@ const CheckInHint = lazy(() => import('../features/talk/CheckInHint.tsx'));
 const Talk = lazy(() => import('../features/talk/index.tsx'));
 const Welcome = lazy(() => import('../features/welcome/index.tsx'));
 
-const TITLES: Record<string, string> = { brain: 'Brain', today: 'Today', calendar: 'Calendar', tidy: 'Tidy up', subscriptions: 'Subscriptions', skills: 'Skills', review: 'Waiting for you', search: 'Search', settings: 'Settings', plugin: 'Plugin' };
+const TITLES: Record<string, string> = { brain: 'Brain', today: 'Today', start: 'Your day', calendar: 'Calendar', tidy: 'Tidy up', subscriptions: 'Subscriptions', skills: 'Skills', review: 'Waiting for you', search: 'Search', settings: 'Settings', plugin: 'Plugin' };
 
 function Shell() {
   useWorkspaceCommands();
@@ -38,7 +38,8 @@ function Shell() {
   const asks = useVault(({ settings }) => !!(settings.talk.morning || settings.talk.evening));
   const main = useRef<HTMLElement>(null);
   const isHome = useIsHome();
-  const isStage = isHome && !!talk && !ON_PHONE;
+  const isDay = route.view === 'start';
+  const isStage = (isHome || isDay) && !!talk && !ON_PHONE;
   // The menu of the Mac app.
   useEffect(() => {
     const open = (event: Event): void => {
@@ -113,7 +114,7 @@ function Shell() {
         {run && <RunDialog />}
         <LinkPreview />
       </Suspense>
-      <Suspense fallback={null}>{ON_PHONE ? null : talk ? <Talk isStage={isStage} /> : asks && !isSideWindow && <CheckInHint />}</Suspense>
+      <Suspense fallback={null}>{ON_PHONE ? null : talk ? <Talk isStage={isStage} isDay={isDay} /> : asks && !isSideWindow && <CheckInHint />}</Suspense>
     </div>
   );
 }

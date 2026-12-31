@@ -40,7 +40,7 @@ test('clear words work at once and without Claude', async ({ page, app }) => {
   await answers(page).getByRole('link', { name: 'Standup' }).click();
   await expect(page).toHaveURL(/Standup/);
 
-  await say(page, 'Good morning');
+  await say(page, "What's my day?");
   await expect(answers(page)).toContainText('First thing on is Standup at 11:50 pm. Your routine has 2 steps left, next Run. "Write to Penhallow" is late.');
   await say(page, 'I did my run, and remind me to call Ana tomorrow');
   await expect(answers(page)).toContainText("Run is ticked off, and there's a task for tomorrow.");

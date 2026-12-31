@@ -15,6 +15,8 @@ export type Route =
   | { view: 'subscriptions' }
   | { view: 'money' }
   | { view: 'fitness' }
+  /** The whole day at a glance. */
+  | { view: 'start' }
   | { view: 'defects' }
   /** `job` and `area` fill in the form. */
   | { view: 'ask'; job?: AskKind; area?: AreaId }
@@ -57,6 +59,7 @@ export function toHref(route: Route): string {
     case 'subscriptions':
     case 'money':
     case 'fitness':
+    case 'start':
     case 'defects':
       return `/${route.view}`;
     default:
@@ -101,6 +104,7 @@ export function fromHref(href: string): Route {
     case 'subscriptions':
     case 'money':
     case 'fitness':
+    case 'start':
     case 'defects':
       return { view };
     case 'plugin':
