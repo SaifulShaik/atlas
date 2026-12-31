@@ -37,6 +37,10 @@ For your own notes, run `npm start`. They live in `~/Atlas`. After that, `npm st
 
 ![Your day: a ring of 24 hours with events and routine, and the training card lit while Atlas talks about it](docs/images/day.png)
 
+**Waits beside your other apps.** In the Mac app a little figure sleeps at the top right of the screen. Say "Hey Atlas" or click it, and it asks what it can do for you, right there. The app you are in keeps the keyboard.
+
+![The little figure at four moments: it asks what it can do, listens, answers, and works on something](docs/images/figure.png)
+
 **Collects your tasks.** A task is a line in any note, such as `- [ ] Ring the printer due:2027-03-05`. It turns up in Today when it is due. In the capture window you can type `friday` instead of the date.
 
 **Coaches you.** Plan a week of training, compare two plans, log your sets, and get a day of meals that fits what your cafeteria serves.

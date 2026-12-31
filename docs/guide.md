@@ -173,6 +173,8 @@ Choose **Talk to Atlas** below the brain, or press `Cmd .` or `Ctrl .` anywhere.
 
 From the brain, the conversation gets the whole window. The dots swell while you speak, a wave runs through them while Atlas thinks, and a pulse goes out with its words. When something was saved, a line draws to it and its area lights up. In every other view a small panel opens in the corner instead. `Escape` ends the conversation.
 
+**Beside your other apps.** In the Mac app a little figure waits at the top right of the screen, with its eyes closed. Say "Hey Atlas" and it wakes up and answers next to it, whatever app you are in. A click opens the same box, ready to type, and the microphone button in it lets you talk. The arrows go on in the window of Atlas. Drag the figure to where it suits you. A click with the right button has more, such as showing it only while you talk. You can also choose that in Settings, Talk.
+
 **Clear words work at once**, cost nothing and need no Claude:
 
 - "Open my calendar and meeting notes for today", "Show me tomorrow's calendar", "Open Pricing"
