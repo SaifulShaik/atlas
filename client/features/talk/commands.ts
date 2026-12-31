@@ -81,9 +81,15 @@ function sayStep(ask: 'did' | 'when', { name, path, line }: Step): string {
   return thing.done ? `Yes, ${name} is ticked off.` : `Not that I know. ${name} isn't ticked off yet. ${at}`;
 }
 
-/** An event without a length is taken for an hour. */
-function sayFree(day: string, start: number): string {
+/** An event without an end is taken for an hour. The routine can wait, so it does not count. */
+function sayFree(day: string, start: number | null): string {
   const events = whatIsOn(day).filter((thing) => thing.kind === 'event' && thing.start !== null);
+  if (start === null) {
+    const minutes = day === today() ? minutesOf(new Date()) : 0;
+    const all = whatIsOn(day).filter((thing) => thing.kind === 'event' && (thing.start === null || (thing.end ?? thing.start + 60) > minutes));
+    const when = onDay(day, today());
+    return all.length ? `Not all the time. ${capital(when)} you have ${listed(all.map(sayThing))}.` : `Yes, nothing is in your calendar ${when}.`;
+  }
   const on = events.find((thing) => thing.start! <= start && (thing.end ?? thing.start! + 60) > start);
   if (on) return `No, ${sayThing(on)} is on then.`;
   const next = events.find((thing) => thing.start! > start);

@@ -57,8 +57,8 @@ export type Command =
   | { do: 'next'; only?: 'event' }
   /** "Did I run today?" and "When do I run?" */
   | { do: 'step'; ask: 'did' | 'when'; step: Step }
-  /** "Am I free at 3?" */
-  | { do: 'free'; day: string; start: number }
+  /** "Am I free at 3?" Without a time it is about the whole day. */
+  | { do: 'free'; day: string; start: number | null }
   | DeskCommand
   | { do: 'usage' }
   | { do: 'spent'; expense: ExpenseText }
@@ -258,7 +258,7 @@ function asked(text: string, { today, steps }: Known): Command[] | null {
   if (free) {
     const { rest, start } = takeTime(free[1] ?? free[2] ?? '');
     const day = rest ? readDay(rest, today) : today;
-    if (day) return [start === null ? { do: 'day', day } : { do: 'free', day, start }];
+    if (day) return [{ do: 'free', day, start }];
   }
   for (const [pattern, ask] of [[DID, 'did'], [WHEN_STEP, 'when']] as const) {
     const said = pattern.exec(text)?.[1]?.replace(/^(?:do|take|have|did|done|took|taken|had|go for|start) /i, '').replace(OWN, '');
@@ -289,7 +289,7 @@ function ticked(text: string, { steps }: Known): Command[] | null {
   const said = DONE.map((pattern) => pattern.exec(text)?.[1]).find(Boolean)?.replace(/ (?:today|this morning|this evening|tonight)$/i, '');
   if (!said) return null;
   const whole = stepCalled(steps, said.replace(OWN, ''));
-  const found = whole ? [whole] : said.split(/\s*,\s*(?:and\s+)?|\s+and\s+/i).map((name) => stepCalled(steps, name.replace(OWN, '')));
+  const found = whole ? [whole] : said.split(/\s*,\s*(?:and\s+)?|\s+and\s+/i).map((name) => stepCalled(steps, name.replace(/^(?:i )?(?:did|took|had|finished|went for) /i, '').replace(OWN, '')));
   return found.every((step) => step !== null) ? [{ do: 'tick', steps: [...new Set(found)] }] : null;
 }
 

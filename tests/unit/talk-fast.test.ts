@@ -99,7 +99,11 @@ it('takes times out of a sentence', () => {
 it('understands every example in the guide', async () => {
   const guide = await readFile(new URL('../../docs/guide.md', import.meta.url), 'utf8');
   const part = guide.slice(guide.indexOf('**Clear words work at once**'), guide.indexOf('They are in English for now.'));
-  const examples = [...part.matchAll(/"([^"]+)"/g)].map((found) => found[1]!);
-  expect(examples.length).toBeGreaterThan(12);
-  for (const words of examples) expect(understand(words, known), words).not.toBeNull();
+  // Some of them only the Mac app can do, and it knows which apps there are.
+  const [everywhere = '', onMac = ''] = part.split('**In the Mac app also:**');
+  const examplesIn = (text: string): string[] => [...text.matchAll(/"([^"]+)"/g)].map((found) => found[1]!);
+  expect(examplesIn(everywhere).length).toBeGreaterThan(12);
+  expect(examplesIn(onMac).length).toBeGreaterThan(5);
+  for (const words of examplesIn(everywhere)) expect(understand(words, known), words).not.toBeNull();
+  for (const words of examplesIn(onMac)) expect(understand(words, { ...known, apps: ['Notes'] }), words).not.toBeNull();
 });

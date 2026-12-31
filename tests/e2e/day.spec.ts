@@ -7,7 +7,7 @@ import { expect, test } from './fixtures.ts';
 
 const TODAY = toDay(new Date());
 const VAULT = {
-  'Daily/Events/Standup.md': `---\ntype: event\ndate: ${TODAY}\nstart: "11:00"\nlength: 30\n---\n`,
+  'Daily/Events/Standup.md': `---\ntype: event\ndate: ${TODAY}\nstart: "11:00"\nend: "12:30"\n---\n`,
   'Daily/Routines/Mine.md': '---\ntype: routine\n---\n\n## Steps\n\n- 07:00-07:30 Run outside\n- 22:30 Read\n',
   'Fitness/Plan.md': `---\ntype: training\nstatus: active\n---\n\n## ${FULL_DAYS[weekdayOf(TODAY)]}: Lower body\n\n- Squat: 4 x 6-8\n- Lunge: 3 x 10\n`,
   'Fitness/Food.md': `---\ntype: meals\nday: ${TODAY}\n---\n\n## Lunch (12:30)\n\n- Rice bowl | 700 kcal | 40 g protein | 90 g carbs | 18 g fat\n`,
@@ -63,6 +63,12 @@ test('from anywhere, "Start my day" opens the view, and a question lights its pa
   await page.keyboard.press('Enter');
   await expect(panel(page).getByRole('log')).toContainText('You can ask. It is Lower body today.');
   await expect(lit(page)).toHaveAccessibleName('Training');
+  const log = panel(page).getByRole('log');
+  for (const [question, answer] of [['Am I free at 12?', 'No, Standup at 11 am is on then.'], ['Am I free at 3?', 'Yes, you are free at 3 pm.'], ['Am I free today?', 'Not all the time. Today you have Standup at 11 am.'], ['Am I free tomorrow?', 'Yes, nothing is in your calendar tomorrow.']] as const) {
+    await words.fill(question);
+    await page.keyboard.press('Enter');
+    await expect(log).toContainText(answer);
+  }
   expect(await claude.calls()).toEqual([]);
 });
 

@@ -90,7 +90,7 @@ const IN = new RegExp(String.raw`^(?:remind|tell|ping|call) me in ${LENGTH}(?: (
 const LATER = new RegExp(String.raw`^(?:remind|tell|ping) me (?:to|about) (.+) in ${LENGTH}$`, 'i');
 const WAKE_IN = new RegExp(String.raw`^wake me(?: up)? in ${LENGTH}$`, 'i');
 const ALARM = /^(?:(?:set|put|make)(?: me)? (?:an? |the |my )?alarm (?:for|at|to)|(wake) me(?: up)?(?: at| for)?|alarm (?:for|at)) (.+)$/i;
-const LEFT = /^(?:how (?:much|long)\b.*\btimers?\b.*|how much (?:time|longer)(?: is| do i have| have i got)?(?: left)?(?: on it)?|(?:check|what(?:'s| is| are)|show(?: me)?) (?:on )?(?:the |my )*(?:timers?|alarms?)(?: at)?|(?:do i have|are there) any (?:timers?|alarms?)(?: (?:on|running|set))?|when does (?:the|my) (?:timer|alarm) (?:end|go off|ring))$/i;
+const LEFT = /^(?:how (?:much|long)\b.*\btimers?\b.*|how (?:much|long)(?: time| longer)? (?:is left|do i have left|have i got left|left)(?: on it)?|how much (?:time|longer)|(?:check|what(?:'s| is| are)|show(?: me)?) (?:on )?(?:the |my )*(?:timers?|alarms?)(?: at)?|(?:do i have|are there) any (?:timers?|alarms?)(?: (?:on|running|set))?|when does (?:the|my) (?:timer|alarm) (?:end|go off|ring))$/i;
 const NONE = /^(?:stop|cancel|delete|turn off|switch off|end|remove|kill|clear|forget) (?:(?:the|my|all|of|that|this|those) )*(?:timers?|alarms?)$/i;
 
 const STEP = 12;

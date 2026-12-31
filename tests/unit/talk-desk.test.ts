@@ -38,7 +38,7 @@ describe('small things for the desk', () => {
     for (const text of ['set a timer for 10 minutes', 'set a 10 minute timer', 'timer 10 minutes', 'start a ten minute timer']) expect(ask(text), text).toEqual({ do: 'timer', after: 600, what: null });
     for (const text of ['remind me in 20 minutes to check the oven', 'remind me to check the oven in 20 minutes', 'tell me in 20 minutes to check the oven']) expect(ask(text), text).toEqual({ do: 'timer', after: 1200, what: 'check the oven' });
     expect(ask('set a timer for 5 minutes for the pasta')).toEqual({ do: 'timer', after: 300, what: 'pasta' });
-    expect(ask('how much time is left on the timer')).toEqual({ do: 'timers' });
+    for (const text of ['how much time is left on the timer', 'how long is left', 'how much time do i have left']) expect(ask(text), text).toEqual({ do: 'timers' });
     for (const text of ['stop the timer', 'cancel all my timers', 'turn off the alarm']) expect(ask(text), text).toEqual({ do: 'noTimers' });
   });
 
@@ -81,11 +81,12 @@ describe('everyday sentences', () => {
   it('knows about free time and the routine', () => {
     expect(say('Am I free at 3?')).toEqual([{ do: 'free', day: today, start: 900 }]);
     expect(say('Am I free tomorrow at 10?')).toEqual([{ do: 'free', day: '2026-03-05', start: 600 }]);
-    expect(say('Am I free on Friday?')).toEqual([{ do: 'day', day: '2026-03-06' }]);
+    expect(say('Am I free on Friday?')).toEqual([{ do: 'free', day: '2026-03-06', start: null }]);
     expect(say('Did I run today?')).toMatchObject([{ do: 'step', ask: 'did', step: { name: 'Run outside' } }]);
     expect(say('Did I take my creatine?')).toMatchObject([{ do: 'step', ask: 'did', step: { name: 'Creatine' } }]);
     expect(say('When do I run?')).toMatchObject([{ do: 'step', ask: 'when', step: { name: 'Run outside' } }]);
     expect(say("I'm done reading")).toMatchObject([{ do: 'tick', steps: [{ name: 'Read' }] }]);
+    expect(say('I took my creatine and did my run')).toMatchObject([{ do: 'tick', steps: [{ name: 'Creatine' }, { name: 'Run outside' }] }]);
     expect(say("What's left today?")).toEqual([{ do: 'day', day: today }]);
     expect(say('When is my next meeting?')).toEqual([{ do: 'next', only: 'event' }]);
     expect(say('Did I pay the rent?')).toBeNull();

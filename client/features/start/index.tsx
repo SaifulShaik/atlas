@@ -225,6 +225,9 @@ function Routine({ steps, today, lit, world }: { steps: Extract<Thing, { kind: '
   );
 }
 
+/** Without an end, an event is drawn as an hour and a step of the routine as a moment. */
+const UNTIMED = { event: 60, step: 20 };
+
 const kindOf = (thing: Thing): Part => (thing.kind === 'step' ? 'routine' : thing.kind === 'event' ? 'events' : thing.kind === 'task' ? 'tasks' : 'money');
 
 /** All 24 hours in one ring: events outside, the routine inside, meals as dots, and a hand for now. */
@@ -239,7 +242,7 @@ function Dial({ facts, lit }: { facts: DayFacts; lit: Part | null }) {
       }),
     [],
   );
-  const timed = things.flatMap((thing) => (thing.start === null || (thing.kind !== 'event' && thing.kind !== 'step') ? [] : { thing, start: thing.start, end: thing.end ?? thing.start + 20 }));
+  const timed = things.flatMap((thing) => (thing.start === null || (thing.kind !== 'event' && thing.kind !== 'step') ? [] : { thing, start: thing.start, end: thing.end ?? thing.start + UNTIMED[thing.kind] }));
   const next = timed.find(({ start, thing }) => start > minutes && !(thing.kind === 'step' && thing.done));
   const angle = (minutes / 1440) * 360;
   const events = eventsLeft(facts).length;
@@ -309,7 +312,7 @@ function Week({ world, today }: { world: CalendarWorld; today: string }) {
               <span>{FULL_DAYS[weekdayOf(day)]!.slice(0, 3)}</span>
               <span className={css.column} aria-hidden>
                 {timed.map((thing) => (
-                  <i key={thing.key} data-part={kindOf(thing)} style={{ top: `${(thing.start! / 1440) * 100}%`, height: `${Math.max(3, (((thing.end ?? thing.start! + 20) - thing.start!) / 1440) * 100)}%` }} />
+                  <i key={thing.key} data-part={kindOf(thing)} style={{ top: `${(thing.start! / 1440) * 100}%`, height: `${Math.max(3, (((thing.end ?? thing.start! + UNTIMED[thing.kind === 'event' ? 'event' : 'step']) - thing.start!) / 1440) * 100)}%` }} />
                 ))}
               </span>
             </A>
