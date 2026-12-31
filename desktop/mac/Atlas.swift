@@ -21,6 +21,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, Waking, WKNa
   private lazy var greeter = makeGreeter()
   private lazy var calendarBridge = CalendarBridge(isHome: { [weak self] in self?.isHome($0) == true })
   private lazy var greeterBridge = HomeBridge(home: greeter, isHome: { [weak self] in self?.isHome($0) == true })
+  private lazy var keeper = makeKeeper()
+  private lazy var deskBridge = DeskBridge(keeper: keeper, isHome: { [weak self] in self?.isHome($0) == true })
   private lazy var sides = SideWindows(main: { [unowned self] in window }, home: { [weak self] in self?.home }, adopt: { [unowned self] in ($0.navigationDelegate, $0.uiDelegate) = (self, self) }, onTalk: { [weak self] in self?.talk() })
   private lazy var waiter: Waiter? = makeWaiter()
   /// How often the microphone could not be opened in a row, and whether another try is on its way.
@@ -125,6 +127,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, Waking, WKNa
     web.load(URLRequest(url: url))
     followWaking()
     greeter.start()
+    keeper.start()
     // The window can open behind another one, or while the screen is locked.
     followSight()
   }
@@ -247,6 +250,18 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, Waking, WKNa
     web.callAsyncJavaScript("dispatchEvent(new CustomEvent('atlas:talk', { detail: words }))", arguments: ["words": words], in: nil, in: .page)
   }
 
+  // MARK: Timers
+
+  private func makeKeeper() -> Timekeeper {
+    let keeper = Timekeeper(mouth: SpeakingMouth(sound: Sound()))
+    keeper.tellTalk = { [weak self] text in
+      guard let self, self.voice.state != .resting, let url = self.web.url, self.isHome(url) else { return false }
+      self.tellPage(["kind": "timer", "text": text])
+      return true
+    }
+    return keeper
+  }
+
   // MARK: Coming home
 
   private func makeGreeter() -> Home {
@@ -348,6 +363,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, Waking, WKNa
     quitting = true
     stopTalking()
     greeter.stop()
+    keeper.stop()
     HumanVoice.shared.stop()
     followWaking()
     sides.leave()
@@ -369,6 +385,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, Waking, WKNa
     bridge.join(configuration)
     greeterBridge.join(configuration)
     calendarBridge.join(configuration)
+    deskBridge.join(configuration)
     sides.join(configuration)
     web = WKWebView(frame: .zero, configuration: configuration)
     web.navigationDelegate = self

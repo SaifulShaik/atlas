@@ -5,7 +5,7 @@ import { load, store } from '../../lib/storage.ts';
 import { endDay, reached } from '../../store/day.ts';
 import { setTalkLevel, setTalkState } from '../../store/talk.ts';
 import { known } from './commands.ts';
-import { interrupt, mouth, say } from './talk.ts';
+import { interrupt, mouth, say, tell } from './talk.ts';
 
 interface Voice {
   /** The microphone is open, or about to be. */
@@ -41,6 +41,7 @@ function hear(news: VoiceNews): void {
   } else if (news.kind === 'saying') reached(news.text);
   else if (news.kind === 'level') setTalkLevel(news.level);
   else if (news.kind === 'words') useVoice.setState({ words: news.text });
+  else if (news.kind === 'timer') tell(news.text);
   else if (news.kind === 'cut') interrupt();
   else if (news.kind === 'turn') {
     useVoice.setState({ words: '' });

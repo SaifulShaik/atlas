@@ -86,7 +86,7 @@ describe('what clear sentences ask for', () => {
   });
 
   it('leaves everything else to Claude, as a whole', () => {
-    for (const text of ['', 'I feel tired today', 'open the thing we talked about', 'open my calendar and tell me what Ana thinks', 'delete all my notes', 'What did I decide about pricing?', 'what day is it', 'add a bit of colour to my life', `remind me to ${'really '.repeat(30)}rest`]) expect(say(text), text).toBeNull();
+    for (const text of ['', 'I feel tired today', 'open the thing we talked about', 'open my calendar and tell me what Ana thinks', 'delete all my notes', 'What did I decide about pricing?', 'what day is the exam', 'add a bit of colour to my life', `remind me to ${'really '.repeat(30)}rest`]) expect(say(text), text).toBeNull();
   });
 });
 

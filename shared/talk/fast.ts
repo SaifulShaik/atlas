@@ -4,6 +4,7 @@ import { readCosts, readSpent, type CostQuestion, type ExpenseText } from '../ex
 import type { AreaId, NotePath } from '../types.ts';
 import type { CheckIn } from './checkin.ts';
 import type { ChromeProfile } from '../types.ts';
+import { readDesk, type DeskCommand } from './desk.ts';
 import { profileNamed } from './chrome.ts';
 import { appNamed, readSearch, siteNamed, type SearchSite } from './apps.ts';
 import { stepNamed, type Step } from '../routines.ts';
@@ -52,7 +53,13 @@ export type Command =
   | { do: 'open'; target: Target; where?: Where }
   /** Null when Atlas cannot tell what it should open. */
   | { do: 'setup'; name: string; say: string | null }
-  | { do: 'next' }
+  /** With `only`, what stands in the calendar and not a step of the routine. */
+  | { do: 'next'; only?: 'event' }
+  /** "Did I run today?" and "When do I run?" */
+  | { do: 'step'; ask: 'did' | 'when'; step: Step }
+  /** "Am I free at 3?" */
+  | { do: 'free'; day: string; start: number }
+  | DeskCommand
   | { do: 'usage' }
   | { do: 'spent'; expense: ExpenseText }
   | { do: 'costs'; ask: CostQuestion }
@@ -78,7 +85,8 @@ export type Command =
   | { do: 'skip' }
   | { do: 'tick'; steps: Step[] }
   | { do: 'task'; text: string; due: string | null }
-  | { do: 'event'; event: NewEvent }
+  /** With `rings`, Atlas also says it out loud at that time. */
+  | { do: 'event'; event: NewEvent; rings?: true }
   /** Null picks the one that fits the time. */
   | { do: 'checkIn'; when: CheckIn | null }
   /** Goes out now, or is back. */
@@ -170,8 +178,8 @@ function usedSetup(text: string, known: Known): Command[] | null {
 
 const CHECK_IN = /^(?:(?:let's |start |do |begin )*(?:do )?(?:my |the |an? )?(?:(morning|evening) )?check[- ]?in|ask me (?:about|how) my day(?: was)?|(?:let's )?talk about my day)$/i;
 
-const SUBS = /^(?:(?:check|go through|show(?: me)?|list|read(?: me)?|tell me(?: about)?) (?:all )?(?:of )?my subscriptions?|what(?:'s| is| are) my subscriptions?|what subscriptions? do i (?:have|pay(?: for)?)|how much (?:do i (?:pay|spend) (?:for|on)|are|do) (?:all )?(?:of )?my subscriptions?(?: cost(?: me)?)?|what do my subscriptions? cost(?: me)?|which subscriptions? (?:are|is) (?:due|next))\??$/i;
-const WORKOUT = /^(?:what(?:'s| is) (?:my |the )?(?:workout|training|gym(?: session)?)(?: plan)?|what (?:am i|do i|should i) (?:train(?:ing)?|work(?:ing)? ?out|do(?:ing)? (?:at|in) the gym)|(?:tell|read|give) me my (?:workout|training))(?: (?:for |on )?(.+?))?\??$/i;
+const SUBS = /^(?:(?:check|go through|show(?: me)?|list|read(?: me)?|tell me(?: about)?) (?:all )?(?:of )?my subscriptions?|what(?:'s| is| are) my subscriptions?|what subscriptions? do i (?:have|pay(?: for)?)|how much (?:do i (?:pay|spend) (?:for|on)|are|do) (?:all )?(?:of )?(?:my )?subscriptions?(?: cost(?: me)?)?|what do my subscriptions? cost(?: me)?|which subscriptions? (?:are|is) (?:due|next))\??$/i;
+const WORKOUT = /^(?:what(?:'?s| is) (?:my |the |today's )?(?:workout|training|gym(?: session)?)(?: plan)?|what (?:am i|do i|should i) (?:train(?:ing)?|work(?:ing)? ?out|do(?:ing)? (?:at|in) the gym)|(?:tell|read|give) me my (?:workout|training))(?: (?:for |on )?(.+?))?\??$/i;
 const MEALS = /^(?:what (?:should|do|can|am) i (?:eat|eating|have to eat)|what(?:'s| is) (?:my|the) (?:meal plan|food|diet)|what are my meals|(?:tell|read|give) me my (?:meals|meal plan|food))(?: (?:for |on )?(.+?))?\??$/i;
 const SAME_FOOD = /^(?:(?:i(?:'ll| will| want to| wanna)|let me|let's) )?(?:(?:eat|have|copy|repeat|use|do|keep) )?(?:the )?same (?:food|meals?|thing to eat|meal plan|diet)(?: as today)?(?: again)?(?: (?:for|on|to) )?\s*(.+)?$|^(?:copy|repeat) (?:my |today's |the )*(?:food|meals?|meal plan|diet)(?: (?:for|on|to|again) )?\s*(.+)?$/i;
 const OTHER_PLAN = /^(?:(?:use|switch to|follow|take|go with|i(?:'ll| want to| wanna)? (?:take|use|follow|go with)) )(?:the )?(?:other|second) (?:(?:training|workout|gym) )?(?:plan|one|split)$/i;
@@ -206,9 +214,11 @@ function ownThings(text: string, { today, currency = null, mealDays = [], trains
 function one(text: string, known: Known): Command[] | null {
   const own = ownThings(text, known);
   if (own) return own;
-  if (/^(?:stop(?: it| talking| listening)?|(?:be )?quiet|never ?mind|that's (?:all|it)(?: for now)?|(?:good)?bye(?: bye)?|good ?night|(?:thanks|thank you)(?:,? that's all)?|we're done|end(?: the)? conversation)$/i.test(text)) return [{ do: 'stop' }];
+  if (/^(?:stop(?: it| talking| listening)?|shut up|shush|hush|that's enough|go to sleep|(?:be )?quiet|never ?mind|that's (?:all|it)(?: for now)?|(?:good)?bye(?: bye)?|good ?night|(?:thanks|thank you)(?:,? that's all)?|we're done|end(?: the)? conversation)$/i.test(text)) return [{ do: 'stop' }];
   if (/^(?:undo(?: (?:that|this|it|the last (?:one|thing)))?|take (?:that|it) back|scrap that|(?:no,? )?(?:remove|delete) that(?: again)?)$/i.test(text)) return [{ do: 'undo' }];
   if (/^(?:(?:how many|how much|what's my|what are my|show me my|tell me my) )(?:claude )?(?:tokens?|usage)(?: usage| use)?(?: (?:did|have|do) (?:i|we) (?:used?|spent|spend))?(?: (?:with|on|for) (?:you|atlas))?(?: (?:so far|today|this week))*$/i.test(text)) return [{ do: 'usage' }];
+  const desk = readDesk(text, { today: known.today, hasDesk: !!known.apps?.length }, (words) => readDay(words, known.today));
+  if (desk) return [desk];
   const checkIn = CHECK_IN.exec(text);
   if (checkIn) return [{ do: 'checkIn', when: (checkIn[1]?.toLowerCase() as CheckIn | undefined) ?? null }];
   if (isBack(text)) return [{ do: 'back' }];
@@ -223,20 +233,38 @@ function one(text: string, known: Known): Command[] | null {
 
 /* ---------- Questions ---------- */
 
-const NEXT = /^(?:(?:what's|whats|what is|what do i have|what have i got)(?: coming)?(?: up)? next(?: up)?(?: today)?|next up|what now)$/i;
-const START = /^(?:good morning|morning|(?:let's )?(?:start|begin|kick off) (?:my|the) (?:day|life|morning)|run me through (?:my|the) day|(?:give me )?(?:my|the) (?:morning )?brief(?:ing)?|brief me|wake up|all systems online)$/i;
-const SKIP = /^(?:can|could|may|should|do) i (?:have to |need to |really )*(?:skip|go to|do|miss) (?:my |the |today's )*(?:gym|workout|work out|training|leg day|exercises?)(?: today| tonight)?$/i;
+const NEXT = /^(?:what (?:should|can) i do(?: now| next)?|what do i do (?:now|next)|(?:what's|whats|what is|what do i have|what have i got)(?: coming)?(?: up)? next(?: up)?(?: today)?|next up|what now)$/i;
+const START = /^(?:(?:good )?morning(?:,? (?:atlas|jarvis))?(?:,? (?:let's )?(?:start|begin) (?:my|the) (?:day|life|morning))?|(?:let's )?(?:start|begin|kick off) (?:my|the) (?:day|life|morning)|(?:run|walk|take) me through (?:my|the) day|(?:read|tell) me (?:about )?my day|catch me up|(?:give me )?(?:a|the) (?:run ?down|overview)(?: of (?:my|the) day)?|(?:give me )?(?:my|the) (?:morning )?brief(?:ing)?|brief me|wake up|all systems online)$/i;
+const SKIP = /^(?:(?:can|could|may|should|do) i (?:have to |need to |really )*(?:(?:skip|go to|do|miss) (?:my |the |today's )*(?:gym|workout|work out|training|leg day|exercises?)|work ?out|train)|i (?:don't|do not) (?:want|feel like|wanna) (?:to )?(?:go(?:ing)? to the gym|work(?:ing)? ?out|train(?:ing)?))(?: today| tonight)?$/i;
 const BRIEF = /^(?:(?:what's|whats|what is|how's|how is) my day(?: (?:look(?:ing)?(?: like)?|like))?(?: today)?)$/i;
+const NEXT_EVENT = /^(?:when(?:'s| is)|what(?:'s| is)) my next (?:meeting|event|appointment|class|lecture|thing)$/i;
+const LEFT = /^what(?:'s| is| else is)?(?: still)? (?:left|remaining|else)(?: (?:to do|for|on|do i have|do i have to do|is there|is there to do))*(?: today)?$/i;
+const FREE = /^(?:am i|will i be|are we) (?:free|busy|available)(?: (.+))?$|^(?:do i|have i) (?:have|got) (?:some )?(?:free )?time(?: (.+))?$/i;
+const DID = /^(?:did i|have i)(?: already)? (.+?)(?: (?:already|yet|today|this morning))*$/i;
+const WHEN_STEP = /^(?:when (?:do|should|am) i|what time (?:do|should|am) i|when(?:'s| is) my|what time(?:'s| is) my) (.+?)(?: today)?$/i;
 const TASKS = /^(?:what do i (?:have|need|still have) to do(?: today)?|what(?:'s| is) due(?: today)?|what(?:'s| is) on my (?:to[- ]?do )?list(?: today)?|what are my tasks(?: (?:for )?today)?)$/i;
 const ABOUT_DAY = /^(?:what|whats|what's|how|how's|do i have|is there|have i got)\b/i;
 const DAY_WORDS = /\b(?:on|have|got|happening|planned|calendar|schedule|agenda|day|doing|plans?)\b/i;
 const FILLER = /\b(?:what's|whats|how's|what|how|is|are|am|do|does|i|have|got|doing|on|my|the|schedule|calendar|agenda|day|looks?|looking|like|planned|happening|going|for|there|anything|plans?|coming up)\b/gi;
 
-function asked(text: string, { today }: Known): Command[] | null {
+function asked(text: string, { today, steps }: Known): Command[] | null {
   if (START.test(text)) return [{ do: 'start' }];
   if (SKIP.test(text)) return [{ do: 'skip' }];
   if (BRIEF.test(text)) return [{ do: 'brief' }];
   if (NEXT.test(text)) return [{ do: 'next' }];
+  if (NEXT_EVENT.test(text)) return [{ do: 'next', only: 'event' }];
+  if (LEFT.test(text)) return [{ do: 'day', day: today }];
+  const free = FREE.exec(text);
+  if (free) {
+    const { rest, start } = takeTime(free[1] ?? free[2] ?? '');
+    const day = rest ? readDay(rest, today) : today;
+    if (day) return [start === null ? { do: 'day', day } : { do: 'free', day, start }];
+  }
+  for (const [pattern, ask] of [[DID, 'did'], [WHEN_STEP, 'when']] as const) {
+    const said = pattern.exec(text)?.[1]?.replace(/^(?:do|take|have|did|done|took|taken|had|go for|start) /i, '').replace(OWN, '');
+    const step = said ? stepCalled(steps, said) : null;
+    if (step) return [{ do: 'step', ask, step }];
+  }
   if (TASKS.test(text)) return [{ do: 'tasks' }];
   if (!ABOUT_DAY.test(text) || !DAY_WORDS.test(text)) return null;
   const when = text.replace(/'s (?=calendar|schedule|agenda)/i, ' ').replace(FILLER, ' ').replace(/\s+/g, ' ').trim();
@@ -250,15 +278,18 @@ const DONE = [
   /^(?:tick(?: off)?|check off) (.+?)(?: off)?$/i,
   /^mark (.+?)(?: as)? (?:done|complete|completed|finished)$/i,
   /^i(?:'ve| have)?(?: just| already)? (?:did|done|finished|completed|took|taken|had) (.+)$/i,
-  /^(?:i'm )?(?:done|finished) with (.+)$/i,
+  /^(?:i'm |i am )?(?:done|finished) (?:with )?(.+)$/i,
 ];
 const OWN = /^(?:my|the|a|some) /i;
+
+/** "Reading" is the step "Read". */
+const stepCalled = (steps: Step[], words: string): Step | null => stepNamed(steps, words) ?? (/^\p{L}+ing$/iu.test(words) ? stepNamed(steps, words.replace(/ing$/i, '')) : null);
 
 function ticked(text: string, { steps }: Known): Command[] | null {
   const said = DONE.map((pattern) => pattern.exec(text)?.[1]).find(Boolean)?.replace(/ (?:today|this morning|this evening|tonight)$/i, '');
   if (!said) return null;
-  const whole = stepNamed(steps, said.replace(OWN, ''));
-  const found = whole ? [whole] : said.split(/\s*,\s*(?:and\s+)?|\s+and\s+/i).map((name) => stepNamed(steps, name.replace(OWN, '')));
+  const whole = stepCalled(steps, said.replace(OWN, ''));
+  const found = whole ? [whole] : said.split(/\s*,\s*(?:and\s+)?|\s+and\s+/i).map((name) => stepCalled(steps, name.replace(OWN, '')));
   return found.every((step) => step !== null) ? [{ do: 'tick', steps: [...new Set(found)] }] : null;
 }
 
@@ -365,6 +396,8 @@ function opened(text: string, known: Known): Command[] | null {
 /* ---------- Adding ---------- */
 
 const REMIND = /^(?:remind me to|remember to|don't let me forget to|add (?:a |the )?(?:new )?(?:task|to[- ]?do|reminder)(?: to|:)?|new task:?|to[- ]?do:) (.+)$/i;
+/** "Remind me at 5 to call Mum", which is the same as "to call Mum at 5". */
+const REMIND_FIRST = /^remind me (?!to )((?:at|on|tomorrow|today|tonight|this|next)\b.*?) (?:to|about|that) (.+)$/i;
 const ON_LIST = /^(?:add|put) (.+?) (?:to|on|in) (?:my|the) (?:(?:to[- ]?do|task) list|to[- ]?dos|tasks|list)(?: (.+))?$/i;
 const PUT = /^(?:add|put|schedule|create|make|set up|new|plan)\s+(.+)$/i;
 const IN_CALENDAR = /\s+(?:to|in|into|on) (?:my|the) (?:calendar|schedule|diary|agenda)\b/i;
@@ -405,19 +438,33 @@ export function takeTime(text: string): { rest: string; start: number | null; le
 
 export const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
+const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
+/** "On the first" and "on the 15th" become the next such day, and "tomorrow morning" is tomorrow. */
+function onTheDay(words: string, today: string): string {
+  const text = words.replace(/\b(today|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day) (?:morning|afternoon|evening|night)\b/i, '$1').replace(/\bthis (?:morning|afternoon|evening)\b/i, 'today');
+  return text.replace(new RegExp(String.raw`\b(?:on|by|due|before) the (?:(\d{1,2})(?:st|nd|rd|th)|(${ORDINALS.join('|')}))(?: of the month)?$`, 'i'), (all: string, digit?: string, name?: string) => {
+    const wanted = String(digit ?? ORDINALS.indexOf(name!.toLowerCase()) + 1).padStart(2, '0');
+    for (let day = today, i = 0; i < 62; i++, day = addDays(day, 1)) if (day.endsWith(`-${wanted}`)) return `on ${day}`;
+    return all;
+  });
+}
+
 /** With a time it goes into the calendar, because a task only has a day. */
-function toDo(words: string, { today }: Known): Command[] | null {
+function toDo(said: string, { today }: Known, rings = false): Command[] | null {
+  const words = onTheDay(said, today);
   const { rest, start, length } = takeTime(words);
   const { text, due } = readTask(rest, today);
   if (!text) return null;
   if (start === null) return [{ do: 'task', text: capital(readTask(words, today).text), due: readTask(words, today).due }];
-  return [{ do: 'event', event: { title: capital(text), day: due ?? today, start, length, meeting: false } }];
+  return [{ do: 'event', event: { title: capital(text), day: due ?? today, start, length, meeting: false }, ...(rings && { rings }) }];
 }
 
 function added(text: string, known: Known): Command[] | null {
   const listedAs = ON_LIST.exec(text);
+  const turned = REMIND_FIRST.exec(text);
+  if (turned && (readDay(takeTime(onTheDay(turned[1]!, known.today)).rest || 'today', known.today) !== null)) return added(`remind me to ${turned[2]} ${turned[1]}`, known);
   const words = listedAs ? [listedAs[1], listedAs[2]].filter(Boolean).join(' ') : REMIND.exec(text)?.[1];
-  if (words) return toDo(words, known);
+  if (words) return toDo(words, known, !listedAs && !!known.apps?.length);
   const said = PUT.exec(text)?.[1];
   if (!said) return null;
   const event = EVENT.exec(said);

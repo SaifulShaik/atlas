@@ -11,7 +11,8 @@ import { windowsApp } from '../../lib/macApp.ts';
 import { minutesOf } from '../../../shared/times.ts';
 import { addDays, toDay } from '../../../shared/dates.ts';
 import { allSteps, type Thing } from '../../../shared/schedule.ts';
-import type { Command, Known, Target } from '../../../shared/talk/fast.ts';
+import type { Step } from '../../../shared/routines.ts';
+import type { Command, Known, NewEvent, Target } from '../../../shared/talk/fast.ts';
 import { sayReceipts } from '../../../shared/talk/receipt.ts';
 import { listed, onDay, sayDay, sayTime, sayWait } from '../../../shared/talk/words.ts';
 import { go, type Route } from '../../app/router.ts';
@@ -24,6 +25,7 @@ import { factsOf } from '../start/facts.ts';
 import type { Undo } from '../../store/tidy.ts';
 import { useVault } from '../../store/vault.ts';
 import { appNames, keepSetup, launch, openPlaces, visit, type Opening } from './windows.ts';
+import { atDesk, ringAt } from './desk.ts';
 import { callMe, comeBack, goOut } from './home.ts';
 import { names, noteNamed, save, type Outcome, type Saved } from './save.ts';
 
@@ -57,6 +59,45 @@ function sayNext(): string {
   const wait = sayWait(Math.round((at.getTime() - Date.now()) / 60_000));
   const day = thing.day === today() ? '' : ` ${sayDay(thing.day, today())}`;
   return `Next is ${thing.title}${day} at ${sayTime(minutesOf(at))}${wait && !day ? `, ${wait}` : ''}.`;
+}
+
+/** The next thing in the calendar, without the steps of the routine. */
+function sayNextEvent(): string {
+  const now = today();
+  const minutes = minutesOf(new Date());
+  for (let i = 0; i < 60; i++) {
+    const day = addDays(now, i);
+    const next = whatIsOn(day).find(({ kind, start }) => kind === 'event' && (i > 0 || (start !== null && start > minutes)));
+    if (next) return `Next in your calendar is ${sayThing({ ...next, title: i ? `${next.title} ${onDay(day, now)}` : next.title })}.`;
+  }
+  return 'Nothing is in your calendar for the next two months.';
+}
+
+function sayStep(ask: 'did' | 'when', { name, path, line }: Step): string {
+  const thing = whatIsOn(today()).find((one) => one.kind === 'step' && one.step.path === path && one.step.line === line);
+  if (thing?.kind !== 'step') return `${name} is not due today.`;
+  const at = thing.start === null ? 'It has no fixed time.' : `It's planned for ${sayTime(thing.start)}.`;
+  if (ask === 'when') return thing.start === null ? `${name} has no fixed time.` : `${name} is at ${sayTime(thing.start)}.`;
+  return thing.done ? `Yes, ${name} is ticked off.` : `Not that I know. ${name} isn't ticked off yet. ${at}`;
+}
+
+/** An event without a length is taken for an hour. */
+function sayFree(day: string, start: number): string {
+  const events = whatIsOn(day).filter((thing) => thing.kind === 'event' && thing.start !== null);
+  const on = events.find((thing) => thing.start! <= start && (thing.end ?? thing.start! + 60) > start);
+  if (on) return `No, ${sayThing(on)} is on then.`;
+  const next = events.find((thing) => thing.start! > start);
+  return `Yes, you are free at ${sayTime(start)}${next ? `, until ${sayThing(next)}` : ''}.`;
+}
+
+/** "Remind me to call Ana at 5" is an event, and also said out loud then. Taking it back takes back both. */
+async function alsoRing(outcome: Outcome, { title, day, start }: NewEvent): Promise<boolean> {
+  if (!('saved' in outcome) || start === null) return false;
+  const quiet = await ringAt(title, day, start);
+  if (!quiet) return false;
+  const { undo } = outcome.saved;
+  outcome.saved.undo = () => Promise.all([undo(), quiet()]);
+  return true;
 }
 
 /** What still comes on a day. Steps of the routine are only counted. */
@@ -181,6 +222,7 @@ export async function carryOut(commands: Command[]): Promise<Told> {
         break;
       case 'event':
         outcomes.push(await save({ do: 'event', ...command.event, place: null, people: [], repeat: null }));
+        if (command.rings && (await alsoRing(outcomes.at(-1)!, command.event))) said.push("I'll tell you when it's time.");
         break;
       case 'tick':
         for (const step of command.steps) outcomes.push(await save({ do: 'tick', step }));
@@ -227,7 +269,7 @@ export async function carryOut(commands: Command[]): Promise<Told> {
         said.push(sayUsage(await api.talkUsage(), today()));
         break;
       case 'next':
-        said.push(sayNext());
+        said.push(command.only ? sayNextEvent() : sayNext());
         light('events');
         break;
       case 'day':
@@ -247,6 +289,23 @@ export async function carryOut(commands: Command[]): Promise<Told> {
       case 'skip':
         said.push(saySkip(factsOf(useVault.getState(), new Date())));
         light('training');
+        break;
+      case 'step':
+        said.push(sayStep(command.ask, command.step));
+        light('routine');
+        break;
+      case 'free':
+        said.push(sayFree(command.day, command.start));
+        light('events');
+        break;
+      case 'timer':
+      case 'alarm':
+      case 'timers':
+      case 'noTimers':
+      case 'volume':
+      case 'clock':
+      case 'help':
+        said.push(await atDesk(command));
         break;
       case 'out':
         said.push(await goOut(command.outing));

@@ -179,7 +179,11 @@ From the brain, the conversation gets the whole window. The dots swell while you
 - "Start my day" or "Good morning", "Can I skip the gym?"
 - "What's my day?", "What's next?", "What's on tomorrow?", "What do I have to do today?"
 - "I did my run", "Remind me to call Ana on Friday", "Put lunch with Ben in my calendar tomorrow at noon"
+- "Am I free at 3?", "Did I run today?", "What's left today?"
+- "What time is it?", "What can you do?"
 - "Undo that", "Stop", "That's all"
+
+**In the Mac app also:** "Set a timer for ten minutes", "Remind me in 20 minutes to check the oven", "Wake me up at 7", "How long is left?", "Cancel the timer", "Turn the volume down", "Volume 30". Atlas says out loud when it is time, also when its window is closed. "Remind me at 5 to call Ana" goes into your calendar and is said out loud at 5. A Mac that sleeps, or on which Atlas is not open, rings for nobody. While it is plugged in, Atlas keeps it awake for whatever rings in the next twelve hours, unless you close the lid.
 
 They are in English for now.
 

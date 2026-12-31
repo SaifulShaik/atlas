@@ -36,7 +36,7 @@ export interface Voices {
 /** What the app tells the page while somebody talks. */
 export type VoiceNews =
   | { kind: 'state'; state: 'resting' | 'starting' | 'listening' | 'thinking' | 'speaking' }
-  | { kind: 'words' | 'turn' | 'problem' | 'saying'; text: string }
+  | { kind: 'words' | 'turn' | 'problem' | 'saying' | 'timer'; text: string }
   | { kind: 'level'; level: number }
   | { kind: 'cut' }
   | { kind: 'tried'; text: string; isCall: boolean }
@@ -138,6 +138,22 @@ export const calendarApp = {
   /** macOS asks for permission the first time. Goes into a calendar called Atlas. */
   add: (events: { title: string; day: string; start: number | null; minutes: number | null; place: string | null }[]) => note<{ ids: string[]; problem: string | null }>({ do: 'add', events }),
   remove: (ids: string[]) => note({ do: 'remove', ids }),
+};
+
+export const hasDesk = (): boolean => !isSideWindow && !!wayTo('atlasDesk');
+const atDesk = <T>(body: object): Promise<T> => wayTo('atlasDesk')?.postMessage(body) as Promise<T>;
+
+/** Timers that ring out loud, and how loud this Mac is. */
+export const deskApp = {
+  alarms: () => atDesk<{ alarms: { id: number; at: number; text: string }[] }>({ do: 'alarms' }).then(({ alarms }) => alarms),
+  /** Says the words at that time, also when the window is closed. Null when it cannot. */
+  alarm: (text: string, at: Date) => atDesk<{ id: number | null }>({ do: 'alarm', text: text.slice(0, 200), at: at.getTime() }).then(({ id }) => id),
+  /** Null removes all of them. */
+  noAlarm: (id: number | null) => atDesk({ do: 'noAlarm', id }),
+  /** In percent. Null for a loudspeaker with a knob of its own. */
+  volume: () => atDesk<{ level: number | null }>({ do: 'volume' }).then(({ level }) => level),
+  setVolume: (to: number) => atDesk<{ level: number | null }>({ do: 'setVolume', to }).then(({ level }) => level),
+  mute: (on: boolean) => atDesk<{ done: boolean }>({ do: 'mute', on }).then(({ done }) => done),
 };
 
 export const hasWindows = (): boolean => !isSideWindow && !!wayTo('atlasWindows');

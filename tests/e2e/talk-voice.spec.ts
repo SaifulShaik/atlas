@@ -357,3 +357,51 @@ test('with a voice, the day follows the sentence that is heard', async ({ page }
   await tell(page, { kind: 'state', state: 'listening' });
   await expect(page.locator('section[data-is-lit]')).toHaveCount(0);
 });
+
+test('timers, alarms, reminders and the volume work at once, without Claude', async ({ page }) => {
+  await inMacApp(page);
+  await page.addInitScript(() => {
+    let level = 40;
+    let alarms: { id: number; at: number; text: string }[] = [];
+    const atlasDesk = {
+      postMessage: async (order: { do: string; text?: string; at?: number; id?: number | null; to?: number }) => {
+        if (order.do === 'alarm') alarms.push({ id: alarms.length + 1, at: order.at!, text: order.text! });
+        if (order.do === 'noAlarm') alarms = alarms.filter(({ id }) => order.id !== null && id !== order.id);
+        if (order.do === 'setVolume') level = order.to!;
+        return { alarms, id: alarms.length, level, done: true };
+      },
+    };
+    Object.assign((window as unknown as { webkit: { messageHandlers: object } }).webkit.messageHandlers, { atlasDesk });
+  });
+  await page.goto('/company');
+  await page.keyboard.press('ControlOrMeta+.');
+  const answers: [string, string | RegExp][] = [
+    ['Set a timer for ten minutes', 'Your timer is set for 10 minutes.'],
+    ['Remind me in 20 minutes to check the oven', 'Okay, in 20 minutes: check the oven.'],
+    ['How long is left on the timer?', /2 are running: .+ left and .+ left for "check the oven"/],
+    ['Cancel my timers', 'All 2 are off.'],
+    ['Turn the volume up', 'The volume is at 52 percent.'],
+    ['Set an alarm for 7 am', /Your alarm is set for 7 am/],
+    ['Remind me tomorrow at 9 am to call Ana', "I'll tell you when it's time."],
+    ['How long is left on the timer?', /for your alarm and at 9 am tomorrow for "Call Ana"|at 9 am tomorrow for "Call Ana"/],
+    // Taking back the event takes back the ringing too.
+    ['Undo that', 'Taken back.'],
+  ];
+  for (const [words, answer] of answers) {
+    await type(page, words);
+    await expect(panel(page).getByRole('log'), words).toContainText(answer);
+  }
+  await type(page, 'Are there any alarms?');
+  await expect(panel(page).getByRole('log')).toContainText(/One is running: .*for your alarm\./);
+});
+
+test('a timer that ends during a conversation is said in it', async ({ page }) => {
+  await inMacApp(page);
+  await page.goto('/company');
+  await page.keyboard.press('ControlOrMeta+.');
+  await page.getByRole('button', { name: 'Talk out loud' }).click();
+  await expect(listening(page)).toBeVisible();
+  await tell(page, { kind: 'timer', text: "Time's up: check the oven." });
+  await expect(panel(page).getByRole('log')).toContainText("Time's up: check the oven.");
+  expect(await spoken(page)).toContain("Time's up: check the oven.");
+});

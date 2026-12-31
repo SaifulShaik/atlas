@@ -1,3 +1,4 @@
+import { digits } from './talk/desk.ts';
 import type { NoteMeta, NotePath, Settings } from './types.ts';
 import { addDays, isDay } from './dates.ts';
 import { money, readAmount } from './money.ts';
@@ -133,9 +134,14 @@ const SPENT = [
 ];
 const COST = new RegExp(String.raw`^(?:my |the )?(.{2,60}?)\s+(?:cost(?: me)?|was|were|came to)\s+(?:about |around )?${MONEY}(?:\s+(today|yesterday))?$`, 'i');
 
+/** "I paid 45.50 for", but not "I spent 2 hours on". */
+const BARE = /^(i(?:'ve| have)? (?:just )?(?:also )?(?:spent|paid|dropped) (?:about |around )?)(\d+(?:\.\d{1,2})?)(?= (?:on|for) )/i;
+
 /** "I spent 12 dollars on lunch yesterday". Null when there is more to it than one thing. */
 export function readSpent(said: string, today: string, home: string | null): ExpenseText | null {
-  const text = said.replace(/^(?:hey |ok(?:ay)?,? )?(?:atlas,? )?/i, '').replace(/[.!]+$/, '').trim();
+  // "Twenty bucks" is a number too, and whoever has one currency leaves its name out.
+  const plainly = digits(said.replace(/^(?:hey |ok(?:ay)?,? )?(?:atlas,? )?/i, '').replace(/[.!]+$/, '').trim());
+  const text = home ? plainly.replace(BARE, (_, start: string, number: string) => start + (DOLLARS.has(home) ? `$${number}` : `${number} ${home}`)) : plainly;
   let what: string | undefined, found: (string | undefined)[] = [];
   for (const pattern of SPENT) {
     const match = pattern.exec(text);
