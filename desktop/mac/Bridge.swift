@@ -46,6 +46,9 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
     case .rest: voice.rest(); reply([:])
     case .wake(let isOn): reply(["problem": talker.wake(isOn) ?? NSNull()])
     case .onlyPlugged(let isOn): talker.onlyPlugged(isOn); reply([:])
+    case .tryWake(let isOn): reply(["problem": talker.tryWake(isOn) ?? NSNull()])
+    case .learn(let text): reply(["done": talker.learn(text)])
+    case .forget: talker.forget(); reply([:])
     case .choose(let id): reply(["done": talker.choose(id)])
     case .sample: if voice.state == .resting { talker.sample() }; reply([:])
     }
@@ -72,22 +75,35 @@ protocol Talker: AnyObject {
   func wake(_ isOn: Bool) -> String?
   /// Whether it waits only while the Mac is plugged in.
   func onlyPlugged(_ isOn: Bool)
+  /// Tells the page what it hears for a while, and opens no conversation.
+  func tryWake(_ isOn: Bool) -> String?
+  /// Remembers how somebody's "Hey Atlas" was written down. False for words that everybody says all day.
+  func learn(_ text: String) -> Bool
+  func forget()
+}
+
+/// What the app does about "Hey Atlas". Nil in `state` when this Mac cannot.
+protocol Waking: AnyObject {
+  var wakeState: (isOn: Bool, onlyPlugged: Bool, why: String, learned: Int)? { get }
+  func setWaking(_ isOn: Bool) -> String?
+  func setOnlyPlugged(_ isOn: Bool)
+  func tryWake(_ isOn: Bool) -> String?
+  func learnWake(_ text: String) -> Bool
+  func forgetWake()
 }
 
 final class MacTalker: Talker {
   private let mouth: SpeakingMouth
-  /// Whether it waits, and whether only while the Mac is plugged in. Nil when this Mac cannot.
-  private let waking: () -> (isOn: Bool, onlyPlugged: Bool)?
-  private let onWake: (Bool) -> String?
-  private let onOnlyPlugged: (Bool) -> Void
-  init(mouth: SpeakingMouth, waking: @escaping () -> (isOn: Bool, onlyPlugged: Bool)?, onWake: @escaping (Bool) -> String?, onOnlyPlugged: @escaping (Bool) -> Void) {
+  private weak var waking: Waking?
+  init(mouth: SpeakingMouth, waking: Waking) {
     self.mouth = mouth
     self.waking = waking
-    self.onWake = onWake
-    self.onOnlyPlugged = onOnlyPlugged
   }
-  func wake(_ isOn: Bool) -> String? { onWake(isOn) }
-  func onlyPlugged(_ isOn: Bool) { onOnlyPlugged(isOn) }
+  func wake(_ isOn: Bool) -> String? { waking?.setWaking(isOn) }
+  func onlyPlugged(_ isOn: Bool) { waking?.setOnlyPlugged(isOn) }
+  func tryWake(_ isOn: Bool) -> String? { waking?.tryWake(isOn) }
+  func learn(_ text: String) -> Bool { waking?.learnWake(text) ?? false }
+  func forget() { waking?.forgetWake() }
 
   func status(_ done: @escaping ([String: Any]) -> Void) {
     let mic: String
@@ -101,8 +117,8 @@ final class MacTalker: Talker {
       Task { @MainActor in
         let lack = await Recogniser.lack()
         let language = await Recogniser.locale().flatMap { Locale(identifier: "en").localizedString(forIdentifier: $0.identifier) }
-        let waking = self.waking()
-        done(["mic": mic, "lack": lack?.rawValue ?? NSNull(), "language": language ?? NSNull(), "wake": waking?.isOn ?? NSNull(), "onlyPlugged": waking?.onlyPlugged ?? true])
+        let waking = self.waking?.wakeState
+        done(["mic": mic, "lack": lack?.rawValue ?? NSNull(), "language": language ?? NSNull(), "wake": waking?.isOn ?? NSNull(), "onlyPlugged": waking?.onlyPlugged ?? true, "why": waking?.why ?? NSNull(), "learned": waking?.learned ?? 0])
       }
       return
     }

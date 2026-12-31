@@ -29,6 +29,11 @@ describe.skipIf(process.platform !== 'darwin' || !existsSync(SWIFT))('waiting fo
     expect(ask('chosen plugged always', ...pauses).slice(0, 7)).toEqual(Array(7).fill('rests'));
   });
 
+  it('says why nobody is heard', () => {
+    const why = (words: string): string => ask(`why ready ${words}`)[0]!.split(' ')[1]!;
+    expect(['', 'chosen', 'chosen plugged', 'chosen always low', 'chosen always call', 'chosen always closed', 'chosen always talking'].map(why)).toEqual(['off', 'battery', 'hears', 'lowPower', 'call', 'closed', 'hears']);
+  });
+
   it('knows where the power comes from', () => {
     expect(ask('').at(-1)).toMatch(/^plugged: (true|false)$/);
   });

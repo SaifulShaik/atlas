@@ -308,6 +308,11 @@ enum Order: Equatable {
   case wake(Bool)
   /// Whether to do that only while the Mac is plugged in.
   case onlyPlugged(Bool)
+  /// Shows what it hears, without starting anything.
+  case tryWake(Bool)
+  /// These words were a "Hey Atlas".
+  case learn(String)
+  case forget
 
   static let mostHints = 100
 
@@ -329,6 +334,9 @@ enum Order: Equatable {
     case "say": return line(body["text"], 1000).map { .say($0) }
     case "wake": return (body["on"] as? Bool).map { .wake($0) }
     case "onlyPlugged": return (body["on"] as? Bool).map { .onlyPlugged($0) }
+    case "tryWake": return (body["on"] as? Bool).map { .tryWake($0) }
+    case "learn": return line(body["text"], 100).map { .learn($0) }
+    case "forget": return .forget
     case "choose": return line(body["voice"], 200).map { .choose(voice: $0) }
     default: return nil
     }

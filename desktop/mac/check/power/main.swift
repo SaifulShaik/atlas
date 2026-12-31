@@ -11,7 +11,8 @@ while let line = readLine() {
   rule.isAway = words.contains("away")
   rule.isLowPower = words.contains("low")
   rule.isReady = words.contains("ready")
-  print(rule.mayWait ? "waits" : "rests")
+  let isOpen = rule.mayWait && !words.contains("closed")
+  print((rule.mayWait ? "waits" : "rests") + (words.contains("why") ? " \(rule.why(isOpen: isOpen, isInCall: words.contains("call")))" : ""))
 }
 // The real one answers as well, whatever this Mac is connected to.
 let watch = PowerWatch {}

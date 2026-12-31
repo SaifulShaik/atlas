@@ -16,6 +16,15 @@ struct WakeRule {
   var isReady = false
 
   var mayWait: Bool { isChosen && isReady && !isTalking && !isAway && !isLowPower && (isPlugged || !onlyPlugged) }
+
+  /// Why nobody is heard, in one word for the page. Only reasons that somebody can do something about.
+  func why(isOpen: Bool, isInCall: Bool) -> String {
+    if !isChosen { return "off" }
+    if isLowPower { return "lowPower" }
+    if onlyPlugged && !isPlugged { return "battery" }
+    if mayWait && !isOpen { return "closed" }
+    return mayWait && isInCall ? "call" : "hears"
+  }
 }
 
 /// Whether the Mac is plugged in. macOS says when that changes, so nobody has to ask again and again.

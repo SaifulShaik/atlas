@@ -2,7 +2,7 @@ import AppKit
 import WebKit
 
 /// The window of Atlas. It starts the server that comes inside the app, shows its page, and stops it on quit.
-final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
+final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, Waking, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
   private var window: NSWindow!
   private var web: WKWebView!
   private let server = Process()
@@ -17,12 +17,16 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
   private let sound = Sound()
   private lazy var mouth = SpeakingMouth(sound: sound)
   private lazy var voice = Voice(makeEar: { [sound] in App.makeEar(sound) }, mouth: mouth, tell: { [weak self] in self?.tellPage($0) })
-  private lazy var bridge = Bridge(voice: voice, talker: MacTalker(mouth: mouth, waking: { [weak self] in self?.isWaking.map { ($0, self?.onlyPlugged ?? true) } }, onWake: { [weak self] in self?.setWaking($0) }, onOnlyPlugged: { [weak self] in self?.setOnlyPlugged($0) }), isHome: { [weak self] in self?.isHome($0) == true })
+  private lazy var bridge = Bridge(voice: voice, talker: MacTalker(mouth: mouth, waking: self), isHome: { [weak self] in self?.isHome($0) == true })
   private lazy var greeter = makeGreeter()
   private lazy var calendarBridge = CalendarBridge(isHome: { [weak self] in self?.isHome($0) == true })
   private lazy var greeterBridge = HomeBridge(home: greeter, isHome: { [weak self] in self?.isHome($0) == true })
   private lazy var sides = SideWindows(main: { [unowned self] in window }, home: { [weak self] in self?.home }, adopt: { [unowned self] in ($0.navigationDelegate, $0.uiDelegate) = (self, self) }, onTalk: { [weak self] in self?.talk() })
   private lazy var waiter: Waiter? = makeWaiter()
+  /// How often the microphone could not be opened in a row, and whether another try is on its way.
+  private var tries = 0
+  private var isTrying = false
+  private var trial = 0
   private lazy var power = PowerWatch { [weak self] in self?.followWaking() }
   /// The screen is locked or dark, so nobody is there to say it.
   private var isAway = false
@@ -169,30 +173,72 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     if #available(macOS 26, *) {
       let wake = Wake(source: MicrophoneSource())
       wake.onWake = { [weak self] in self?.wasCalled($0) }
+      wake.own = spellings
       return wake
     }
     #endif
     return nil
   }
 
-  private func setWaking(_ isOn: Bool) -> String? {
+  func setWaking(_ isOn: Bool) -> String? {
     guard isWaking != nil else { return "This Mac cannot wait for \"Hey Atlas\"." }
     UserDefaults.standard.set(isOn, forKey: "HeyAtlas")
     followWaking()
     return wakeRule.mayWait && waiter?.isOn != true ? "The microphone could not be opened." : nil
   }
 
-  private func setOnlyPlugged(_ isOn: Bool) {
+  func setOnlyPlugged(_ isOn: Bool) {
     UserDefaults.standard.set(isOn, forKey: "HeyAtlasOnlyPlugged")
     followWaking()
   }
 
   /// Waits only while the rule allows it, see Power.swift. Comes again whenever one of its reasons changes.
   private func followWaking() {
-    if wakeRule.mayWait { try? waiter?.start() } else if waiter?.isOn == true { waiter?.stop() }
+    if wakeRule.mayWait {
+      // The microphone of a conversation that just ended may need a moment. Without a second try nobody would be heard any more.
+      do { try waiter?.start(); tries = 0 } catch { tryAgain() }
+    } else if waiter?.isOn == true { waiter?.stop() }
     // Seen in the Dock whenever the microphone is open, while the window is behind another one too.
     NSApp.dockTile.badgeLabel = voice.state != .resting ? "On" : waiter?.isOn == true ? "Hey" : nil
   }
+
+  private func tryAgain() {
+    tries += 1
+    guard !isTrying else { return }
+    isTrying = true
+    DispatchQueue.main.asyncAfter(deadline: .now() + min(60, 1.5 * Double(tries))) { [weak self] in
+      self?.isTrying = false
+      self?.followWaking()
+    }
+  }
+
+  var wakeState: (isOn: Bool, onlyPlugged: Bool, why: String, learned: Int)? {
+    isWaking.map { ($0, onlyPlugged, wakeRule.why(isOpen: waiter?.isOn == true, isInCall: waiter?.isResting == true), spellings.count) }
+  }
+
+  func tryWake(_ isOn: Bool) -> String? {
+    waiter?.onTry = isOn ? { [weak self] in self?.tellPage(["kind": "tried", "text": $0, "isCall": $1]) } : nil
+    guard isOn else { return nil }
+    guard isWaking == true else { return "Switch on “Hey Atlas” first." }
+    followWaking()
+    // Whoever leaves the page without a word is heard again soon.
+    trial += 1
+    let mine = trial
+    DispatchQueue.main.asyncAfter(deadline: .now() + 90) { [weak self] in if self?.trial == mine { self?.waiter?.onTry = nil } }
+    return waiter?.isOn == true ? nil : "The microphone is closed right now."
+  }
+
+  /// Only the few words themselves, and only on this Mac.
+  private var spellings: [String] {
+    get { UserDefaults.standard.stringArray(forKey: "HeyAtlasSpellings") ?? [] }
+    set { UserDefaults.standard.set(newValue, forKey: "HeyAtlasSpellings"); waiter?.own = newValue }
+  }
+  func learnWake(_ text: String) -> Bool {
+    guard let spelling = WakeWords.spelling(text) else { return false }
+    if !spellings.contains(spelling) { spellings = Array((spellings + [spelling]).suffix(12)) }
+    return true
+  }
+  func forgetWake() { spellings = [] }
 
   private func wasCalled(_ words: String) {
     guard let url = web.url, isHome(url), voice.state == .resting else { return }
