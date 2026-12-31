@@ -24,6 +24,8 @@ protocol Mouth: AnyObject {
   /// Everything was said.
   var onDone: (() -> Void)? { get set }
   var onLevel: ((Float) -> Void)? { get set }
+  /// A sentence can be heard from now on. The page shows what it is about.
+  var onSaying: ((String) -> Void)? { get set }
   func say(_ text: String)
   func hush()
 }
@@ -107,6 +109,7 @@ final class Voice {
     self.times = times
     self.tell = tell
     mouth.onDone = { [weak self] in self?.wasSaid() }
+    mouth.onSaying = { [weak self] text in if self?.state == .speaking { self?.tell(["kind": "saying", "text": text]) } }
     mouth.onLevel = { [weak self] level in if self?.state == .speaking { self?.show(level) } }
   }
 

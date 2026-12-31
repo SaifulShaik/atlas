@@ -4,12 +4,18 @@ import AVFoundation
 final class SpeakingMouth: Mouth {
   var onDone: (() -> Void)?
   var onLevel: ((Float) -> Void)?
+  var onSaying: ((String) -> Void)?
   private let sound: Sound
   private let synthesizer = AVSpeechSynthesizer()
   /// Pieces that are not played yet, and sentences that are not made yet.
   private var waiting = 0
   /// Goes up when it is hushed, so that pieces of the sentence before are left out.
   private var round = 0
+  /// Sentences whose sound has not come yet, and whether the next piece of sound is the first of one.
+  private var toBegin: [String] = []
+  private var isNew = true
+  /// What is in the loudspeaker or waits in front of it. A sentence stands at its first piece.
+  private var playing: [String?] = []
   private static let key = "Voice"
 
   init(sound: Sound) {
@@ -31,6 +37,7 @@ final class SpeakingMouth: Mouth {
   func say(_ text: String) {
     guard let human = SpeakingMouth.human else { return sayPlainly(text) }
     waiting += 1
+    toBegin.append(text)
     let now = round
     HumanVoice.shared.say(text, human) { [weak self] piece, hasFailed in
       guard let self, now == self.round else { return }
@@ -46,6 +53,7 @@ final class SpeakingMouth: Mouth {
     utterance.voice = SpeakingMouth.chosen()
     utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 1.05
     waiting += 1
+    toBegin.append(text)
     let now = round
     synthesizer.write(utterance) { [weak self] buffer in
       guard let piece = buffer as? AVAudioPCMBuffer else { return }
@@ -58,10 +66,16 @@ final class SpeakingMouth: Mouth {
   /// An empty piece is the end of a sentence.
   private func take(_ piece: AVAudioPCMBuffer?, _ from: Int) {
     guard from == round else { return }
+    let begins = isNew && !toBegin.isEmpty ? toBegin.removeFirst() : nil
+    isNew = piece == nil
     guard let piece else { return finishOne(from) }
     waiting += 1
+    playing.append(begins)
+    if playing.count == 1, let begins { onSaying?(begins) }
     sound.play(piece) { [weak self] in
       guard let self, from == self.round else { return }
+      if !self.playing.isEmpty { self.playing.removeFirst() }
+      if let next = self.playing.first, let next { self.onSaying?(next) }
       self.finishOne(from)
     }
   }
@@ -78,6 +92,7 @@ final class SpeakingMouth: Mouth {
   func hush() {
     round += 1
     waiting = 0
+    (toBegin, playing, isNew) = ([], [], true)
     synthesizer.stopSpeaking(at: .immediate)
     HumanVoice.shared.hush()
     sound.hush()

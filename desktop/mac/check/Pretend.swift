@@ -22,6 +22,7 @@ final class PretendEar: Ear {
 final class PretendMouth: Mouth {
   var onDone: (() -> Void)?
   var onLevel: ((Float) -> Void)?
+  var onSaying: ((String) -> Void)?
   func say(_ text: String) { print("says \(text)") }
   func hush() { print("hush") }
 }

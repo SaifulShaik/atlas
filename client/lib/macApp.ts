@@ -36,7 +36,7 @@ export interface Voices {
 /** What the app tells the page while somebody talks. */
 export type VoiceNews =
   | { kind: 'state'; state: 'resting' | 'starting' | 'listening' | 'thinking' | 'speaking' }
-  | { kind: 'words' | 'turn' | 'problem'; text: string }
+  | { kind: 'words' | 'turn' | 'problem' | 'saying'; text: string }
   | { kind: 'level'; level: number }
   | { kind: 'cut' }
   | { kind: 'tried'; text: string; isCall: boolean }

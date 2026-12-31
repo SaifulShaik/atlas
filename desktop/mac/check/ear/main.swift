@@ -61,6 +61,7 @@ final class FileEar: Ear {
 }
 
 final class Quiet: Mouth {
+  var onSaying: ((String) -> Void)?
   var onDone: (() -> Void)?
   var onLevel: ((Float) -> Void)?
   func say(_ text: String) {}
