@@ -6,6 +6,7 @@ import AVFoundation
 final class FileSource: WakeSource {
   var files: [URL] = []
   var quiet = 30.0
+  var lastLoud = Date()
   private var isStopped = false
   var onQuiet: (() -> Void)?
   var onFile: ((String) -> Void)?
@@ -35,6 +36,7 @@ final class FileSource: WakeSource {
         while file.framePosition < file.length {
           let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: size)!
           try! file.read(into: buffer, frameCount: size)
+          if Loudness.of(buffer) > -50 { lastLoud = Date() }
           take(buffer)
           Thread.sleep(forTimeInterval: 0.1)
         }
@@ -59,7 +61,8 @@ source.files = CommandLine.arguments.dropFirst().filter { !$0.hasPrefix("--") }.
 source.quiet = CommandLine.arguments.first { $0.hasPrefix("--quiet=") }.flatMap { Double($0.dropFirst(8)) } ?? 30
 let wake = Wake(source: source)
 wake.isInCall = { false }
-wake.onWake = { print("  woke: \"\($0)\"") }
+if CommandLine.arguments.contains("--words") { wake.onWords = { print("  heard: \"\($0)\"") } }
+wake.onWake = { print("  woke: \"\($0)\" \(Int(Date().timeIntervalSince(source.lastLoud) * 1000)) ms after the last sound") }
 var (began, spent) = (Date(), used())
 func measure(_ name: String) {
   print("\(name): \(String(format: "%.2f", (used() - spent) / Date().timeIntervalSince(began) * 100)) % of a core")

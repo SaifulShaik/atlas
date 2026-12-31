@@ -40,14 +40,17 @@ final class Recogniser: @unchecked Sendable {
   /// Words that stay, and words that can still change.
   private var sure = ""
   private var open = ""
+  /// What it could have been as well. Only for a name.
+  private(set) var others: [String] = []
 
   static func locale() async -> Locale? {
     if let own = await SpeechTranscriber.supportedLocale(equivalentTo: Locale.current) { return own }
     return await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: "en_US"))
   }
 
-  private static func transcriber(_ locale: Locale) -> SpeechTranscriber {
-    SpeechTranscriber(locale: locale, transcriptionOptions: [], reportingOptions: [.volatileResults, .fastResults], attributeOptions: [])
+  /// For a name, the second thoughts of the recogniser count as well.
+  private static func transcriber(_ locale: Locale, isForName: Bool = false) -> SpeechTranscriber {
+    SpeechTranscriber(locale: locale, transcriptionOptions: [], reportingOptions: isForName ? [.volatileResults, .fastResults, .alternativeTranscriptions] : [.volatileResults, .fastResults], attributeOptions: [])
   }
 
   static func lack() async -> Lack? {
@@ -62,9 +65,9 @@ final class Recogniser: @unchecked Sendable {
     try await request.downloadAndInstall()
   }
 
-  init(hints: [String]) async throws {
+  init(hints: [String], isForName: Bool = false) async throws {
     guard let locale = await Recogniser.locale() else { throw Trouble.said("macOS does not know this language yet.") }
-    transcriber = Recogniser.transcriber(locale)
+    transcriber = Recogniser.transcriber(locale, isForName: isForName)
     // The model stays ready between two conversations for as long as macOS likes, so the next one begins at once.
     analyzer = SpeechAnalyzer(modules: [transcriber], options: .init(priority: .userInitiated, modelRetention: .lingering))
     guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) else { throw Trouble.said("macOS could not get ready to listen.") }
@@ -79,7 +82,8 @@ final class Recogniser: @unchecked Sendable {
       do {
         for try await result in results {
           let (text, isFinal) = (String(result.text.characters), result.isFinal)
-          DispatchQueue.main.async { self?.add(text, isFinal) }
+          let others = isForName ? result.alternatives.map { String($0.characters) } : []
+          DispatchQueue.main.async { self?.add(text, isFinal, others) }
         }
       } catch {
         DispatchQueue.main.async { self?.onProblem?("macOS stopped listening. \(error.localizedDescription)") }
@@ -88,7 +92,8 @@ final class Recogniser: @unchecked Sendable {
     try await analyzer.start(inputSequence: pieces)
   }
 
-  private func add(_ text: String, _ isFinal: Bool) {
+  private func add(_ text: String, _ isFinal: Bool, _ others: [String]) {
+    self.others = others.map { sure + $0 }
     if isFinal { (sure, open) = (sure + text, "") } else { open = text }
     let words = all
     if !words.isEmpty { onWords?(words) }
