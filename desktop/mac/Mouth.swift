@@ -11,9 +11,10 @@ final class SpeakingMouth: Mouth {
   private var waiting = 0
   /// Goes up when it is hushed, so that pieces of the sentence before are left out.
   private var round = 0
-  /// Sentences whose sound has not come yet, and whether the next piece of sound is the first of one.
-  private var toBegin: [String] = []
-  private var isNew = true
+  /// Sentences for a voice of macOS that wait for their turn, and which one is being made.
+  private var toMake: [String] = []
+  private var making: Int?
+  private var made = 0
   /// What is in the loudspeaker or waits in front of it. A sentence stands at its first piece.
   private var playing: [String?] = []
   private static let key = "Voice"
@@ -26,9 +27,8 @@ final class SpeakingMouth: Mouth {
   /// macOS takes most of a second for its first sentence. So one is made while the microphone opens, and nobody hears it.
   func warm() {
     if SpeakingMouth.human != nil, HumanVoice.shared.warm() { return }
-    let first = AVSpeechUtterance(string: "Hi")
-    first.voice = SpeakingMouth.chosen()
-    synthesizer.write(first) { _ in }
+    guard making == nil else { return }
+    make("Hi") { _ in }
   }
 
   /// Something is said, or about to be.
@@ -37,37 +37,74 @@ final class SpeakingMouth: Mouth {
   func say(_ text: String) {
     guard let human = SpeakingMouth.human else { return sayPlainly(text) }
     waiting += 1
-    toBegin.append(text)
     let now = round
+    var begins: String? = text
     HumanVoice.shared.say(text, human) { [weak self] piece, hasFailed in
       guard let self, now == self.round else { return }
       // Better another voice than none.
       if hasFailed { self.sayPlainly(text) }
-      self.take(piece, now)
+      self.take(piece, now, begins)
+      if piece != nil { begins = nil }
     }
   }
 
-  /// With a voice of macOS.
+  /// With a voice of macOS. One sentence after the other: macOS loses some and mixes up others when it gets several at once.
   private func sayPlainly(_ text: String) {
+    waiting += 1
+    toMake.append(text)
+    makeNext()
+  }
+
+  private func makeNext() {
+    guard making == nil, !toMake.isEmpty else { return }
+    let text = toMake.removeFirst()
+    let now = round
+    var begins: String? = text
+    make(text) { [weak self] piece in
+      self?.take(piece, now, begins)
+      if piece != nil { begins = nil }
+    }
+  }
+
+  /// Gives the pieces of a sentence, and nil at its end, on the main queue.
+  private func make(_ text: String, _ take: @escaping (AVAudioPCMBuffer?) -> Void) {
+    made += 1
+    let mine = made
+    making = mine
+    var heard = 0
     let utterance = AVSpeechUtterance(string: text)
     utterance.voice = SpeakingMouth.chosen()
     utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 1.05
-    waiting += 1
-    toBegin.append(text)
-    let now = round
+    let finish = { [weak self] in
+      guard let self, self.making == mine else { return }
+      self.making = nil
+      take(nil)
+      self.makeNext()
+    }
     synthesizer.write(utterance) { [weak self] buffer in
       guard let piece = buffer as? AVAudioPCMBuffer else { return }
       // The buffer is used again by macOS, so the sound keeps one of its own.
-      let copy = piece.frameLength > 0 ? SpeakingMouth.floats(piece) : nil
-      DispatchQueue.main.async { self?.take(copy, now) }
+      let isEnd = piece.frameLength == 0
+      let copy = isEnd ? nil : SpeakingMouth.floats(piece)
+      DispatchQueue.main.async {
+        guard self?.making == mine else { return }
+        heard += 1
+        if isEnd { finish() } else if let copy { take(copy) }
+      }
     }
+    // A voice that never answers must not keep all the others waiting.
+    func look(_ before: Int) {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in
+        guard self?.making == mine else { return }
+        if heard == before { finish() } else { look(heard) }
+      }
+    }
+    look(0)
   }
 
-  /// An empty piece is the end of a sentence.
-  private func take(_ piece: AVAudioPCMBuffer?, _ from: Int) {
+  /// An empty piece is the end of a sentence. The first piece of one brings its words.
+  private func take(_ piece: AVAudioPCMBuffer?, _ from: Int, _ begins: String?) {
     guard from == round else { return }
-    let begins = isNew && !toBegin.isEmpty ? toBegin.removeFirst() : nil
-    isNew = piece == nil
     guard let piece else { return finishOne(from) }
     waiting += 1
     playing.append(begins)
@@ -92,7 +129,7 @@ final class SpeakingMouth: Mouth {
   func hush() {
     round += 1
     waiting = 0
-    (toBegin, playing, isNew) = ([], [], true)
+    (playing, toMake, making) = ([], [], nil)
     synthesizer.stopSpeaking(at: .immediate)
     HumanVoice.shared.hush()
     sound.hush()
