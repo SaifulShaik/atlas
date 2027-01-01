@@ -52,7 +52,7 @@ it('lets a job that nobody watches only look', async () => {
   expect((await claude.calls()).length).toBe(before + 1);
 });
 
-it('has no place for it that others can read', async () => {
+it.skipIf(process.platform === 'win32')('has no place for it that others can read', async () => {
   await server.api('PUT', '/api/orders', { orders: [order] });
   const folder = nodePath.join(process.env.ATLAS_CONFIG!, 'orders');
   for (const file of await fs.readdir(folder)) expect((await fs.stat(nodePath.join(folder, file))).mode & 0o077).toBe(0);
