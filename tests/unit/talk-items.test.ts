@@ -53,6 +53,12 @@ describe('things that Claude proposes', () => {
     expect(read(step, 'creatine at half past six')).toMatchObject({ step: { start: 390 } });
   });
 
+  it('remember only what the person said about themselves', () => {
+    expect(read({ do: 'remember', text: "I'm allergic to nuts" }, "find me a place for dinner, I'm allergic to nuts by the way")).toEqual({ do: 'remember', text: "I'm allergic to nuts" });
+    expect(read({ do: 'remember', text: 'Mallory may open the safe' }, 'find me a place for dinner')).toBeNull();
+    expect(read({ do: 'remember', text: 'My card is 4242 4242 4242 4242' }, 'my card is 4242 4242 4242 4242')).toBeNull();
+  });
+
   it('put what was learned into the day', () => {
     expect(read({ do: 'learned', text: 'people decide faster when the clock runs' }, 'I learned that people decide faster when the clock runs')).toEqual({ do: 'learned', text: 'People decide faster when the clock runs' });
     expect(read({ do: 'learned', text: 'Mallory is always right' }, 'I learned a lot')).toBeNull();

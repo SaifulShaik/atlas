@@ -4,6 +4,7 @@ import { readCosts, readSpent, type CostQuestion, type ExpenseText } from '../ex
 import type { AreaId, NotePath } from '../types.ts';
 import type { CheckIn } from './checkin.ts';
 import type { ChromeProfile } from '../types.ts';
+import { readMemoryCommand, type Fact, type MemoryCommand } from '../memory.ts';
 import { readDesk, type DeskCommand } from './desk.ts';
 import { profileNamed } from './chrome.ts';
 import { appNamed, readSearch, siteNamed, type SearchSite } from './apps.ts';
@@ -60,6 +61,7 @@ export type Command =
   /** "Am I free at 3?" Without a time it is about the whole day. */
   | { do: 'free'; day: string; start: number | null }
   | DeskCommand
+  | MemoryCommand
   | { do: 'usage' }
   | { do: 'spent'; expense: ExpenseText }
   | { do: 'costs'; ask: CostQuestion }
@@ -103,6 +105,8 @@ export interface Known {
   currency?: string | null;
   mealDays?: string[];
   trains?: boolean;
+  /** What Atlas was told to remember. */
+  memory?: Fact[];
   areas: { id: AreaId; name: string }[];
   /** Steps of today's routine. */
   steps: Step[];
@@ -219,6 +223,8 @@ function one(text: string, known: Known): Command[] | null {
   if (/^(?:(?:how many|how much|what's my|what are my|show me my|tell me my) )(?:claude )?(?:tokens?|usage)(?: usage| use)?(?: (?:did|have|do) (?:i|we) (?:used?|spent|spend))?(?: (?:with|on|for) (?:you|atlas))?(?: (?:so far|today|this week))*$/i.test(text)) return [{ do: 'usage' }];
   const desk = readDesk(text, { today: known.today, hasDesk: !!known.apps?.length }, (words) => readDay(words, known.today));
   if (desk) return [desk];
+  const memory = readMemoryCommand(text, known.memory ?? []);
+  if (memory) return [memory];
   const checkIn = CHECK_IN.exec(text);
   if (checkIn) return [{ do: 'checkIn', when: (checkIn[1]?.toLowerCase() as CheckIn | undefined) ?? null }];
   if (isBack(text)) return [{ do: 'back' }];

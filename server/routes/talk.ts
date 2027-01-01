@@ -3,6 +3,7 @@ import { claudeStatus } from '../claude.ts';
 import { takeBack } from '../talk/undo.ts';
 import { readUsage } from '../talk/usage.ts';
 import { doCoach } from '../talk/coach.ts';
+import { memoryForClaude, readMemory } from '../../shared/memory.ts';
 import { doJob } from '../talk/hands.ts';
 import { notesMeant, type JobEvent } from '../../shared/talk/jobs.ts';
 import { badRequest, readJson, type Router } from '../http.ts';
@@ -50,7 +51,7 @@ export default (router: Router): Router =>
       res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' });
       const send = (event: JobEvent): void => void (res.writableEnded || res.destroyed || res.write(`${JSON.stringify(event)}\n`));
       if (body.on === 'coach') await doCoach({ said, before: text(body.before).slice(-4000) }, core, send, stop.signal);
-      else await doJob({ notes: body.on === 'mac' ? notesMeant(`${text(body.before).slice(-300)} ${said}`, notebook.list()) : [], on: body.on === 'mac' || body.on === 'mail' ? body.on : 'web', account: body.on === 'mail' ? core.settings.value.talk.accounts.find(({ address }) => address === (body.account as { address?: unknown } | undefined)?.address) : undefined, hard: body.on === 'mail' || body.hard === true, yes: body.yes === true, said, before: text(body.before).slice(-4000), soFar: text(body.soFar).slice(0, 4000), calendar: text(body.calendar).slice(0, 8000) }, info, send, stop.signal);
+      else await doJob({ memory: body.on === 'mac' ? memoryForClaude(readMemory(notebook.list(), core.settings.value)) : [], notes: body.on === 'mac' ? notesMeant(`${text(body.before).slice(-300)} ${said}`, notebook.list()) : [], on: body.on === 'mac' || body.on === 'mail' ? body.on : 'web', account: body.on === 'mail' ? core.settings.value.talk.accounts.find(({ address }) => address === (body.account as { address?: unknown } | undefined)?.address) : undefined, hard: body.on === 'mail' || body.hard === true, yes: body.yes === true, said, before: text(body.before).slice(-4000), soFar: text(body.soFar).slice(0, 4000), calendar: text(body.calendar).slice(0, 8000) }, info, send, stop.signal);
       res.end();
     })
     .delete('/api/talk', async (_req, _res, { talk }) => {

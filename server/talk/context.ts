@@ -4,6 +4,7 @@ import { readEvents } from '../../shared/events.ts';
 import { byCategory, readExpenses, sayMoney, spanNamed, sums, within } from '../../shared/expenses.ts';
 import { buildGraph } from '../../shared/links.ts';
 import { splitFrontMatter } from '../../shared/parse.ts';
+import { memoryForClaude, readMemory } from '../../shared/memory.ts';
 import { inFolder } from '../../shared/paths.ts';
 import { DAY_NAMES, daysText, EVERY_DAY, weekdayOf } from '../../shared/repeats.ts';
 import { isActive, readRoutines, writeStep } from '../../shared/routines.ts';
@@ -87,7 +88,10 @@ export function describeWorld({ notebook, settings }: Pick<Core, 'notebook' | 's
   const trained = daysTrained(readLog(notes, settings.value), today);
   const training = plan ? [`${plan.title}. Today: ${planned?.exercises.length ? `${planned.name}, ${planned.exercises.map(({ name }) => name).join(', ')}` : 'rest'}`, `Trained on ${trained} of the last seven days`] : [];
 
+  const memory = memoryForClaude(readMemory(notes, settings.value));
+
   return [
+    ...(memory.length ? [block('What they told you about themselves', memory)] : []),
     block('Areas', areas.map(({ name, purpose }) => (purpose ? `${name}: ${purpose}` : name))),
     block('Other folders', few(usable, MOST.folders)),
     block('Today', few(whatIsOn(world, today).map(sayThing), MOST.things), 'nothing'),

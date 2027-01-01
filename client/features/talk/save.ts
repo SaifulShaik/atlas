@@ -1,4 +1,5 @@
 import { sayExpense } from '../../../shared/expenses.ts';
+import { isKnown } from '../../../shared/memory.ts';
 import { join } from '../../../shared/paths.ts';
 import { stepNamed } from '../../../shared/routines.ts';
 import { allSteps, whatIsOn } from '../../../shared/schedule.ts';
@@ -15,7 +16,7 @@ import { api, messageOf } from '../../lib/api.ts';
 import { today } from '../../lib/time.ts';
 import { addEvent, addRoutineStep, calendarOf, currentRoutine, editStep, tickStep } from '../../store/calendar.ts';
 import { addDefect } from '../../store/defects.ts';
-import { addExpenses, homeCurrency, logSets } from '../../store/life.ts';
+import { addExpenses, addFact, homeCurrency, logSets, memoryOf } from '../../store/life.ts';
 import { addSubscription } from '../../store/subscriptions.ts';
 import { addTasks, editNote, onDailyNote, placeName, trashQuietly, undoAll, type Undo } from '../../store/tidy.ts';
 import { applyNotes, isTemplate, useVault } from '../../store/vault.ts';
@@ -88,6 +89,8 @@ async function keep(item: Item): Promise<Kept> {
       return { path: item.note, undo: await editNote(item.note, (content) => appendBlock(content, item.text)) };
     case 'learned':
       return onDailyNote((path) => editNote(path, (content) => addUnder(content, LEARNED, `- ${item.text}`)));
+    case 'remember':
+      return isKnown(item.text, memoryOf(state)) ? 'I know that already.' : addFact(item.text);
     case 'folder':
       await api.createFolder(item.spot.folder);
       // With notes in it by now, it stays.

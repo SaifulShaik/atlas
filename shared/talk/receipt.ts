@@ -40,6 +40,8 @@ export function receiptOf(item: Item, { today, placeName }: Names): Receipt {
       return { where: titleOf(item.note), what: short(item.text) };
     case 'learned':
       return { where: 'Learned today', what: short(item.text) };
+    case 'remember':
+      return { where: 'Remembered', what: short(item.text) };
     case 'folder':
       return { where: 'New folder', what: placeName(item.spot.folder) };
     case 'defect':
@@ -74,6 +76,7 @@ export function sayReceipts(items: Item[], { today, inbox, placeName }: Names): 
   if (notes.length > placed.length) parts.push(`${notes.length - placed.length === 1 ? 'one note waits' : `${notes.length - placed.length} notes wait`} in the inbox, because I wasn't sure where to put ${notes.length - placed.length === 1 ? 'it' : 'them'}`);
   for (const note of new Set(all('add').map(({ note }) => titleOf(note)))) parts.push(`I added that to ${note}`);
   if (all('learned').length) parts.push("what you learned is in today's note");
+  if (all('remember').length) parts.push("I'll remember that");
   // A new folder for a note has been named with the note.
   const folders = all('folder').filter(({ spot }) => !notes.some((note) => note.spot.folder === spot.folder));
   if (folders.length) parts.push(`there's a new folder called ${listed(folders.map(({ spot }) => titleOf(spot.folder)))}`);

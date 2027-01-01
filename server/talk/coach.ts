@@ -5,6 +5,7 @@ import { randomBytes } from 'node:crypto';
 import { bodyOf, describeBody, NOBODY, readBody, targetsFor, type Body, type Targets } from '../../shared/body.ts';
 import { addDays, toDay } from '../../shared/dates.ts';
 import { checkMeals, forbidden, readMeals, sumOf, writeMeals } from '../../shared/meals.ts';
+import { memoryForClaude, readMemory } from '../../shared/memory.ts';
 import { FACTS, plainText, readCoached, type Coached } from '../../shared/talk/coach.ts';
 import { nextDays, sayTime } from '../../shared/talk/words.ts';
 import { minutesOf } from '../../shared/times.ts';
@@ -48,6 +49,8 @@ export interface Trainee {
   plan: TrainingDay[] | null;
   log: string;
   meals: string;
+  /** What they told Atlas to remember. */
+  memory: string;
 }
 
 export function traineeOf({ notebook, settings }: Pick<Core, 'notebook' | 'settings'>, { said, before }: CoachTask, today: string): Trainee {
@@ -60,16 +63,18 @@ export function traineeOf({ notebook, settings }: Pick<Core, 'notebook' | 'setti
     body,
     targets: targetsFor(body),
     plan: plan?.days ?? null,
+    memory: memoryForClaude(readMemory(notes, settings.value)).join('\n'),
     log: readLog(notes, settings.value).filter(({ day }) => day >= since).slice(0, 40).map(writeLogged).join('\n'),
     meals: readMeals(notes, settings.value).slice(0, 1).map(({ day, meals }) => `${day ?? 'Without a day'}:\n${writeMeals(meals)}`).join('\n'),
   };
 }
 
-export function coachPrompt({ said, before }: CoachTask, { body, targets, plan, log, meals }: Trainee, now: Date): string {
+export function coachPrompt({ said, before }: CoachTask, { body, targets, plan, log, meals, memory }: Trainee, now: Date): string {
   const mark = randomBytes(8).toString('hex');
   const block = (words: string): string => `<material mark="${mark}">\n${words}\n</material mark="${mark}">`;
   const today = toDay(now);
   const parts = [`It is ${nextDays(today, 1)[0]!}, ${sayTime(minutesOf(now))}. The next days: ${nextDays(today, 8).slice(1).join(', ')}.`, `What is known about them:\n\n${block(describeBody(body))}`];
+  if (memory) parts.push(`They told you before:\n\n${block(memory)}`);
   parts.push(targets ? `The targets for a day: ${targets.kcal} kcal, ${targets.protein[0]} to ${targets.protein[1]} g of protein. They would stay the same at about ${targets.stay} kcal.${targets.careful ? `\nCareful: ${targets.careful}` : ''}` : 'There are no targets yet, because their weight or height is not known.');
   if (plan) parts.push(`The training plan they follow now:\n\n${block(writeTraining(plan))}`);
   if (log) parts.push(`What they did in the last four weeks:\n\n${block(log)}`);

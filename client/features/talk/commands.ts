@@ -2,6 +2,7 @@ import { briefing, saySkip, type Line } from '../../../shared/talk/briefing.ts';
 import { sayUsage } from '../../../shared/talk/usage.ts';
 import { saySpent } from '../../../shared/expenses.ts';
 import { sayMeals } from '../../../shared/meals.ts';
+import { sayMemory, toYou } from '../../../shared/memory.ts';
 import { money } from '../../../shared/money.ts';
 import { nextPayment, priceText, soonestFirst, totalsOf, yearly } from '../../../shared/subscriptions.ts';
 import { nextAim, planOn } from '../../../shared/training.ts';
@@ -18,7 +19,7 @@ import { listed, onDay, sayDay, sayTime, sayWait } from '../../../shared/talk/wo
 import { go, type Route } from '../../app/router.ts';
 import { today } from '../../lib/time.ts';
 import { calendarOf, meetingNotesFor, nextThing, whatIsOn } from '../../store/calendar.ts';
-import { copyMeals, expensesOf, followPlan, homeCurrency, logOf, mealsOf, otherPlan, plansOf, saveBody } from '../../store/life.ts';
+import { copyMeals, dropFact, expensesOf, followPlan, homeCurrency, logOf, mealsOf, memoryOf, otherPlan, plansOf, saveBody } from '../../store/life.ts';
 import { subscriptionsOf } from '../../store/records.ts';
 import { light } from '../../store/day.ts';
 import { factsOf } from '../start/facts.ts';
@@ -47,7 +48,7 @@ export interface Told {
 export function known(): Known {
   const state = useVault.getState();
   const now = today();
-  return { today: now, currency: homeCurrency(), mealDays: mealsOf(state).flatMap(({ day }) => day ?? []), trains: plansOf(state).some(({ active }) => active), areas: state.settings.areas, steps: allSteps(calendarOf(state, now)), noteNamed, setups: state.settings.talk.setups, apps: appNames(), chrome: state.settings.talk.chrome };
+  return { today: now, currency: homeCurrency(), mealDays: mealsOf(state).flatMap(({ day }) => day ?? []), trains: plansOf(state).some(({ active }) => active), memory: memoryOf(state), areas: state.settings.areas, steps: allSteps(calendarOf(state, now)), noteNamed, setups: state.settings.talk.setups, apps: appNames(), chrome: state.settings.talk.chrome };
 }
 
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
@@ -274,6 +275,20 @@ export async function carryOut(commands: Command[]): Promise<Told> {
       case 'usage':
         said.push(sayUsage(await api.talkUsage(), today()));
         break;
+      case 'remember':
+        if (command.text === null) said.push("Better not. I keep what you tell me in a plain note, and that is no place for passwords or card numbers.");
+        else outcomes.push(await save({ do: 'remember', text: command.text }));
+        break;
+      case 'forget':
+        if (command.facts.length > 1) said.push(`That fits ${command.facts.length} things: ${listed(command.facts.slice(0, 4).map(({ text }) => toYou(text)))}. Say a bit more of the one you mean.`);
+        else outcomes.push(await doneAs(dropFact(command.facts[0]!), 'Forgotten'));
+        break;
+      case 'recall': {
+        const facts = memoryOf(useVault.getState());
+        said.push(sayMemory(facts, command.about));
+        if (facts.length) links.push({ label: 'What I remember', to: { view: 'note', path: facts.at(-1)!.path } });
+        break;
+      }
       case 'next':
         said.push(command.only ? sayNextEvent() : sayNext());
         light('events');

@@ -219,7 +219,7 @@ export function routineLines(body: string, before = 0): RoutineLine[] {
 
 const typeIn = (props: Record<string, unknown>): string => (typeof props.type === 'string' ? props.type.trim().toLowerCase() : '');
 /** Notes that are read line by line. */
-const LISTS = new Set(['expenses', 'training', 'training log', 'meals']);
+const LISTS = new Set(['expenses', 'training', 'training log', 'meals', 'memory']);
 
 export interface ParseInput {
   path: string;

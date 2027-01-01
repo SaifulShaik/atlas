@@ -34,7 +34,7 @@ describe('what goes straight to the coach', () => {
 
 const daysOf = (text: string) => readTraining([parseNote({ path: 'P.md', content: `---\ntype: training\n---\n\n${text}`, created: 0, modified: 0, rev: '', areas: [] })], DEFAULT_SETTINGS)[0]!.days;
 const nothing = { plans: [], because: '', meals: null, facts: {} };
-const trainee: Trainee = { body: NOBODY, targets: null, plan: null, log: '', meals: '' };
+const trainee: Trainee = { body: NOBODY, targets: null, plan: null, log: '', meals: '', memory: '' };
 
 describe('the check of a plan', () => {
   const thin = daysOf('## Monday: Push\n\n- Bench press: 4 x 6-8\n\n## Friday: Legs\n\n- Leg press: 4 x 8-12\n');

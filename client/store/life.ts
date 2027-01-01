@@ -1,8 +1,9 @@
 import { bodyOf, type Body } from '../../shared/body.ts';
 import { isSameExpense, readExpenses, sayExpense, writeExpense, type Expense, type ExpenseText } from '../../shared/expenses.ts';
+import { MEMORY, readMemory, toYou, type Fact } from '../../shared/memory.ts';
 import { readMeals, writeMeals, type DayOfMeals, type Meal } from '../../shared/meals.ts';
 import { join, safeTitle } from '../../shared/paths.ts';
-import { changeProps, type Change } from '../../shared/records.ts';
+import { changeProps, isOfType, type Change } from '../../shared/records.ts';
 import type { Coached, Plan } from '../../shared/talk/coach.ts';
 import { sayDay } from '../../shared/talk/words.ts';
 import { readLog, readTraining, WEIGHT, writeLogged, writeTraining, type Logged, type Training } from '../../shared/training.ts';
@@ -23,6 +24,7 @@ export const plansOf = lastOf(({ notes, settings }): Training[] => readTraining(
 export const logOf = lastOf(({ notes, settings }) => readLog(notes.values(), settings));
 export const mealsOf = lastOf(({ notes, settings }): DayOfMeals[] => readMeals(notes.values(), settings));
 export const bodyIn = lastOf(({ notes, settings }) => bodyOf(notes.values(), settings));
+export const memoryOf = lastOf(({ notes, settings }): Fact[] => readMemory(notes.values(), settings));
 export const useExpenses = (): Expense[] => useVault((state) => expensesOf(state));
 export const usePlans = (): Training[] => useVault((state) => plansOf(state));
 export const useLog = (): ReturnType<typeof logOf> => useVault((state) => logOf(state));
@@ -75,6 +77,14 @@ const dropLine = (path: NotePath, line: number, raw: string): Promise<Undo> =>
     return lines.join('\n');
   });
 export const removeExpense = async (one: Expense): Promise<Done> => ({ message: `Removed ${sayExpense(one, today())}.`, path: one.path, undo: await dropLine(one.path, one.line, one.raw) });
+
+/** Keeps something for good, until they say "forget that". */
+export const addFact = (text: string): Promise<{ path: NotePath; undo: Undo }> => {
+  const state = useVault.getState();
+  const [there] = [...state.notes.values()].filter((note) => isOfType(note, 'memory', state.settings));
+  return addLines(there ? there.folder : state.settings.folders.daily, there?.title ?? MEMORY, 'memory', [text]);
+};
+export const dropFact = async ({ path, line, text }: Fact): Promise<Done> => ({ message: `Okay, I forgot that ${toYou(text)}.`, path, undo: await dropLine(path, line, text) });
 
 export const logSets = (logged: Logged): Promise<{ path: NotePath; undo: Undo }> => addLines(FITNESS, 'Training log', 'training log', [writeLogged(logged)]);
 

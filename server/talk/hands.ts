@@ -55,17 +55,20 @@ export interface Job {
   soFar: string;
   /** Notes in Atlas that may be meant. */
   notes?: string[];
+  /** What they told Atlas to remember. A job on the web never gets it, because a page could ask for it. */
+  memory?: string[];
   /** What is in the calendar of the computer. */
   calendar: string;
 }
 
-export function jobPrompt({ said, before, soFar, calendar, notes, account }: Pick<Job, 'account' | 'said' | 'before' | 'soFar' | 'calendar' | 'notes'>, now: Date): string {
+export function jobPrompt({ said, before, soFar, calendar, notes, account, memory }: Pick<Job, 'memory' | 'account' | 'said' | 'before' | 'soFar' | 'calendar' | 'notes'>, now: Date): string {
   const mark = randomBytes(8).toString('hex');
   const block = (words: string): string => `<material mark="${mark}">\n${words}\n</material mark="${mark}">`;
   const today = toDay(now);
   const parts = [`It is ${nextDays(today, 1)[0]!}, ${sayTime(minutesOf(now))}. The next days: ${nextDays(today, 8).slice(1).join(', ')}.`];
   if (account) parts.push(`The mailbox they named: ${account.name}, ${account.address}. It opens at ${addressOf(account)}`);
   if (calendar) parts.push(`Already in their calendar, so don't give it again:\n\n${block(calendar)}`);
+  if (memory?.length) parts.push(`They told you about themselves:\n\n${block(memory.join('\n'))}`);
   if (notes?.length) parts.push(`Notes in Atlas with a name like that:\n\n${block(notes.join('\n'))}`);
   if (soFar) parts.push(`You have begun this job already. This is where you stopped:\n\n${block(soFar)}`);
   if (before) parts.push(`They said earlier in this conversation, for you to know what "it" and "that" are:\n\n${before}`);

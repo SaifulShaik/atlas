@@ -2,6 +2,7 @@ import type { AreaId, NotePath, Settings } from '../types.ts';
 import { readEvery, type Every } from '../cycles.ts';
 import { addDays, isDay } from '../dates.ts';
 import type { Severity } from '../defects.ts';
+import { asFact, LONGEST_FACT } from '../memory.ts';
 import { hasCardNumber, readCurrency } from '../money.ts';
 import { inFolder, isReserved, safeTitle } from '../paths.ts';
 import { EVERY_DAY, readDays, readRepeat, type Repeat, type Weekday } from '../repeats.ts';
@@ -27,6 +28,8 @@ export type Item =
   | { do: 'tick'; step: Step }
   | { do: 'note'; title: string; text: string; spot: Spot }
   | { do: 'add'; note: NotePath; text: string }
+  /** Something that stays true about them. */
+  | { do: 'remember'; text: string }
   /** Goes into the note of today. */
   | { do: 'learned'; text: string }
   | { do: 'folder'; spot: Spot }
@@ -186,6 +189,11 @@ export function readItem(value: unknown, ground: Ground): Item | null {
     case 'learned': {
       const text = line(from.text, 500);
       return own(text) ? { do: 'learned', text: capital(text) } : null;
+    }
+    case 'remember': {
+      const text = line(from.text, LONGEST_FACT);
+      const fact = own(text) ? asFact(text) : null;
+      return fact ? { do: 'remember', text: fact } : null;
     }
     case 'folder': {
       const spot = newFolder(from.name, from.in, ground, heard);
