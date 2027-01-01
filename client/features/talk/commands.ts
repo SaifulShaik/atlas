@@ -23,6 +23,7 @@ import { calendarOf, meetingNotesFor, nextThing, whatIsOn } from '../../store/ca
 import { copyMeals, dropFact, expensesOf, followPlan, homeCurrency, logOf, mealsOf, memoryOf, otherPlan, plansOf, saveBody } from '../../store/life.ts';
 import { subscriptionsOf } from '../../store/records.ts';
 import { updateSettings } from '../../store/actions.ts';
+import { useOrders } from '../../store/orders.ts';
 import { lookOutside } from '../../store/outside.ts';
 import { light } from '../../store/day.ts';
 import { factsOf } from '../start/facts.ts';
@@ -51,7 +52,7 @@ export interface Told {
 export function known(): Known {
   const state = useVault.getState();
   const now = today();
-  return { today: now, currency: homeCurrency(), mealDays: mealsOf(state).flatMap(({ day }) => day ?? []), trains: plansOf(state).some(({ active }) => active), memory: memoryOf(state), areas: state.settings.areas, steps: allSteps(calendarOf(state, now)), noteNamed, setups: state.settings.talk.setups, apps: appNames(), chrome: state.settings.talk.chrome };
+  return { today: now, currency: homeCurrency(), mealDays: mealsOf(state).flatMap(({ day }) => day ?? []), trains: plansOf(state).some(({ active }) => active), memory: memoryOf(state), orders: useOrders.getState().orders, areas: state.settings.areas, steps: allSteps(calendarOf(state, now)), noteNamed, setups: state.settings.talk.setups, apps: appNames(), chrome: state.settings.talk.chrome };
 }
 
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
@@ -299,6 +300,18 @@ export async function carryOut(commands: Command[]): Promise<Told> {
       case 'forget':
         if (command.facts.length > 1) said.push(`That fits ${command.facts.length} things: ${listed(command.facts.slice(0, 4).map(({ text }) => toYou(text)))}. Say a bit more of the one you mean.`);
         else outcomes.push(await doneAs(dropFact(command.facts[0]!), 'Forgotten'));
+        break;
+      case 'order':
+      case 'noOrder': {
+        const { addOrder, stopOrders } = await import('./orders.ts');
+        const { text, undo } = await (command.do === 'order' ? addOrder(command.order) : stopOrders(command.ids));
+        if (undo) outcomes.push({ saved: { where: 'By itself', what: command.do === 'order' ? command.order.say : 'Switched off', undo } });
+        said.push(text);
+        break;
+      }
+      case 'orders':
+        said.push((await import('./orders.ts')).sayOrders());
+        links.push({ label: 'What Atlas does by itself', to: { view: 'settings', section: 'talk' } });
         break;
       case 'weather':
         said.push(await sayTheWeather(command.ask));

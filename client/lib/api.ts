@@ -1,5 +1,6 @@
 import type { UsageLog } from '../../shared/talk/usage.ts';
 import type { City, Headline, Outside, Weather } from '../../shared/outside.ts';
+import type { Order } from '../../shared/talk/orders.ts';
 import type { JobEnd, JobEvent } from '../../shared/talk/jobs.ts';
 import type {
   MailAccount,
@@ -100,7 +101,7 @@ export async function talk(turn: { said: string; done: string }, onText: (text: 
 }
 
 /** Claude does something in the browser. `onStep` hears what. */
-export async function doJob(job: { on: 'web' | 'mac' | 'mail' | 'coach' | 'research'; hard: boolean; account?: MailAccount; yes: boolean; said: string; before: string; soFar: string; calendar: string }, onStep: (step: string) => void, signal: AbortSignal): Promise<JobEnd> {
+export async function doJob(job: { on: 'web' | 'mac' | 'mail' | 'coach' | 'research'; hard: boolean; account?: MailAccount; alone?: boolean; yes: boolean; said: string; before: string; soFar: string; calendar: string }, onStep: (step: string) => void, signal: AbortSignal): Promise<JobEnd> {
   let end: JobEnd | null = null;
   await listen<JobEvent>('/api/talk/job', job, signal, (event) => {
     if (event.type === 'step') onStep(event.text);
@@ -159,6 +160,8 @@ export const api = {
   weather: (city: string | null) => request<{ found: boolean; weather: Weather | null }>('POST', '/api/outside/weather', { body: { city } }),
   findCity: (name: string) => request<{ city: City | null }>('POST', '/api/outside/city', { body: { name } }),
   news: () => request<Headline[]>('POST', '/api/outside/news', { body: {} }),
+  orders: () => request<Order[]>('GET', '/api/orders'),
+  putOrders: (orders: Order[]) => request<Order[]>('PUT', '/api/orders', { body: { orders } }),
   endTalk: () => request<{ ok: true }>('DELETE', '/api/talk', { keepalive: true }),
 
   vault: () => request<Bootstrap>('GET', '/api/vault'),

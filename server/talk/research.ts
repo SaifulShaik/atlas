@@ -47,7 +47,7 @@ export async function doResearch({ said, before, soFar, isDeep }: Question, kind
   let isLate = false;
   try {
     if (signal.aborted) return;
-    const claude = startHands(file, { prompt: jobPrompt({ said, before, soFar, calendar: '' }, new Date()), rules, answer: isDeep ? REPORT : LOOK, cwd: own, allow: TOOLS_FOR_RESEARCH, deny: [], place: { on: 'research' }, model: isDeep ? 'opus' : 'haiku', budget: isDeep ? 2 : 0.3 }, (line) => {
+    const claude = startHands(file, { prompt: jobPrompt({ said, before, soFar, calendar: '', alone: !isDeep && !!soFar }, new Date()), rules, answer: isDeep ? REPORT : LOOK, cwd: own, allow: TOOLS_FOR_RESEARCH, deny: [], place: { on: 'research' }, model: isDeep ? 'opus' : 'haiku', budget: isDeep ? 2 : 0.3 }, (line) => {
       if (!stream.read(line)) claude.stop();
       const step = follow(line);
       if (step && step !== last) tell({ type: 'step', text: (last = step) });

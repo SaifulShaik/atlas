@@ -1,12 +1,14 @@
 import { Fragment } from 'react';
 import type { CheckIn } from '../../../shared/talk/checkin.ts';
 import { commandKeys } from '../../app/commands.ts';
-import { hasBuddy, hasHome, hasVoice, hasWindows } from '../../lib/macApp.ts';
+import { hasBuddy, hasDesk, hasHome, hasVoice, hasWindows } from '../../lib/macApp.ts';
 import { updateSettings } from '../../store/actions.ts';
 import { toggleTalk } from '../../store/ui.ts';
 import { useSettings } from '../../store/vault.ts';
 import { Button, Kbd, Switch, TextField } from '../../ui/index.ts';
 import { HomeSettings } from './Home.tsx';
+import { MemorySettings } from './Memory.tsx';
+import { OrderSettings } from './Orders.tsx';
 import { OutsideSettings } from './Outside.tsx';
 import { save } from './save.ts';
 import { SavedField } from './SavedField.tsx';
@@ -53,7 +55,9 @@ export function TalkSettings() {
           </Fragment>
         ))}
       </div>
+      {hasDesk() && <OrderSettings />}
       <OutsideSettings />
+      <MemorySettings />
       {hasHome() && <HomeSettings />}
       <AccountSettings />
       {hasWindows() && <ChromeSettings />}

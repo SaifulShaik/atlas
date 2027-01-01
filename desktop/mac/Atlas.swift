@@ -295,6 +295,12 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, Waking, WKNa
       self.tellPage(["kind": "timer", "text": text])
       return true
     }
+    keeper.tellOrder = { [weak self] in self?.tellBuddyPage(["do": "orders"]) }
+    keeper.show = { [weak self] text in
+      guard let self, !self.isAway else { return false }
+      self.buddy.note(text)
+      return true
+    }
     return keeper
   }
 
@@ -319,7 +325,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, Waking, WKNa
     // A screen that wakes up can still be locked.
     isAway = away || isLocked
     buddy.isAway = isAway
-    if isAway { stopTalking() } else { showGreeting() }
+    if isAway { stopTalking() } else { showGreeting(); keeper.tellWaiting() }
     followWaking()
   }
 

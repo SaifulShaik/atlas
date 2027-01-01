@@ -19,7 +19,7 @@ import { useVault } from '../../store/vault.ts';
 import { toast, useUi } from '../../store/ui.ts';
 import { addAll, save, type Saved } from './save.ts';
 import { keepForLater } from './mute.ts';
-import { appNames, launch } from './windows.ts';
+import { appNames, findApps, launch } from './windows.ts';
 
 /** A job goes on while the person does something else, also when the conversation is closed. There is one at a time. */
 export const useJob = create<{ step: string | null }>()(() => ({ step: null }));
@@ -119,6 +119,45 @@ async function keepReport(report: NonNullable<JobEnd['report']>): Promise<Saved[
   const outcome = await save({ do: 'note', title: report.title, text: reportNote(report, report.day), spot: { folder: 'Research', isNew: false } });
   if ('failed' in outcome) throw new Error(outcome.failed);
   return 'saved' in outcome ? [outcome.saved] : [];
+}
+
+/** Where something is looked up when nobody is there to choose. */
+function placeFor(said: string): How | string {
+  if (/\b(?:e-?mails?|mails?|inbox|mailbox)\b/i.test(said)) {
+    const accounts = useVault.getState().settings.talk.accounts;
+    const account = accounts.length > 1 ? accountNamed(said) : accounts[0];
+    if (account) return { on: 'mail', hard: true, account };
+    return accounts.length ? `Say which mailbox: ${accounts.map(({ name }) => name).join(' or ')}.` : 'Tell me first which mailboxes you have. Add them in Settings, Talk, under Your email.';
+  }
+  if (/\b(?:files?|folders?|downloads|desktop|documents?)\b/i.test(said)) return { on: 'mac', hard: false };
+  // A site where they are signed in, or the open web.
+  return { on: /\bmy\b|\b[\w-]+\.(?:com|ca|org|net|edu|io)\b/i.test(said) ? 'web' : 'research', hard: false };
+}
+
+/** Why words cannot be done without anybody there, or null. */
+export const aloneProblem = (said: string): string | null => {
+  const place = placeFor(said);
+  return typeof place === 'string' ? place : null;
+};
+
+/** Looks something up while nobody is there, and gives what there is to say. It saves and changes nothing. */
+export async function doAlone(said: string, last: string): Promise<string> {
+  const how = placeFor(said);
+  if (typeof how === 'string') return how;
+  if (running) throw new Error('Another job was running.');
+  const stop = (running = new AbortController());
+  useJob.setState({ step: 'Starting' });
+  try {
+    if (how.on === 'web' || how.on === 'mail') {
+      await findApps();
+      if (appNames().includes('Google Chrome')) await launch(['Google Chrome']);
+    }
+    const end = await doJob({ ...how, alone: true, yes: false, said, before: '', soFar: last, calendar: '' }, (step) => useJob.setState({ step }), stop.signal);
+    return [end.answer, end.question].filter(Boolean).join(' ');
+  } finally {
+    if (running === stop) running = null;
+    useJob.setState({ step: null });
+  }
 }
 
 /** Files on this computer that are different now. */

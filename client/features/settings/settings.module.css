@@ -359,6 +359,23 @@
   width: 100%;
 }
 
+.aloud,
+.pair {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.aloud {
+  margin-top: var(--s2);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.pair {
+  flex: none;
+}
+
 .feeds {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));

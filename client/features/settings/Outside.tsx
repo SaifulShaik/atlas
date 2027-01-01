@@ -59,7 +59,7 @@ export function OutsideSettings() {
         <legend>Headlines for the morning</legend>
         {FEEDS.map(({ id, name: label }) => (
           <label key={id}>
-            <Check label={label} checked={news.includes(id)} onChange={({ target }) => void updateSettings({ talk: { news: target.checked ? [...news, id] : news.filter((one) => one !== id) } })} />
+            <Check label={label} checked={news.includes(id)} onChange={({ target: { checked } }) => void updateSettings({ talk: { news: checked ? [...news, id] : news.filter((one) => one !== id) } })} />
             <span aria-hidden>{label}</span>
           </label>
         ))}

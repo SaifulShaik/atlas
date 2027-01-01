@@ -150,6 +150,10 @@ export const deskApp = {
   alarm: (text: string, at: Date) => atDesk<{ id: number | null }>({ do: 'alarm', text: text.slice(0, 200), at: at.getTime() }).then(({ id }) => id),
   /** Null removes all of them. */
   noAlarm: (id: number | null) => atDesk({ do: 'noAlarm', id }),
+  /** When to send the wish "orders". Null for never. */
+  nextOrder: (at: number | null) => atDesk({ do: 'nextOrder', at }),
+  /** Shows the sentences beside other apps, and says them when `aloud`. Behind a locked screen it waits. */
+  tell: (lines: string[], aloud: boolean) => atDesk({ do: 'tell', lines: lines.slice(0, 40), aloud }),
   /** In percent. Null for a loudspeaker with a knob of its own. */
   volume: () => atDesk<{ level: number | null }>({ do: 'volume' }).then(({ level }) => level),
   setVolume: (to: number) => atDesk<{ level: number | null }>({ do: 'setVolume', to }).then(({ level }) => level),
@@ -160,7 +164,7 @@ export const deskApp = {
 export type BuddyMode = 'always' | 'talk' | 'never';
 /** What the figure asks of the page: words somebody said or typed next to it, or a click. */
 export interface BuddyWish {
-  do: 'call' | 'say' | 'listen' | 'quiet' | 'stop' | 'undo' | 'window' | 'close';
+  do: 'call' | 'say' | 'listen' | 'quiet' | 'stop' | 'undo' | 'window' | 'close' | 'orders';
   words?: string;
 }
 export const hasBuddy = (): boolean => !isSideWindow && !!wayTo('atlasBuddy');

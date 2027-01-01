@@ -29,6 +29,9 @@ export const EYES = HANDS.filter((name) => !/(?:computer|form_input|browser_batc
 /** What a job on this computer can use. Every call passes server/talk/guard.ts first. */
 export const TOOLS_ON_MAC = ['Read', 'Edit', 'Write', 'Glob', 'Grep', 'Bash'];
 
+/** Without anybody there it cannot change a file or run a program. */
+const LOOKS_ON_MAC = ['Read', 'Glob', 'Grep'];
+
 const LONGEST = 20 * 60_000;
 const NO_CHROME = "I can't reach Chrome. Open it, and check that the Claude extension is installed there and signed in.";
 const text = { type: 'string' };
@@ -46,6 +49,8 @@ export interface Job {
   account?: MailAccount;
   /** Worth the large model. The small one does the rest for a fraction, and passes on what it cannot do. */
   hard: boolean;
+  /** Nobody is there. It only looks and tells, and asks nothing. */
+  alone?: boolean;
   /** They said yes to what was asked before. */
   yes: boolean;
   said: string;
@@ -61,7 +66,7 @@ export interface Job {
   calendar: string;
 }
 
-export function jobPrompt({ said, before, soFar, calendar, notes, account, memory }: Pick<Job, 'memory' | 'account' | 'said' | 'before' | 'soFar' | 'calendar' | 'notes'>, now: Date): string {
+export function jobPrompt({ said, before, soFar, calendar, notes, account, memory, alone }: Pick<Job, 'alone' | 'memory' | 'account' | 'said' | 'before' | 'soFar' | 'calendar' | 'notes'>, now: Date): string {
   const mark = randomBytes(8).toString('hex');
   const block = (words: string): string => `<material mark="${mark}">\n${words}\n</material mark="${mark}">`;
   const today = toDay(now);
@@ -70,7 +75,9 @@ export function jobPrompt({ said, before, soFar, calendar, notes, account, memor
   if (calendar) parts.push(`Already in their calendar, so don't give it again:\n\n${block(calendar)}`);
   if (memory?.length) parts.push(`They told you about themselves:\n\n${block(memory.join('\n'))}`);
   if (notes?.length) parts.push(`Notes in Atlas with a name like that:\n\n${block(notes.join('\n'))}`);
-  if (soFar) parts.push(`You have begun this job already. This is where you stopped:\n\n${block(soFar)}`);
+  if (alone) parts.push('They asked for this to be done again and again, and nobody is there now. Only look and tell: change, send, book and delete nothing. Leave "question" empty.');
+  if (alone && soFar) parts.push(`This is what you told them the last time. Say only what is new since then, and if nothing is, say that in one short sentence:\n\n${block(soFar)}`);
+  else if (soFar) parts.push(`You have begun this job already. This is where you stopped:\n\n${block(soFar)}`);
   if (before) parts.push(`They said earlier in this conversation, for you to know what "it" and "that" are:\n\n${before}`);
   parts.push(`They say:\n\n${said}`);
   return parts.join('\n\n');
@@ -79,7 +86,9 @@ export function jobPrompt({ said, before, soFar, calendar, notes, account, memor
 /** Does one job. Ends early when `signal` does. */
 export async function doJob(job: Job, { kind, path: notes }: { kind: WorkspaceKind; path: string }, tell: (event: JobEvent) => void, signal: AbortSignal): Promise<void> {
   const isDone = await attempt(job, kind, notes, tell, signal);
-  if (!isDone && !signal.aborted) await attempt({ ...job, hard: true }, kind, notes, tell, signal);
+  if (isDone || signal.aborted) return;
+  if (job.alone) return tell({ type: 'problem', text: "I couldn't do that by only looking. Ask me for it when you are here." });
+  await attempt({ ...job, hard: true }, kind, notes, tell, signal);
 }
 
 /** False when the small model could not do it, and the large one should. */
@@ -103,7 +112,7 @@ async function attempt(job: Job, kind: WorkspaceKind, notes: string, tell: (even
   const step = (words: string | null): void => {
     if (words && words !== last) tell({ type: 'step', text: (last = words) });
   };
-  const allow = on === 'mac' ? TOOLS_ON_MAC : hard ? HANDS : EYES;
+  const allow = on === 'mac' ? (job.alone ? LOOKS_ON_MAC : TOOLS_ON_MAC) : hard ? HANDS : EYES;
   const deny = on === 'mac' ? SECRET_RULES : [...NOT_HANDS, ...HANDS.filter((name) => !allow.includes(name))];
   const stream = new ClaudeStream({ vault: own ?? os.homedir(), skill: null, tools: on === 'mac' ? TOOLS_ON_MAC : [...HANDS, ...NOT_HANDS], onStep: () => {} });
   let isLate = false;

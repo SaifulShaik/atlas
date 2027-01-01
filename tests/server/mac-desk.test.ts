@@ -35,8 +35,14 @@ describe.skipIf(process.platform !== 'darwin' || !existsSync(SWIFT))('the desk',
     expect(run('add -5 Past', 'add 9999999 Far')).toEqual(['refused', 'refused']);
   });
 
+  it('asks the page once for what is due, however late, and says none of it', () => {
+    expect(run('orderIn 60', 'next', 'order?', 'add 100 Tea', 'wait 60', 'order?', 'order?', 'next')).toEqual(['60', 'not yet', 'added 1', '', 'due', 'not yet', '40']);
+    expect(run('orderIn 60', 'restart', 'wait 99999', 'order?', 'orderIn', 'next')).toEqual(['', 'due', 'none']);
+  });
+
   it('takes only orders that are complete', () => {
     expect(run('order {"do":"setVolume","to":50}', 'order {"do":"setVolume","to":900}', 'order {"do":"alarm","text":"","at":1}', 'order {"do":"noAlarm"}', 'order {"do":"noAlarm","id":null}', 'order {"do":"shell"}')).toEqual(['setVolume(50)', 'refused', 'refused', 'refused', 'noAlarm(nil)', 'refused']);
+    expect(run('order {"do":"tell","lines":["One.",""],"aloud":false}', 'order {"do":"tell","lines":[],"aloud":true}', 'order {"do":"tell","lines":"x","aloud":true}', 'order {"do":"nextOrder","at":null}', 'order {"do":"nextOrder"}')).toEqual(['tell(lines: ["One."], aloud: false)', 'refused', 'refused', 'nextOrder(nil)', 'refused']);
     expect(['fine', 'none']).toContain(run('level')[0]);
   });
 });

@@ -6,7 +6,7 @@ import { startPlugins, usePlugins } from '../features/plugins/host.ts';
 import { useWorkspaceCommands } from '../features/workspaces/commands.ts';
 import { cx } from '../lib/cx.ts';
 import { ON_PHONE } from '../lib/phone.ts';
-import { buddyApp, hasBuddy, hasHome, hasWindows, isSideWindow, windowsApp, type BuddyWish } from '../lib/macApp.ts';
+import { buddyApp, hasBuddy, hasDesk, hasHome, hasWindows, isSideWindow, windowsApp, type BuddyWish } from '../lib/macApp.ts';
 import { callTalk, openCapture, openPalette, toggleSidebar, toggleTalk, useUi } from '../store/ui.ts';
 import { useVault } from '../store/vault.ts';
 import { AREAS_VIEW, DEFECTS_VIEW, greet, useWorkspaces } from '../store/workspaces.ts';
@@ -56,6 +56,8 @@ function Shell() {
     const hear = (event: Event): void => void import('../features/talk/buddy.ts').then(({ obey }) => obey((event as CustomEvent<BuddyWish>).detail));
     addEventListener('atlas:buddy', hear);
     void buddyApp.ready();
+    // What was due while Atlas was closed.
+    if (hasDesk()) void import('../features/talk/orders.ts').then(({ followOrders }) => followOrders());
     return () => removeEventListener('atlas:buddy', hear);
   }, []);
   // Somebody came home. The Mac has said hello, and the conversation goes on here.

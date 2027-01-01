@@ -18,9 +18,21 @@ struct Alarms {
   static let longest: TimeInterval = 8 * 24 * 3600
 
   private(set) var all: [Alarm]
-  init(_ all: [Alarm] = []) { self.all = all.sorted { $0.at < $1.at } }
+  /// When the page wants to be asked what it has to do by itself. It is never too late for that, the page decides.
+  var order: Date?
+  init(_ all: [Alarm] = [], order: Date? = nil) {
+    self.all = all.sorted { $0.at < $1.at }
+    self.order = order
+  }
 
-  var next: Date? { all.first?.at }
+  var next: Date? { [all.first?.at, order].compactMap { $0 }.min() }
+
+  /// True once for each time.
+  mutating func takeOrder(_ now: Date) -> Bool {
+    guard let at = order, at <= now else { return false }
+    order = nil
+    return true
+  }
 
   /// Nil when it lies in the past, too far away, or when there are too many.
   mutating func add(_ text: String, at: Date, now: Date) -> Int? {
@@ -43,18 +55,25 @@ struct Alarms {
 /// Keeps the alarms over a restart, and rings them.
 final class Timekeeper {
   private static let key = "Alarms"
+  private static let orderKey = "NextOrder"
   private let store = UserDefaults.standard
   private let mouth: Mouth
   private var alarms: Alarms
   private var timer: Timer?
   private var activity: NSObjectProtocol?
 
+  /// Asks the page to do what is due.
+  var tellOrder: () -> Void = {}
+  /// Shows something beside other apps. False while nobody can see it, and then it waits.
+  var show: (String) -> Bool = { _ in true }
+  private var waiting: [(lines: [String], aloud: Bool)] = []
+
   /// In a conversation the page says it, so that two voices never talk at once. False when nobody did.
   var tellTalk: (String) -> Bool = { _ in false }
 
   init(mouth: Mouth) {
     self.mouth = mouth
-    alarms = Alarms(store.data(forKey: Timekeeper.key).flatMap { try? JSONDecoder().decode([Alarm].self, from: $0) } ?? [])
+    alarms = Alarms(store.data(forKey: Timekeeper.key).flatMap { try? JSONDecoder().decode([Alarm].self, from: $0) } ?? [], order: store.object(forKey: Timekeeper.orderKey) as? Date)
   }
 
   func start() { follow() }
@@ -77,15 +96,39 @@ final class Timekeeper {
     keep()
   }
 
+  func setOrder(_ at: Date?) {
+    alarms.order = at
+    keep()
+  }
+
+  /// What came of something Atlas did by itself.
+  func tell(_ lines: [String], aloud: Bool) {
+    guard show(lines.joined(separator: " ")) else {
+      waiting = Array((waiting + [(lines, aloud)]).suffix(5))
+      return
+    }
+    if aloud { lines.forEach(mouth.say) }
+  }
+
+  /// Somebody is back in front of the screen.
+  func tellWaiting() {
+    let all = waiting
+    waiting = []
+    guard !all.isEmpty else { return }
+    tell(all.flatMap(\.lines), aloud: all.contains(where: \.aloud))
+  }
+
   private func keep() {
     store.set(try? JSONEncoder().encode(alarms.all), forKey: Timekeeper.key)
+    store.set(alarms.order, forKey: Timekeeper.orderKey)
     follow()
   }
 
   private func follow() {
     timer?.invalidate()
     timer = nil
-    keepAwake(alarms.next.map { $0.timeIntervalSinceNow < 12 * 3600 } ?? false)
+    // The page catches up on its own things after a sleep, so only an alarm keeps the Mac awake.
+    keepAwake((alarms.all.first?.at).map { $0.timeIntervalSinceNow < 12 * 3600 } ?? false)
     guard let next = alarms.next else { return }
     let timer = Timer(fire: max(next, Date()), interval: 0, repeats: false) { [weak self] _ in self?.ring() }
     self.timer = timer
@@ -94,7 +137,9 @@ final class Timekeeper {
 
   private func ring() {
     let texts = alarms.ring(Date())
+    let isOrder = alarms.takeOrder(Date())
     keep()
+    if isOrder { tellOrder() }
     guard !texts.isEmpty else { return }
     let text = texts.joined(separator: " ")
     NSSound(named: "Glass")?.play()
@@ -163,6 +208,9 @@ enum DeskOrder: Equatable {
   case alarm(text: String, at: Date)
   /// Nil removes all of them.
   case noAlarm(Int?)
+  /// Nil is never.
+  case nextOrder(Date?)
+  case tell(lines: [String], aloud: Bool)
   case volume
   case setVolume(Int)
   case mute(Bool)
@@ -177,6 +225,13 @@ enum DeskOrder: Equatable {
     case "noAlarm":
       if body["id"] is NSNull { return .noAlarm(nil) }
       return (body["id"] as? Int).map { .noAlarm($0) }
+    case "nextOrder":
+      if body["at"] is NSNull { return .nextOrder(nil) }
+      return (body["at"] as? Double).flatMap { $0.isFinite ? .nextOrder(Date(timeIntervalSince1970: $0 / 1000)) : nil }
+    case "tell":
+      guard let raw = body["lines"] as? [String], raw.count <= 40, let aloud = body["aloud"] as? Bool else { return nil }
+      let lines = raw.compactMap { Line.clean($0) }.filter { !$0.isEmpty }
+      return lines.isEmpty ? nil : .tell(lines: lines, aloud: aloud)
     case "volume": return .volume
     case "setVolume": return (body["to"] as? Int).flatMap { (0...100).contains($0) ? .setVolume($0) : nil }
     case "mute": return (body["on"] as? Bool).map { .mute($0) }
@@ -207,6 +262,12 @@ final class DeskBridge: NSObject, WKScriptMessageHandlerWithReply {
     case .alarm(let text, let at): replyHandler(["id": keeper.add(text, at: at).map { $0 as Any } ?? NSNull()], nil)
     case .noAlarm(let id):
       keeper.remove(id)
+      replyHandler([:], nil)
+    case .nextOrder(let at):
+      keeper.setOrder(at)
+      replyHandler([:], nil)
+    case .tell(let lines, let aloud):
+      keeper.tell(lines, aloud: aloud)
       replyHandler([:], nil)
     case .volume: answer(Speaker.level)
     case .setVolume(let percent): answer(Speaker.set(percent))

@@ -7,6 +7,7 @@ import { memoryForClaude, readMemory } from '../../shared/memory.ts';
 import { doJob } from '../talk/hands.ts';
 import { doResearch } from '../talk/research.ts';
 import { notesMeant, type JobEvent } from '../../shared/talk/jobs.ts';
+import { getOrders, putOrders } from '../orders.ts';
 import { badRequest, readJson, type Router } from '../http.ts';
 
 /** Long enough for ten minutes of talking. */
@@ -53,9 +54,11 @@ export default (router: Router): Router =>
       const send = (event: JobEvent): void => void (res.writableEnded || res.destroyed || res.write(`${JSON.stringify(event)}\n`));
       if (body.on === 'coach') await doCoach({ said, before: text(body.before).slice(-4000) }, core, send, stop.signal);
       else if (body.on === 'research') await doResearch({ said, before: text(body.before).slice(-4000), soFar: text(body.soFar).slice(0, 4000), isDeep: body.hard === true }, info.kind, send, stop.signal);
-      else await doJob({ memory: body.on === 'mac' ? memoryForClaude(readMemory(notebook.list(), core.settings.value)) : [], notes: body.on === 'mac' ? notesMeant(`${text(body.before).slice(-300)} ${said}`, notebook.list()) : [], on: body.on === 'mac' || body.on === 'mail' ? body.on : 'web', account: body.on === 'mail' ? core.settings.value.talk.accounts.find(({ address }) => address === (body.account as { address?: unknown } | undefined)?.address) : undefined, hard: body.on === 'mail' || body.hard === true, yes: body.yes === true, said, before: text(body.before).slice(-4000), soFar: text(body.soFar).slice(0, 4000), calendar: text(body.calendar).slice(0, 8000) }, info, send, stop.signal);
+      else await doJob({ memory: body.on === 'mac' ? memoryForClaude(readMemory(notebook.list(), core.settings.value)) : [], notes: body.on === 'mac' ? notesMeant(`${text(body.before).slice(-300)} ${said}`, notebook.list()) : [], on: body.on === 'mac' || body.on === 'mail' ? body.on : 'web', account: body.on === 'mail' ? core.settings.value.talk.accounts.find(({ address }) => address === (body.account as { address?: unknown } | undefined)?.address) : undefined, alone: body.alone === true, hard: body.on === 'mail' || body.hard === true, yes: body.yes === true, said, before: text(body.before).slice(-4000), soFar: text(body.soFar).slice(0, 4000), calendar: text(body.calendar).slice(0, 8000) }, info, send, stop.signal);
       res.end();
     })
+    .get('/api/orders', (_req, _res, { info }) => getOrders(info.path))
+    .put('/api/orders', async (req, _res, { info }) => putOrders(info.path, (await readJson<{ orders?: unknown }>(req.raw)).orders))
     .delete('/api/talk', async (_req, _res, { talk }) => {
       await talk.end();
       return { ok: true };

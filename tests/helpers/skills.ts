@@ -197,7 +197,8 @@ else (async () => {
   if (scenario.kind === 'old') { console.error("error: unknown option '--restricted'"); process.exit(1); }
   const tools = [...args[args.indexOf('--tools') + 1].split(',').filter(Boolean), 'StructuredOutput', ...(scenario.kind === 'extra-tool' ? ['Bash'] : []), ...(args.includes('--strict-mcp-config') || !scenario.world ? [] : OFFERED.filter((name) => !valuesOf('--disallowedTools').includes(name) && !(scenario.world.signIn ?? []).some((one) => name.includes(one.replace(' ', '_')))))];
   await say({ type: 'system', subtype: 'init', tools, mcp_servers: scenario.world ? ['Notion', 'Google Drive'].map((name) => ({ name: 'claude.ai ' + name, status: scenario.world.signIn?.includes(name) ? 'needs-auth' : 'connected' })) : [] });
-  if (args.includes('--settings')) {
+  // A job on this computer has settings too. Those send every call through a check.
+  if (args.includes('--settings') && !args[args.indexOf('--settings') + 1].includes('PreToolUse')) {
     if (!valuesOf('--allowedTools').length) await wait(60000);
     const output = await readSource(prompt, tools);
     await end({ structured_output: scenario.answer.pages ? scenario.answer : args.includes('--json-schema') ? output : undefined });

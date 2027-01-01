@@ -6,6 +6,7 @@ import type { CheckIn } from './checkin.ts';
 import type { ChromeProfile } from '../types.ts';
 import { isNews, readCity, readWeather, type WeatherQuestion } from '../outside.ts';
 import { readMemoryCommand, type Fact, type MemoryCommand } from '../memory.ts';
+import { readOrder, type Order, type OrderCommand } from './orders.ts';
 import { readDesk, type DeskCommand } from './desk.ts';
 import { profileNamed } from './chrome.ts';
 import { appNamed, readSearch, siteNamed, type SearchSite } from './apps.ts';
@@ -63,6 +64,7 @@ export type Command =
   | { do: 'free'; day: string; start: number | null }
   | DeskCommand
   | MemoryCommand
+  | OrderCommand
   | { do: 'weather'; ask: WeatherQuestion }
   | { do: 'news' }
   /** Where they live, for the weather. */
@@ -112,6 +114,8 @@ export interface Known {
   trains?: boolean;
   /** What Atlas was told to remember. */
   memory?: Fact[];
+  /** What Atlas does by itself. */
+  orders?: Order[];
   areas: { id: AreaId; name: string }[];
   /** Steps of today's routine. */
   steps: Step[];
@@ -148,6 +152,9 @@ export function understand(text: string, known: Known): Command[] | null {
   if (!words || words.split(' ').length > MOST_WORDS) return null;
   const setup = madeSetup(words, known) ?? usedSetup(words, known);
   if (setup) return setup;
+  // All of it belongs to the order, also when it names two things.
+  const order = readOrder(words, known.orders ?? []);
+  if (order) return [order];
   const commands: Command[] = [];
   for (const part of words.split(SPLIT).map(core).filter(Boolean)) {
     const found = one(part, known);
