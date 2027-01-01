@@ -359,6 +359,46 @@
   width: 100%;
 }
 
+.checks {
+  display: grid;
+  gap: var(--s3);
+  width: 100%;
+  max-width: 34rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checks li {
+  display: flex;
+  gap: var(--s3);
+}
+
+.checks svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--text-3);
+}
+
+.checks [data-state='works'] svg {
+  color: var(--ok);
+}
+
+.checks [data-state='broken'] svg {
+  color: var(--danger);
+}
+
+.checks em {
+  margin-left: var(--s2);
+  color: var(--text-2);
+  font-style: normal;
+}
+
+.checks small {
+  display: block;
+  color: var(--text-2);
+}
+
 .aloud,
 .pair {
   display: flex;

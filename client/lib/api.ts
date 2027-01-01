@@ -1,5 +1,6 @@
 import type { UsageLog } from '../../shared/talk/usage.ts';
 import type { City, Headline, Outside, Weather } from '../../shared/outside.ts';
+import type { Check } from '../../shared/talk/checkup.ts';
 import type { Order } from '../../shared/talk/orders.ts';
 import type { JobEnd, JobEvent } from '../../shared/talk/jobs.ts';
 import type {
@@ -160,6 +161,9 @@ export const api = {
   weather: (city: string | null) => request<{ found: boolean; weather: Weather | null }>('POST', '/api/outside/weather', { body: { city } }),
   findCity: (name: string) => request<{ city: City | null }>('POST', '/api/outside/city', { body: { name } }),
   news: () => request<Headline[]>('POST', '/api/outside/news', { body: {} }),
+  checkup: () => request<Check[]>('GET', '/api/checkup'),
+  /** One answer more that needed no Claude. */
+  countFree: () => request('POST', '/api/talk/free', { body: {} }),
   orders: () => request<Order[]>('GET', '/api/orders'),
   putOrders: (orders: Order[]) => request<Order[]>('PUT', '/api/orders', { body: { orders } }),
   endTalk: () => request<{ ok: true }>('DELETE', '/api/talk', { keepalive: true }),

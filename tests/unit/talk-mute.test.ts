@@ -32,9 +32,11 @@ describe('counting tokens', () => {
   });
   it('is told by day and by week', () => {
     const use = (wrote: number) => ({ ...NOTHING, times: 1, wrote });
-    const log = { '2026-12-01': { talk: use(5), jobs: NOTHING }, '2026-12-22': { talk: use(400), jobs: NOTHING }, '2026-12-28': { talk: use(12_000), jobs: use(90_000) } };
+    const log = { '2026-12-01': { talk: use(5), jobs: NOTHING, free: 9 }, '2026-12-22': { talk: use(400), jobs: NOTHING, free: 0 }, '2026-12-28': { talk: use(12_000), jobs: use(90_000), free: 0 } };
     expect(since(log, '2026-12-22').talk).toMatchObject({ times: 2, wrote: 12_400 });
     expect(sayUsage(log, '2026-12-28')).toBe("Today you've used about 102 thousand tokens with me, 90 thousand of them for jobs in the browser. In the last seven days it's 102 thousand.");
+    expect(sayUsage({ ...log, '2026-12-28': { ...log['2026-12-28'], free: 7 } }, '2026-12-28')).toContain('102 thousand. I answered 7 of 10 things this week without Claude, which saved about 43 thousand tokens.');
+    expect(sayUsage({ '2026-12-28': { talk: NOTHING, jobs: NOTHING, free: 2 } }, '2026-12-28')).toBe("You haven't used any tokens with me in the last seven days. I answered 2 of 2 things this week without Claude.");
     expect(sayUsage({}, '2026-12-28')).toContain("haven't used any");
     const known = { today: '2026-12-28', areas: [], steps: [], noteNamed: () => null };
     for (const said of ['How many tokens did I use?', 'How many tokens have I used today', "What's my token usage"]) expect(understand(said, known), said).toEqual([{ do: 'usage' }]);

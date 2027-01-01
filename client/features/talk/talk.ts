@@ -191,6 +191,7 @@ async function answer(words: string): Promise<void> {
     if (commands.some((command) => command.do === 'undo')) await undo();
     if (rest.length) {
       const told = await carryOut(rest);
+      void api.countFree().catch(() => {});
       tell(told.text, told);
       news.push(`They said "${said}" and the app did it: ${told.text}`);
       before += `\n${said}`;

@@ -284,7 +284,7 @@ test('"Hey Atlas" works on the brain, and the answer waits until the microphone 
 
 test('a goodbye puts Atlas on mute until somebody calls it, and the tokens can be seen', async ({ page }) => {
   await inMacApp(page, { wake: true });
-  await page.route('**/api/talk/usage', (route) => route.fulfill({ json: { '2020-01-01': { talk: { times: 1, fresh: 1000, again: 200, wrote: 34 }, jobs: { times: 0, fresh: 0, again: 0, wrote: 0 } } } }));
+  await page.route('**/api/talk/usage', (route) => route.fulfill({ json: { '2020-01-01': { talk: { times: 1, fresh: 1000, again: 200, wrote: 34 }, jobs: { times: 0, fresh: 0, again: 0, wrote: 0 }, free: 3 } } }));
   await page.goto('/company');
   await expect(page.getByRole('main').getByRole('heading').first()).toBeVisible();
   await page.evaluate(() => dispatchEvent(new CustomEvent('atlas:talk', { detail: "what's next?" })));
@@ -298,7 +298,7 @@ test('a goodbye puts Atlas on mute until somebody calls it, and the tokens can b
   await expect(listening(page)).toBeVisible();
   await page.keyboard.press('Escape');
   await page.goto('/settings/talk');
-  await expect(page.getByRole('row', { name: /Since Atlas counts/ })).toContainText('1,234');
+  await expect(page.getByRole('row', { name: /Since Atlas counts/ })).toContainText('1,2343 of 4');
 });
 
 test('another Chrome profile gets a name in the settings and opens by it', async ({ page }) => {

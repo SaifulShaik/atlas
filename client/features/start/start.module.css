@@ -320,6 +320,10 @@
   cursor: pointer;
 }
 
+.card[data-part='weather'] .time {
+  min-width: 5rem;
+}
+
 .news {
   display: grid;
   gap: var(--s2);

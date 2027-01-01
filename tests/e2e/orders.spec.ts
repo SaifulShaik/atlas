@@ -125,3 +125,23 @@ test('what Atlas remembers is a list, and can be forgotten', async ({ page, app 
   await expect(page.getByRole('button', { name: /^Forget: / })).toHaveCount(0);
   await expect.poll(() => app.read('Daily/Memory.md')).not.toContain('- ');
 });
+
+test('Atlas checks itself, does small sums, and asks Claude for none of it', async ({ page }) => {
+  const asked: string[] = [];
+  await page.route('**/api/talk', (route) => (asked.push(route.request().method()), route.continue()));
+  await page.route('**/api/checkup', (route) => route.fulfill({ json: [{ name: 'Claude', state: 'works', text: 'Claude Code is signed in.' }, { name: 'Your notes', state: 'broken', text: 'The disk is full.' }] }));
+  await page.goto('/company');
+  await page.keyboard.press('ControlOrMeta+.');
+  await type(page, 'Is everything working?');
+  await expect(panel(page).getByRole('log')).toContainText('One thing needs you. The disk is full. The rest works.');
+  await type(page, "What's 18 percent of 240?");
+  await expect(panel(page).getByRole('log')).toContainText("That's 43.2.");
+  expect(asked).not.toContain('POST');
+  await page.keyboard.press('Escape');
+  await page.goto('/settings/talk');
+  await page.getByRole('button', { name: 'Check now' }).click();
+  const list = page.getByRole('list', { name: 'What works' });
+  await expect(list.getByRole('listitem').filter({ hasText: 'Your notes' })).toContainText('Needs you');
+  await expect(list.getByRole('listitem').filter({ hasText: 'Sound' })).toContainText('The volume is at 40 percent.');
+  await expect(list.getByRole('listitem').filter({ hasText: 'Chrome' })).toContainText('Off');
+});

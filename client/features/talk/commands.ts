@@ -1,4 +1,5 @@
 import { briefing, saySkip, type Line } from '../../../shared/talk/briefing.ts';
+import { sayCheckup } from '../../../shared/talk/checkup.ts';
 import { sayUsage } from '../../../shared/talk/usage.ts';
 import { saySpent } from '../../../shared/expenses.ts';
 import { sayMeals } from '../../../shared/meals.ts';
@@ -312,6 +313,13 @@ export async function carryOut(commands: Command[]): Promise<Told> {
       case 'orders':
         said.push((await import('./orders.ts')).sayOrders());
         links.push({ label: 'What Atlas does by itself', to: { view: 'settings', section: 'talk' } });
+        break;
+      case 'sum':
+        said.push(command.text);
+        break;
+      case 'checkup':
+        said.push(sayCheckup(await (await import('./checkup.ts')).checkAll()));
+        links.push({ label: 'What works', to: { view: 'settings', section: 'talk' } });
         break;
       case 'weather':
         said.push(await sayTheWeather(command.ask));

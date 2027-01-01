@@ -16,7 +16,7 @@ export function UsageSettings() {
   return (
     <div className={css.item}>
       <h3>Tokens</h3>
-      <p>What Claude read and wrote when you talked or typed to Atlas, and for jobs in the browser. Most of it is usually read again from its memory, which counts much less towards your plan. Ask "How many tokens did I use?" to hear it.</p>
+      <p>What Claude read and wrote when you talked or typed to Atlas, and for jobs in the browser. Most of it is usually read again from its memory, which counts much less towards your plan. Clear words are understood on this Mac and take none. Ask "How many tokens did I use?" to hear it.</p>
       {Object.keys(log).length ? (
         <table className={css.usage}>
           <thead>
@@ -26,11 +26,12 @@ export function UsageSettings() {
               <th scope="col">Browser jobs</th>
               <th scope="col">Read again</th>
               <th scope="col">Total</th>
+              <th scope="col">Answers without Claude</th>
             </tr>
           </thead>
           <tbody>
             {spans(today()).map(({ name, from }) => {
-              const { talk, jobs } = since(log, from);
+              const { talk, jobs, free } = since(log, from);
               const all = sum(talk, jobs);
               return (
                 <tr key={name}>
@@ -39,6 +40,7 @@ export function UsageSettings() {
                   <td>{show(total(jobs))}</td>
                   <td>{show(all.again)}</td>
                   <td>{show(total(all))}</td>
+                  <td>{free + all.times ? `${show(free)} of ${show(free + all.times)}` : '0'}</td>
                 </tr>
               );
             })}

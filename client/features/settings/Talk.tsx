@@ -7,6 +7,7 @@ import { toggleTalk } from '../../store/ui.ts';
 import { useSettings } from '../../store/vault.ts';
 import { Button, Kbd, Switch, TextField } from '../../ui/index.ts';
 import { HomeSettings } from './Home.tsx';
+import { CheckupSettings } from './Checkup.tsx';
 import { MemorySettings } from './Memory.tsx';
 import { OrderSettings } from './Orders.tsx';
 import { OutsideSettings } from './Outside.tsx';
@@ -43,6 +44,7 @@ export function TalkSettings() {
           <Kbd keys={commandKeys('talk')!} />
         </p>
       </div>
+      <CheckupSettings />
       {hasVoice() ? <VoiceSettings /> : <p className={css.hint}>Talking out loud works in the Atlas app on a Mac.</p>}
       {hasBuddy() && <BuddySettings />}
       <div className={css.item}>

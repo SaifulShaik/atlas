@@ -14,7 +14,10 @@ export interface Used extends Tokens {
   times: number;
 }
 export type UseKind = 'talk' | 'jobs';
-export type UsedDay = Record<UseKind, Used>;
+export interface UsedDay extends Record<UseKind, Used> {
+  /** Answers that needed no Claude. */
+  free: number;
+}
 /** By day. */
 export type UsageLog = Record<string, UsedDay>;
 
@@ -24,7 +27,10 @@ export const total = ({ fresh, again, wrote }: Tokens): number => fresh + again 
 
 /** Everything since a day, that day included. */
 export const since = (log: UsageLog, from: string): UsedDay =>
-  Object.entries(log).filter(([day]) => day >= from).reduce<UsedDay>((all, [, { talk, jobs }]) => ({ talk: sum(all.talk, talk), jobs: sum(all.jobs, jobs) }), { talk: NOTHING, jobs: NOTHING });
+  Object.entries(log).filter(([day]) => day >= from).reduce<UsedDay>((all, [, { talk, jobs, free }]) => ({ talk: sum(all.talk, talk), jobs: sum(all.jobs, jobs), free: all.free + free }), { talk: NOTHING, jobs: NOTHING, free: 0 });
+
+/** What the answers without Claude would have taken, if each were like the others. Null while there is nothing to compare with. */
+export const saved = ({ talk, free }: UsedDay): number | null => (talk.times && free ? Math.round((total(talk) / talk.times) * free) : null);
 
 export const spans = (today: string): { name: string; from: string }[] => [
   { name: 'Today', from: today },
@@ -39,7 +45,9 @@ const count = (tokens: number): string => (tokens < 1000 ? String(tokens) : toke
 export function sayUsage(log: UsageLog, today: string): string {
   const [day, week] = [since(log, today), since(log, addDays(today, -6))];
   const of = ({ talk, jobs }: UsedDay): number => total(talk) + total(jobs);
-  if (!of(week)) return "You haven't used any tokens with me in the last seven days.";
+  const answers = (one: UsedDay): number => one.talk.times + one.jobs.times + one.free;
+  const without = week.free ? ` I answered ${week.free} of ${answers(week)} things this week without Claude${saved(week) ? `, which saved about ${count(saved(week)!)} tokens` : ''}.` : '';
+  if (!of(week)) return `You haven't used any tokens with me in the last seven days.${without}`;
   const jobs = total(day.jobs);
-  return `Today you've used ${of(day) ? `about ${count(of(day))}` : 'no'} tokens with me${jobs ? `, ${count(jobs)} of them for jobs in the browser` : ''}. In the last seven days it's ${count(of(week))}.`;
+  return `Today you've used ${of(day) ? `about ${count(of(day))}` : 'no'} tokens with me${jobs ? `, ${count(jobs)} of them for jobs in the browser` : ''}. In the last seven days it's ${count(of(week))}.${without}`;
 }
