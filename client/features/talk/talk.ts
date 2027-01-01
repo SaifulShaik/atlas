@@ -6,6 +6,7 @@ import { understand } from '../../../shared/talk/fast.ts';
 import { readItem } from '../../../shared/talk/items.ts';
 import { readGoodbye } from '../../../shared/talk/mute.ts';
 import { Reply } from '../../../shared/talk/reply.ts';
+import { readResearch } from '../../../shared/talk/research.ts';
 import { wordsIn } from '../../../shared/talk/words.ts';
 import { api, messageOf, talk } from '../../lib/api.ts';
 import { keepPageWhile } from '../../lib/letGo.ts';
@@ -178,6 +179,11 @@ async function answer(words: string): Promise<void> {
       before = `${before}\n${said}`.slice(-6000);
       return void startJob(said, earlier, heard, { on: 'coach', hard: true });
     }
+    if (!commands && readResearch(said)) {
+      await keepWords(said).catch(() => {});
+      before = `${before}\n${said}`.slice(-6000);
+      return void startJob(said, '', heard, { on: 'research', hard: true });
+    }
     if (!commands) return void (await ask(said));
     const asked = commands.find((command) => command.do === 'checkIn');
     if (asked) return checkIn.start(asked.when);
@@ -248,7 +254,7 @@ export async function ask(said: string, quietly = false): Promise<Outcome[]> {
       // Claude only says that there is something to do. What it is are the words of the person.
       if (!quietly && value && typeof value === 'object' && (value as { do?: unknown }).do === 'job') {
         const { on, hard } = value as { on?: unknown; hard?: unknown };
-        return void (job = { on: on === 'mac' || on === 'mail' || on === 'coach' ? on : 'web', hard: hard === true });
+        return void (job = { on: on === 'mac' || on === 'mail' || on === 'coach' || on === 'research' ? on : 'web', hard: hard === true });
       }
       const item = readItem(value, ground);
       if (!item) left++;

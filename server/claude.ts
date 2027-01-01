@@ -189,7 +189,7 @@ export function startTalk(file: string, talk: ClaudeTalk, onLine: (line: string)
 }
 
 /** What a job works with: the browser, or this computer. Never both, so nothing on a page can reach a file. */
-export type HandsPlace = { on: 'web' } | { on: 'mac'; settings: string; extra: string } | { on: 'mail'; settings: string } | { on: 'none' };
+export type HandsPlace = { on: 'web' } | { on: 'mac'; settings: string; extra: string } | { on: 'mail'; settings: string } | { on: 'none' } | { on: 'research' };
 
 export interface ClaudeHands extends Pick<ClaudeTask, 'prompt' | 'rules' | 'cwd' | 'model' | 'budget'> {
   place: HandsPlace;
@@ -204,7 +204,7 @@ export function handsArgs({ rules, answer, allow, deny, place, model, budget }: 
   return [
     ...['-p', '--restricted', '--strict-mcp-config', '--no-session-persistence'],
     // The safe mode would switch off the check that every call on this computer has to pass.
-    ...(place.on === 'web' ? ['--safe-mode', '--chrome', '--tools', '', '--allowedTools', ...allow] : place.on === 'mail' ? ['--chrome', '--settings', place.settings, '--tools', '', '--allowedTools', ...allow] : place.on === 'none' ? ['--safe-mode', '--no-chrome', '--tools', ''] : ['--no-chrome', '--settings', place.settings, '--tools', allow.join(','), '--add-dir', place.extra]),
+    ...(place.on === 'web' ? ['--safe-mode', '--chrome', '--tools', '', '--allowedTools', ...allow] : place.on === 'mail' ? ['--chrome', '--settings', place.settings, '--tools', '', '--allowedTools', ...allow] : place.on === 'none' ? ['--safe-mode', '--no-chrome', '--tools', ''] : place.on === 'research' ? ['--safe-mode', '--no-chrome', '--tools', allow.join(','), '--allowedTools', ...allow] : ['--no-chrome', '--settings', place.settings, '--tools', allow.join(','), '--add-dir', place.extra]),
     ...(deny.length ? ['--disallowedTools', ...deny] : []),
     ...['--permission-prompts', 'none'],
     ...['--max-budget-usd', String(budget)],

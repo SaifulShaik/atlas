@@ -90,3 +90,16 @@ test('files that a job changed can be taken back', async ({ page }) => {
   await expect(panel(page)).toContainText('Taken back.');
   expect(back).toBe('abc');
 });
+
+test('research becomes a note with its sources, and can be taken back', async ({ page, app }) => {
+  const report = { title: 'City bikes', text: 'The light one is the best.', sources: [{ title: 'A test', url: 'https://example.com/test' }], day: '2027-01-05' };
+  await page.route('**/api/talk/job', (route) => route.fulfill({ contentType: 'application/x-ndjson', body: `${JSON.stringify({ type: 'done', answer: 'Take the light one.', question: '', page: '', payments: [], events: [], report })}\n` }));
+  await page.goto('/company');
+  await page.keyboard.press('ControlOrMeta+.');
+  await type(page, 'Research the best bikes for the city');
+  await expect(panel(page)).toContainText('Take the light one.');
+  await expect.poll(() => app.read('Research/City bikes.md').catch(() => '')).toContain('1. [A test](https://example.com/test)');
+  await type(page, 'undo that');
+  await expect(panel(page)).toContainText('Taken back.');
+  await expect.poll(() => app.read('Research/City bikes.md').catch(() => 'gone')).toBe('gone');
+});

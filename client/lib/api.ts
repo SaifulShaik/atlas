@@ -100,7 +100,7 @@ export async function talk(turn: { said: string; done: string }, onText: (text: 
 }
 
 /** Claude does something in the browser. `onStep` hears what. */
-export async function doJob(job: { on: 'web' | 'mac' | 'mail' | 'coach'; hard: boolean; account?: MailAccount; yes: boolean; said: string; before: string; soFar: string; calendar: string }, onStep: (step: string) => void, signal: AbortSignal): Promise<JobEnd> {
+export async function doJob(job: { on: 'web' | 'mac' | 'mail' | 'coach' | 'research'; hard: boolean; account?: MailAccount; yes: boolean; said: string; before: string; soFar: string; calendar: string }, onStep: (step: string) => void, signal: AbortSignal): Promise<JobEnd> {
   let end: JobEnd | null = null;
   await listen<JobEvent>('/api/talk/job', job, signal, (event) => {
     if (event.type === 'step') onStep(event.text);

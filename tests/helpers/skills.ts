@@ -32,6 +32,8 @@ export interface Scenario {
   answer?: Record<string, unknown>;
   /** Tool calls before the answer. */
   reads?: { name: string; input: Record<string, string> }[];
+  /** Lines as Claude Code prints them, before all others. */
+  lines?: object[];
   /** Fields of the last line, for failures. */
   result?: Record<string, unknown>;
   cost?: number;
@@ -201,6 +203,7 @@ else (async () => {
     await end({ structured_output: scenario.answer.pages ? scenario.answer : args.includes('--json-schema') ? output : undefined });
     return;
   }
+  for (const line of scenario.lines ?? []) await say(line);
   for (const { name, input } of scenario.reads ?? []) await say({ type: 'assistant', message: { content: [{ type: 'tool_use', name, input }] } });
   if (scenario.kind === 'stubborn') process.on('SIGTERM', () => {});
   if (['hang', 'stubborn', 'extra-tool'].includes(scenario.kind)) await wait(60000);

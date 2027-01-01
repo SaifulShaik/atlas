@@ -5,6 +5,7 @@ import { categoryOf, sayMoney, sums } from '../../../shared/expenses.ts';
 import { money } from '../../../shared/money.ts';
 import type { MailAccount } from '../../../shared/types.ts';
 import { isHalt, readReply, type Found, type JobEnd, type Payment } from '../../../shared/talk/jobs.ts';
+import { reportNote } from '../../../shared/talk/research.ts';
 import { sayTime } from '../../../shared/talk/words.ts';
 import { api, doJob, messageOf } from '../../lib/api.ts';
 import { keepPageWhile } from '../../lib/letGo.ts';
@@ -16,7 +17,7 @@ import { subscriptionsOf } from '../../store/records.ts';
 import { addSubscription } from '../../store/subscriptions.ts';
 import { useVault } from '../../store/vault.ts';
 import { toast, useUi } from '../../store/ui.ts';
-import { addAll, type Saved } from './save.ts';
+import { addAll, save, type Saved } from './save.ts';
 import { keepForLater } from './mute.ts';
 import { appNames, launch } from './windows.ts';
 
@@ -32,7 +33,7 @@ export interface Heard {
 let running: AbortController | null = null;
 /** Where it is done, and how much thinking it needs. */
 export interface How {
-  on: 'web' | 'mac' | 'mail' | 'coach';
+  on: 'web' | 'mac' | 'mail' | 'coach' | 'research';
   hard: boolean;
   /** The mail account to look into. */
   account?: MailAccount;
@@ -87,7 +88,7 @@ export async function startJob(said: string, before: string, heard: Heard, how: 
   const stop = (running = new AbortController());
   waiting = null;
   useJob.setState({ step: 'Starting' });
-  heard.tell(soFar ? 'Okay, going on.' : how.on === 'coach' ? 'Give me a moment.' : how.account ? `I'll look into your ${how.account.name} email.` : "On it. I'll tell you when it's done.");
+  heard.tell(soFar ? 'Okay, going on.' : how.on === 'coach' ? 'Give me a moment.' : how.on === 'research' ? "I'll look into it. This takes a few minutes." : how.account ? `I'll look into your ${how.account.name} email.` : "On it. I'll tell you when it's done.");
   /** With the panel closed nobody would see or hear it. */
   const report = (text: string, more: { saved?: Saved[]; isProblem?: boolean } = {}): void => {
     if (useUi.getState().talk) heard.tell(text, more);
@@ -95,12 +96,13 @@ export async function startJob(said: string, before: string, heard: Heard, how: 
     heard.note(`The job "${said.slice(0, 200)}" ended: ${text}`);
   };
   try {
-    if (how.on !== 'mac' && how.on !== 'coach' && appNames().includes('Google Chrome')) await launch(['Google Chrome']);
+    if ((how.on === 'web' || how.on === 'mail') && appNames().includes('Google Chrome')) await launch(['Google Chrome']);
     const end = await doJob({ ...how, yes: !!soFar, said, before, soFar, calendar: how.on === 'web' ? await macCalendar(120) : '' }, (step) => useJob.setState({ step }), stop.signal);
     const { saved, words } = await writeDown(end.events);
     const paid = await writeMoney(end.payments);
     saved.push(...paid.saved);
     if (end.coached) saved.push(...(await saveCoached(end.coached, { ...readBody(before), ...readBody(said) })));
+    if (end.report) saved.push(...(await keepReport(end.report)));
     if (end.undo) saved.push(changed(end.undo));
     if (end.question) waiting = { said, end, how };
     report([end.answer, words, paid.words, end.question].filter(Boolean).join(' ') || 'Done.', { saved });
@@ -110,6 +112,13 @@ export async function startJob(said: string, before: string, heard: Heard, how: 
     if (running === stop) running = null;
     useJob.setState({ step: null });
   }
+}
+
+/** A note with everything that was found, next to the others of its kind. */
+async function keepReport(report: NonNullable<JobEnd['report']>): Promise<Saved[]> {
+  const outcome = await save({ do: 'note', title: report.title, text: reportNote(report, report.day), spot: { folder: 'Research', isNew: false } });
+  if ('failed' in outcome) throw new Error(outcome.failed);
+  return 'saved' in outcome ? [outcome.saved] : [];
 }
 
 /** Files on this computer that are different now. */

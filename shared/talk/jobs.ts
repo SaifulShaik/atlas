@@ -3,6 +3,7 @@ import { addDays, isDay } from '../dates.ts';
 import { hasCardNumber, readCurrency } from '../money.ts';
 import { readTime } from '../times.ts';
 import type { Coached } from './coach.ts';
+import type { Report } from './research.ts';
 
 /** A date that a job has found, to be written into the calendar. */
 export interface Found {
@@ -49,6 +50,8 @@ export interface JobEnd {
   payments: Payment[];
   /** Plans of the coach. */
   coached?: Coached;
+  /** What was looked up, for a note of its own. */
+  report?: Report & { day: string };
   /** Files were changed, and this takes it back. */
   undo?: string;
 }
