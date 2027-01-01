@@ -172,4 +172,4 @@ export function sayMoment(moment: Date, now: Date, today: string): string {
 }
 
 export const HELP_TEXT =
-  'Say "start my day" and I go through it. I keep your calendar, tasks, routine, training, food and money: just tell me what happened or what is coming. I can open apps and websites, look things up, set timers, and do jobs on this Mac. And "bye Atlas" sends me away.';
+  'Say "start my day" and I go through it. I keep your calendar, tasks, routine, training, food and money: just tell me what happened or what is coming. I can open apps and websites, look things up, set timers, and do jobs on this Mac. Say "remember that" and I keep it, "research" and I write you a report, or "every weekday at 8" and I look by myself. And "bye Atlas" sends me away.';

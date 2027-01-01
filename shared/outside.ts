@@ -1,4 +1,5 @@
 import { addDays, daysBetween } from './dates.ts';
+import { weekdayOf } from './repeats.ts';
 import { onDay } from './talk/words.ts';
 
 /** What is going on outside of the notes: the weather, and the news. */
@@ -67,10 +68,12 @@ export interface WeatherQuestion {
   ask: WeatherAsk;
 }
 
-const DAY = String.raw`(?: (?:for |on |this |like )?((?:today|tonight|now|right(?: now)?|outside|tomorrow|next \w+day|(?:mon|tues|wednes|thurs|fri|satur|sun)day)(?: (?:morning|afternoon|evening|night))?))?`;
+const DAY = String.raw`(?: (?:for |on |this |like )?((?:today|tonight|now|right(?: now)?|outside(?: right(?: now)?| today)?|tomorrow|weekend|next \w+day|(?:mon|tues|wednes|thurs|fri|satur|sun)day)(?: (?:morning|afternoon|evening|night))?))?`;
 const PLACE = String.raw`(?: (?:in|for|at) (?!(?:the|today|tonight|tomorrow|now|this|next|my|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b|\d)([\p{L}][\p{L}.' -]{1,40}?))?`;
 const ABOUT: [RegExp, WeatherAsk][] = [
   [new RegExp(String.raw`^(?:what(?:'s| is| will)?|whats|how(?:'s| is)?|tell me|give me|check|show me)?(?: be)? ?(?:the |today's |tomorrow's )?(?:weather|forecast|temperature)(?: forecast| report)?(?: (?:going to be|gonna be|be|look|looking|looks))?(?: like)?${PLACE}${DAY}${PLACE}$`, 'iu'), 'all'],
+  [new RegExp(String.raw`^(?:tell me )?(?:how|what) the (?:weather|forecast|temperature) (?:is|will be)(?: like)?${PLACE}${DAY}${PLACE}$`, 'iu'), 'all'],
+  [new RegExp(String.raw`^(?:what(?:'s| is) it like|how(?:'s| is) it)(?= (?:out|outside)\b)(?: out(?=$| ))?${PLACE}${DAY}$`, 'iu'), 'all'],
   [new RegExp(String.raw`^(?:is it |will it |is it going to |is it gonna |does it )(?:rain(?:ing)?|snow(?:ing)?|be (?:raining|rainy|snowing|wet|dry))${PLACE}${DAY}${PLACE}$`, 'iu'), 'wet'],
   [new RegExp(String.raw`^(?:do i need|should i (?:take|bring)|will i need) (?:an? |my )?(?:umbrella|rain ?coat|rain jacket)${PLACE}${DAY}${PLACE}$`, 'iu'), 'wet'],
   [new RegExp(String.raw`^(?:how (?:cold|warm|hot) (?:is|will) it(?: be)?|(?:is|will) it (?:be )?(?:cold|warm|hot|freezing)|do i need (?:an? |my )?(?:jacket|coat|hat|gloves))${PLACE}${DAY}${PLACE}$`, 'iu'), 'cold'],
@@ -83,14 +86,14 @@ export function readWeather(text: string, today: string, readDay: (words: string
     if (!found) continue;
     const [, before, when, after] = found;
     const words = when?.replace(/ (?:morning|afternoon|evening|night)$/i, '');
-    const day = !words ? (/\btomorrow's\b/i.test(text) ? addDays(today, 1) : today) : NOW.test(words) ? today : readDay(words);
+    const day = !words ? (/\btomorrow's\b/i.test(text) ? addDays(today, 1) : today) : NOW.test(words) ? today : /^weekend/i.test(words) ? addDays(today, [6, 0].includes(weekdayOf(today)) ? 0 : 6 - weekdayOf(today)) : readDay(words);
     return day ? { city: before ?? after ?? null, day, ask } : null;
   }
   return null;
 }
 
 /** "My city is Toronto" */
-const CITY = /^(?:(?:my (?:city|town|home ?town) is|set my (?:city|town|location) to|use (?=.+ for the weather$)) ?)(?:now )?([\p{L}][\p{L}.', -]{1,50}?)(?: for the weather)?$/iu;
+const CITY = /^(?:(?:my (?:city|town|home ?town) is|i live in (?=\S+(?: \S+){0,3}$)(?!(?:an?|the|my|one)\b)|set my (?:city|town|location) to|use (?=.+ for the weather$)) ?)(?:now )?([\p{L}][\p{L}.', -]{1,50}?)(?: for the weather)?$/iu;
 export const readCity = (text: string): string | null => CITY.exec(text)?.[1]?.replace(/^(?:in|to) /i, '') ?? null;
 
 const degrees = (value: number): string => `${Math.round(value)}${Math.abs(Math.round(value)) === 1 ? ' degree' : ' degrees'}`;
@@ -123,7 +126,7 @@ export function sayWeatherShort({ now, days }: Weather, today: string): string |
 
 /* ---------- News ---------- */
 
-const NEWS = /^(?:(?:what(?:'s| is| are)|whats|tell me|read(?: me)?|give me|show me|any|check)(?: the| today's| my)? ?(?:latest |top |new )?(?:news|headlines)(?: (?:today|this morning|right now))?|what(?:'s| is) (?:happening|going on) in the world(?: (?:today|right now))?|(?:the )?news|(?:the )?headlines)$/i;
+const NEWS = /^(?:(?:what(?:'s| is| are)|whats|tell me|read(?: me)?|give me|show me|any|check)(?: the| today's| my)? ?(?:latest |top |new )?(?:news|headlines)(?: (?:today|this morning|right now))?|what(?:'s| is) (?:happening|going on|new) in the (?:world|news)|what(?:'s| is) in the (?:news|headlines)(?: (?:today|right now))?|(?:the )?news|(?:the )?headlines)$/i;
 export const isNews = (text: string): boolean => NEWS.test(text);
 
 /** A title often ends with the name of its source, and that is no part of it. */

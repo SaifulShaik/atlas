@@ -153,7 +153,7 @@ const SPLIT = new RegExp(String.raw`(?<!\b[ap]\.?m)[.?!;]+\s+(?=\S)|,?\s+(?:and 
 
 /** The commands in a sentence, in order. Null when any part of it is not clear, because then Claude hears all of it. */
 export function understand(text: string, known: Known): Command[] | null {
-  const words = core(text);
+  const words = core(text).replace(/^tell me (?=(?:what|whats|when|how)\b)/i, '').replace(/^(?:read|tell|give)(?: me)? my (?=(?:calendar|schedule|agenda)\b)/i, "what's on my ");
   if (!words || words.split(' ').length > MOST_WORDS) return null;
   const setup = madeSetup(words, known) ?? usedSetup(words, known);
   if (setup) return setup;
@@ -246,6 +246,9 @@ function one(text: string, known: Known): Command[] | null {
   const weather = readWeather(text, known.today, (words) => readDay(words, known.today));
   if (weather) return [{ do: 'weather', ask: weather }];
   if (isNews(text)) return [{ do: 'news' }];
+  const both = /^((?:.+ )?weather) and (?:the |today's )?(?:news|headlines)$|^(?:(.+ ))?(?:the )?(?:news|headlines) and ((?:the )?weather)$/i.exec(text);
+  const first = both && readWeather(both[1] ?? both[3]!, known.today, () => null);
+  if (first) return both[1] ? [{ do: 'weather', ask: first }, { do: 'news' }] : [{ do: 'news' }, { do: 'weather', ask: first }];
   const city = readCity(text);
   if (city) return [{ do: 'city', name: city }];
   const memory = readMemoryCommand(text, known.memory ?? []);

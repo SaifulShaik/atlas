@@ -13,7 +13,7 @@ describe('what Atlas is told to remember', () => {
     expect(say('Remember my brother lives in Lisbon')).toEqual([{ do: 'remember', text: 'My brother lives in Lisbon' }]);
     expect(say('remember to call the bank')).toMatchObject([{ do: 'task', text: 'Call the bank' }]);
     expect(say("don't forget to call the bank tomorrow")).not.toMatchObject([{ do: 'remember' }]);
-    for (const text of ['remember that I have to call Ana', "remember that I'm at the dentist tomorrow", 'remember the milk']) expect(say(text)?.[0]?.do, text).not.toBe('remember');
+    for (const text of ['remember that I have to call Ana', "remember that I'm at the dentist tomorrow", 'remember the milk', 'remember that my exam is on Friday', 'note that Dunmarrow wants a discount']) expect(say(text)?.[0]?.do, text).not.toBe('remember');
   });
 
   it('keeps no secrets', () => {

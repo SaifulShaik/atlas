@@ -16,13 +16,18 @@ const weather: Weather = {
 describe('questions about the weather and the news', () => {
   it('are understood without Claude', () => {
     const ask = (city: string | null, day: string, about: string) => [{ do: 'weather', ask: { city, day, ask: about } }];
-    for (const text of ["What's the weather?", 'how is the weather today', "what's the weather like", "what's the weather like outside", 'weather', 'Hey Atlas, whats the weather right now', "what's the temperature", 'give me the forecast']) expect(say(text), text).toEqual(ask(null, today, 'all'));
+    for (const text of ["What's the weather?", 'how is the weather today', "what's the weather like", "what's the weather like outside", 'weather', 'Hey Atlas, whats the weather right now', "what's the temperature", 'give me the forecast', "what's the temperature outside right now", "what's it like outside", 'tell me how the weather is']) expect(say(text), text).toEqual(ask(null, today, 'all'));
     for (const text of ["What's the weather tomorrow?", "what's the weather going to be like tomorrow", "how's tomorrow's weather", "what's the weather for tomorrow morning"]) expect(say(text), text).toEqual(ask(null, '2026-12-29', 'all'));
     for (const text of ["What's the weather in Paris?", "what's the weather like in Paris today", "what's the weather today in Paris"]) expect(say(text), text).toEqual(ask('Paris', today, 'all'));
     expect(say("what's the weather in New York on Friday")).toEqual(ask('New York', '2027-01-01', 'all'));
     for (const text of ['Will it rain tomorrow?', 'is it going to rain tomorrow', 'do I need an umbrella tomorrow?', 'should I take an umbrella tomorrow']) expect(say(text), text).toEqual(ask(null, '2026-12-29', 'wet'));
     for (const text of ['How cold is it?', 'is it cold outside', 'do I need a jacket today']) expect(say(text), text).toEqual(ask(null, today, 'cold'));
-    for (const text of ["what's the news", 'news', 'read me the headlines', "what's going on in the world", "what's the latest news today"]) expect(say(text), text).toEqual([{ do: 'news' }]);
+    expect(say("what's the weather this weekend")).toEqual(ask(null, '2027-01-02', 'all'));
+    expect(say('give me the weather and the news')).toEqual([...ask(null, today, 'all'), { do: 'news' }]);
+    expect(say('tell me the news and the weather')).toEqual([{ do: 'news' }, ...ask(null, today, 'all')]);
+    expect(say('I live in Lisbon')).toEqual([{ do: 'city', name: 'Lisbon' }]);
+    expect(say('I live in a small house')).toBeNull();
+    for (const text of ["what's the news", "what's in the news", 'news', 'read me the headlines', "what's going on in the world", "what's the latest news today"]) expect(say(text), text).toEqual([{ do: 'news' }]);
     expect(say('My city is Lisbon')).toEqual([{ do: 'city', name: 'Lisbon' }]);
     expect(say('set my city to Paris, France')).toEqual([{ do: 'city', name: 'Paris, France' }]);
     for (const text of ["what's the news about my order", "what's the weather been like in my notes about Lima last year", 'is it going to work tomorrow', 'will it be ready tomorrow']) expect(say(text), text).toBeNull();

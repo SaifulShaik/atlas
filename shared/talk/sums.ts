@@ -18,7 +18,7 @@ const UNITS: { names: RegExp; say: [string, string]; kind: string; size: number 
   ['kilograms?|kilos?|kgs?', 'kilo', 'kilos', 'weight', 1000],
   ['grams?|g', 'gram', 'grams', 'weight', 1],
   ['pounds?|lbs?', 'pound', 'pounds', 'weight', 453.59237],
-  ['ounces?|oz', 'ounce', 'ounces', 'weight', 28.349523],
+  ['ounces?|oz', 'ounce', 'ounces', 'weight', 28.349523125],
   ['millilit(?:re|er)s?|ml', 'millilitre', 'millilitres', 'volume', 1],
   ['lit(?:re|er)s?|l', 'litre', 'litres', 'volume', 1000],
   ['cups?', 'cup', 'cups', 'volume', 236.588],

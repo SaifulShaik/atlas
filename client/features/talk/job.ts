@@ -129,7 +129,8 @@ function placeFor(said: string): How | string {
     if (account) return { on: 'mail', hard: true, account };
     return accounts.length ? `Say which mailbox: ${accounts.map(({ name }) => name).join(' or ')}.` : 'Tell me first which mailboxes you have. Add them in Settings, Talk, under Your email.';
   }
-  if (/\b(?:files?|folders?|downloads|desktop|documents?)\b/i.test(said)) return { on: 'mac', hard: false };
+  // What they wrote themselves is on this computer too.
+  if (/\b(?:files?|folders?|downloads|desktop|documents?|notes?)\b|\bmy (?:\w+ )?(?:day|week|month|tasks?|calendar|schedule|journal|routine|training|workouts?|spending|expenses|goals?|projects?)\b/i.test(said)) return { on: 'mac', hard: false };
   // A site where they are signed in, or the open web.
   return { on: /\bmy\b|\b[\w-]+\.(?:com|ca|org|net|edu|io)\b/i.test(said) ? 'web' : 'research', hard: false };
 }

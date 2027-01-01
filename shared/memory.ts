@@ -73,7 +73,7 @@ export type MemoryCommand =
   /** Without words it is about everything. */
   | { do: 'recall'; about: string | null };
 
-const KEEP = /^(?:(?:please )?(?:remember|keep in mind|don't forget|never forget|note|know)(?: for (?:next time|later))?(?: that|:|,)|(?:for the record|just so you know|fyi),?(?: that)?) (.+)$/i;
+const KEEP = /^(?:(?:please )?(?:remember|keep in mind|don't forget|never forget)(?: for (?:next time|later))?(?: that|:|,)|(?:for the record|just so you know|fyi),?(?: that)?) (.+)$/i;
 /** "Remember I hate mornings" and "remember my bike is blue". "Remember to" is a task, and "remember the milk" too. */
 const KEEP_MINE = /^(?:remember|keep in mind|don't forget|never forget) ((?:i|i'm|im|i've|i am|my|we|our) .+)$/i;
 const DROP = /^(?:forget|delete|remove|erase) (?:(?:what (?:you know|i (?:said|told you)) )?about |that |the (?:fact|thing) (?:that|about) |what i said about )(.+?)(?: from (?:your )?memory)?$/i;
@@ -81,7 +81,7 @@ const ALL = /^(?:(?:what|tell me (?:what|everything|all)|show me (?:what|everyth
 const ONE = /^(?:what do you (?:know|remember) about|do you (?:know|remember)(?: anything)? about|what did i (?:say|tell you) about) (.+)$/i;
 const SECRET = /\b(?:pass ?(?:word|code|phrase)|pin(?: code| number| is)|cvv|social (?:security|insurance)(?: number)?)\b/i;
 /** Only a moment is meant with these, and that is no fact. */
-const SOON = /\b(?:tomorrow|tonight|today|this (?:morning|afternoon|evening)|in (?:an?|\d+) (?:minutes?|hours?))\b/i;
+const SOON = /\b(?:tomorrow|(?:on|next|this) (?:mon|tues|wednes|thurs|fri|satur|sun)day|next (?:week|month)|at \d{1,2}(?::\d\d)? ?(?:am|pm)?|tonight|today|this (?:morning|afternoon|evening)|in (?:an?|\d+) (?:minutes?|hours?))\b/i;
 
 /** What is not in the memory may still stand in a note, and Claude knows those. */
 export function readMemoryCommand(text: string, facts: Fact[]): MemoryCommand | null {
