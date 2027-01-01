@@ -1,4 +1,5 @@
 import type { UsageLog } from '../../shared/talk/usage.ts';
+import type { City, Headline, Outside, Weather } from '../../shared/outside.ts';
 import type { JobEnd, JobEvent } from '../../shared/talk/jobs.ts';
 import type {
   MailAccount,
@@ -153,6 +154,11 @@ export const api = {
   undoJob: (id: string) => request<{ failed: string[] }>('POST', '/api/talk/job/undo', { body: { id } }),
   /** Tokens by day. */
   talkUsage: () => request<UsageLog>('GET', '/api/talk/usage'),
+  /** Weather and headlines, as far as they are switched on. */
+  outside: () => request<Outside>('GET', '/api/outside'),
+  weather: (city: string | null) => request<{ found: boolean; weather: Weather | null }>('POST', '/api/outside/weather', { body: { city } }),
+  findCity: (name: string) => request<{ city: City | null }>('POST', '/api/outside/city', { body: { name } }),
+  news: () => request<Headline[]>('POST', '/api/outside/news', { body: {} }),
   endTalk: () => request<{ ok: true }>('DELETE', '/api/talk', { keepalive: true }),
 
   vault: () => request<Bootstrap>('GET', '/api/vault'),

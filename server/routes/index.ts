@@ -5,6 +5,7 @@ import ask from './ask.ts';
 import capture from './capture.ts';
 import files from './files.ts';
 import notes from './notes.ts';
+import outside from './outside.ts';
 import phoneRoutes from './phone.ts';
 import plugins from './plugins.ts';
 import runs from './runs.ts';
@@ -18,6 +19,6 @@ import workspaces from './workspaces.ts';
 
 export function makeRouter(desk: Workspaces, phone: Phone): Router {
   const router = new Router();
-  for (const add of [vault, notes, files, search, capture, setup, skills, runs, ask, talk, sources, plugins, workspaces, phoneRoutes]) add(router, desk, phone);
+  for (const add of [vault, notes, files, search, capture, setup, skills, runs, ask, talk, outside, sources, plugins, workspaces, phoneRoutes]) add(router, desk, phone);
   return router;
 }

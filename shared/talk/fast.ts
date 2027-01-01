@@ -4,6 +4,7 @@ import { readCosts, readSpent, type CostQuestion, type ExpenseText } from '../ex
 import type { AreaId, NotePath } from '../types.ts';
 import type { CheckIn } from './checkin.ts';
 import type { ChromeProfile } from '../types.ts';
+import { isNews, readCity, readWeather, type WeatherQuestion } from '../outside.ts';
 import { readMemoryCommand, type Fact, type MemoryCommand } from '../memory.ts';
 import { readDesk, type DeskCommand } from './desk.ts';
 import { profileNamed } from './chrome.ts';
@@ -62,6 +63,10 @@ export type Command =
   | { do: 'free'; day: string; start: number | null }
   | DeskCommand
   | MemoryCommand
+  | { do: 'weather'; ask: WeatherQuestion }
+  | { do: 'news' }
+  /** Where they live, for the weather. */
+  | { do: 'city'; name: string }
   | { do: 'usage' }
   | { do: 'spent'; expense: ExpenseText }
   | { do: 'costs'; ask: CostQuestion }
@@ -223,6 +228,11 @@ function one(text: string, known: Known): Command[] | null {
   if (/^(?:(?:how many|how much|what's my|what are my|show me my|tell me my) )(?:claude )?(?:tokens?|usage)(?: usage| use)?(?: (?:did|have|do) (?:i|we) (?:used?|spent|spend))?(?: (?:with|on|for) (?:you|atlas))?(?: (?:so far|today|this week))*$/i.test(text)) return [{ do: 'usage' }];
   const desk = readDesk(text, { today: known.today, hasDesk: !!known.apps?.length }, (words) => readDay(words, known.today));
   if (desk) return [desk];
+  const weather = readWeather(text, known.today, (words) => readDay(words, known.today));
+  if (weather) return [{ do: 'weather', ask: weather }];
+  if (isNews(text)) return [{ do: 'news' }];
+  const city = readCity(text);
+  if (city) return [{ do: 'city', name: city }];
   const memory = readMemoryCommand(text, known.memory ?? []);
   if (memory) return [memory];
   const checkIn = CHECK_IN.exec(text);

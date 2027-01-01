@@ -35,7 +35,7 @@ export const useVault = create<VaultState>()(() => ({
     reminders: { days: 3 },
     remoteImages: false,
     skills: { model: '', starred: [], areas: {} },
-    talk: { model: 'haiku', morning: null, evening: null, setups: [], accounts: [], chrome: [] },
+    talk: { model: 'haiku', morning: null, evening: null, setups: [], accounts: [], chrome: [], city: null, news: [] },
   },
   notes: new Map(),
   folders: [],

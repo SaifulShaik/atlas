@@ -1,8 +1,10 @@
-import { AudioLines, CalendarRange, Dumbbell, ListTodo, Repeat, Utensils, Wallet, type LucideIcon } from 'lucide-react';
+import { AudioLines, CalendarRange, CloudSun, Dumbbell, ListTodo, Newspaper, Repeat, Utensils, Wallet, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { addDays, toDay } from '../../../shared/dates.ts';
 import { weekdayOf } from '../../../shared/repeats.ts';
 import { stepsOn } from '../../../shared/routines.ts';
+import { sky, type Weather } from '../../../shared/outside.ts';
+import { sayDay } from '../../../shared/talk/words.ts';
 import { whatIsOn, type CalendarWorld, type Thing } from '../../../shared/schedule.ts';
 import { arc, eventsLeft, hello, type DayFacts, type Part } from '../../../shared/talk/briefing.ts';
 import { clock, readTime } from '../../../shared/times.ts';
@@ -16,6 +18,7 @@ import { plural } from '../../lib/words.ts';
 import { attempt } from '../../store/actions.ts';
 import { tickStep, useCalendar, usePendingTicks } from '../../store/calendar.ts';
 import { useDay } from '../../store/day.ts';
+import { lookOutside, useOutside } from '../../store/outside.ts';
 import { useLog } from '../../store/life.ts';
 import { useTalkState } from '../../store/talk.ts';
 import { callTalk, useIsTalking } from '../../store/ui.ts';
@@ -51,7 +54,11 @@ export default function Start() {
   const today = toDay(now);
   const world = useCalendar(today);
   const state = useVault();
+  const { weather, news } = useOutside();
   const facts = factsOf(state, now);
+  const { city, news: feeds } = state.settings.talk;
+  // Looks again with the clock, and asks only when the last answer is old.
+  useEffect(() => void lookOutside(), [now, city, feeds]);
   const lit = useDay(({ lines, at, lit }) => (at === null ? lit : (lines[at]?.part ?? null)));
   // The words of a conversation stand at the bottom, so the week makes room for them.
   const isTalking = useIsTalking() && !ON_PHONE;
@@ -79,6 +86,7 @@ export default function Start() {
       <div className={css.board}>
         <Dial facts={facts} lit={lit} />
         <div className={css.side}>
+          {weather && <Sky weather={weather} today={today} lit={lit} />}
           <Card part="events" title="Coming up" icon={CalendarRange} to={{ view: 'calendar', mode: 'day' }} lit={lit}>
             {events.length ? (
               <ul className={css.list}>
@@ -160,6 +168,20 @@ export default function Start() {
             </Card>
           )}
           {steps.length > 0 && <Routine steps={steps} today={today} lit={lit} world={world} />}
+          {news.length > 0 && (
+            <Card part="news" title="News" icon={Newspaper} lit={lit}>
+              <ul className={css.news}>
+                {news.slice(0, 4).map(({ title, link, from }) => (
+                  <li key={link}>
+                    <a href={link} target="_blank" rel="noreferrer noopener">
+                      {title}
+                    </a>
+                    <small>{from}</small>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
         </div>
       </div>
       {isTalking ? null : isEmpty ? (
@@ -173,16 +195,41 @@ export default function Start() {
 
 const More = ({ count }: { count: number }) => (count > 0 ? <p className={css.more}>and {count} more</p> : null);
 
-function Card({ part, title, icon: Icon, to, lit, side, children }: { part: Part; title: string; icon: LucideIcon; to: Route; lit: Part | null; side?: string; children: ReactNode }) {
+function Card({ part, title, icon: Icon, to, lit, side, children }: { part: Part; title: string; icon: LucideIcon; to?: Route; lit: Part | null; side?: string; children: ReactNode }) {
   return (
     <section className={css.card} data-part={part} data-is-lit={lit === part || undefined} aria-label={title}>
       <h2>
         <Icon size={15} strokeWidth={1.75} aria-hidden />
-        <A to={to}>{title}</A>
+        {to ? <A to={to}>{title}</A> : title}
         {side && <span>{side}</span>}
       </h2>
       {children}
     </section>
+  );
+}
+
+function Sky({ weather: { city, now, days }, today, lit }: { weather: Weather; today: string; lit: Part | null }) {
+  const at = days.findIndex(({ day }) => day === today);
+  if (at < 0) return null;
+  const { code, high, low, wet } = days[at]!;
+  return (
+    <Card part="weather" title="Weather" icon={CloudSun} lit={lit} side={city}>
+      <p className={css.big}>
+        {now ? `${Math.round(now.degrees)}°, ` : ''}
+        {sky(now?.code ?? code)}
+      </p>
+      <ul className={css.list}>
+        {[{ name: 'Today', code, high, low, wet }, ...days.slice(at + 1, at + 3).map((one) => ({ name: sayDay(one.day, today), ...one }))].map((one) => (
+          <li key={one.name}>
+            <span className={css.time}>{one.name.charAt(0).toUpperCase() + one.name.slice(1)}</span>
+            <span className={css.name}>{one.wet >= 25 ? `${sky(one.code)}, ${one.wet} %` : sky(one.code)}</span>
+            <span className={css.number}>
+              {Math.round(one.low)}° to {Math.round(one.high)}°
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 

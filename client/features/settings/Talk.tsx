@@ -7,6 +7,7 @@ import { toggleTalk } from '../../store/ui.ts';
 import { useSettings } from '../../store/vault.ts';
 import { Button, Kbd, Switch, TextField } from '../../ui/index.ts';
 import { HomeSettings } from './Home.tsx';
+import { OutsideSettings } from './Outside.tsx';
 import { save } from './save.ts';
 import { SavedField } from './SavedField.tsx';
 import css from './settings.module.css';
@@ -52,6 +53,7 @@ export function TalkSettings() {
           </Fragment>
         ))}
       </div>
+      <OutsideSettings />
       {hasHome() && <HomeSettings />}
       <AccountSettings />
       {hasWindows() && <ChromeSettings />}

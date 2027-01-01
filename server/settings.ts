@@ -4,6 +4,7 @@ import { profileFolder } from '../shared/talk/chrome.ts';
 import type { Area, ChromeProfile, MailAccount, Settings, WorkspaceKind } from '../shared/types.ts';
 import { DEFAULT_AREAS, MAX_AREAS, REGIONS, guessAreas, slug, startAreas } from '../shared/areas.ts';
 import type { Setup } from '../shared/talk/fast.ts';
+import { FEEDS, type City } from '../shared/outside.ts';
 import { topFolder } from '../shared/paths.ts';
 import { REMIND_DAYS } from '../shared/subscriptions.ts';
 import { badRequest } from './http.ts';
@@ -20,7 +21,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reminders: { days: REMIND_DAYS },
   remoteImages: false,
   skills: { model: '', starred: [], areas: {} },
-  talk: { model: 'haiku', morning: null, evening: null, setups: [], accounts: [], chrome: [] },
+  talk: { model: 'haiku', morning: null, evening: null, setups: [], accounts: [], chrome: [], city: null, news: [] },
 };
 
 type Loose = Record<string, unknown>;
@@ -88,8 +89,16 @@ export function readSettings(input: unknown, base: Settings = DEFAULT_SETTINGS):
       setups: readSetups(talk.setups) ?? base.talk.setups,
       accounts: readAccounts(talk.accounts) ?? base.talk.accounts,
       chrome: readProfiles(talk.chrome) ?? base.talk.chrome,
+      city: talk.city === null ? null : (readPlace(talk.city) ?? base.talk.city),
+      news: Array.isArray(talk.news) ? FEEDS.flatMap(({ id }) => ((talk.news as unknown[]).includes(id) ? id : [])) : base.talk.news,
     },
   };
+}
+
+function readPlace(input: unknown): City | null {
+  const from = object(input);
+  const [name, country, lat, lon] = [text(from.name, '', 60), text(from.country, '', 2), Number(from.lat), Number(from.lon)];
+  return name && typeof from.lat === 'number' && typeof from.lon === 'number' && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { name, country, lat, lon } : null;
 }
 
 function readAccounts(input: unknown): MailAccount[] | null {

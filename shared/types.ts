@@ -1,3 +1,4 @@
+import type { City, FeedId } from './outside.ts';
 import type { Setup } from './talk/fast.ts';
 
 /**
@@ -165,6 +166,10 @@ export interface Settings {
     evening: string | null;
     /** What a few words of one's own open together. */
     setups: Setup[];
+    /** For the weather. Null asks nobody for it. */
+    city: City | null;
+    /** Where the headlines of the morning come from. */
+    news: FeedId[];
   };
 }
 

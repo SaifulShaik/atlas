@@ -8,6 +8,7 @@ import { daysTrained, planOn } from '../../../shared/training.ts';
 import { load } from '../../lib/storage.ts';
 import { calendarOf } from '../../store/calendar.ts';
 import { logOf, mealsOf, plansOf } from '../../store/life.ts';
+import { useOutside } from '../../store/outside.ts';
 import { subscriptionsOf } from '../../store/records.ts';
 import type { useVault } from '../../store/vault.ts';
 
@@ -27,6 +28,7 @@ export function factsOf(state: State, at: Date): DayFacts {
     training: planOn(plan, today),
     hasPlan: !!plan,
     trained: daysTrained(logOf(state), today),
+    outside: useOutside.getState(),
     meals: mealsOf(state).find(({ day }) => day === today)?.meals ?? [],
     paying: subscriptionsOf(state).flatMap((sub) => {
       const day = sub.status === 'cancelled' ? null : nextPayment(sub, today);

@@ -79,3 +79,37 @@ test.describe('an empty day', () => {
     await expect(page.getByText('Your day is empty.')).toBeVisible();
   });
 });
+
+test.describe('a day with something outside', () => {
+  // Nothing else is on, so that the news comes soon.
+  test.use({ vault: { 'Daily/Events/Standup.md': VAULT['Daily/Events/Standup.md'] } });
+
+  test('weather and news are part of the day once they are wanted, and stay out of it before', async ({ page }) => {
+    let asked = 0;
+    const weather = { city: 'Lisbon', unit: 'C', now: { degrees: 12.3, feels: 12, code: 61, wind: 5 }, days: [0, 1, 2].map((more) => ({ day: addDays(TODAY, more), code: 61, high: 14, low: 8, wet: 80 })) };
+    const news = [{ title: 'A museum opens by the river', link: 'https://example.com/a', from: 'CBC' }];
+    await page.route('**/api/outside', (route) => (asked++, route.fulfill({ json: { weather, news } })));
+    await page.route('**/api/outside/city', (route) => route.fulfill({ json: { city: { name: 'Lisbon', country: 'PT', lat: 38.72, lon: -9.13 } } }));
+    await page.route('**/api/outside/weather', (route) => route.fulfill({ json: { found: true, weather } }));
+    await page.clock.resume();
+    await page.goto('/start');
+    await expect(card(page, 'Coming up')).toBeVisible();
+    await expect(card(page, 'Weather')).toBeHidden();
+    expect(asked).toBe(0);
+
+    await page.goto('/settings/talk');
+    await page.getByRole('textbox', { name: 'Your city' }).fill('Lisbon');
+    await page.getByRole('button', { name: 'Use this city' }).click();
+    await expect(page.getByRole('button', { name: 'Remove Lisbon' })).toBeVisible();
+    await page.getByRole('checkbox', { name: 'CBC' }).click();
+    await expect(page.getByRole('checkbox', { name: 'CBC' })).toBeChecked();
+
+    await page.goto('/start');
+    await expect(card(page, 'Weather')).toContainText('12°, rainy');
+    await expect(card(page, 'News').getByRole('link', { name: 'A museum opens by the river' })).toHaveAttribute('href', 'https://example.com/a');
+    await page.getByRole('button', { name: 'Start my day' }).click();
+    await expect(lit(page)).toHaveAccessibleName('Weather', { timeout: 12_000 });
+    await expect(panel(page).getByText('so take an umbrella')).toBeVisible();
+    await expect(lit(page)).toHaveAccessibleName('News', { timeout: 12_000 });
+  });
+});

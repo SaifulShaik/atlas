@@ -26,6 +26,12 @@
   max-width: min(36rem, 58dvh);
 }
 
+.day [data-part='weather'] {
+  --tone: var(--area-2);
+}
+.day [data-part='news'] {
+  --tone: var(--area-7);
+}
 .day [data-part='events'] {
   --tone: var(--area-5);
 }
@@ -312,6 +318,32 @@
   gap: var(--s2);
   min-width: 0;
   cursor: pointer;
+}
+
+.news {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+}
+
+.news a {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text);
+  text-decoration: none;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.news a:hover {
+  text-decoration: underline;
+}
+
+.news small {
+  color: var(--text-3);
 }
 
 .name {

@@ -1,3 +1,4 @@
+import { sayNews, sayWeatherShort, type Outside } from '../outside.ts';
 import type { Thing } from '../schedule.ts';
 import { sumOf, type Meal } from '../meals.ts';
 import type { TrainingDay } from '../training.ts';
@@ -5,7 +6,7 @@ import { readTime } from '../times.ts';
 import { listed, sayTime } from './words.ts';
 
 /** The parts of the view of a day. Each is lit while Atlas talks about it. */
-export type Part = 'events' | 'training' | 'food' | 'routine' | 'tasks' | 'money';
+export type Part = 'weather' | 'news' | 'events' | 'training' | 'food' | 'routine' | 'tasks' | 'money';
 
 /** One sentence, and what it is about. */
 export interface Line {
@@ -31,6 +32,8 @@ export interface DayFacts {
   meals: Meal[];
   /** What is paid today or tomorrow. */
   paying: { title: string; when: string }[];
+  /** Weather and news, if somebody wants them. */
+  outside?: Outside;
 }
 
 const count = (n: number, one: string, many = `${one}s`): string => `${['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][n] ?? n} ${n === 1 ? one : many}`;
@@ -88,13 +91,16 @@ function sayEnd({ minutes, late, due, things }: DayFacts, day: string): string {
 
 /** The day, one sentence for each part that has something to say. `day` picks the last sentence. */
 export function briefing(facts: DayFacts, day: string): Line[] {
+  const { weather, news } = facts.outside ?? {};
   const parts: [Part, string | null][] = [
+    ['weather', weather ? sayWeatherShort(weather, day) : null],
     ['events', sayEvents(facts)],
     ['training', sayTraining(facts)],
     ['food', sayFood(facts)],
     ['routine', sayRoutine(facts)],
     ['tasks', sayTasks(facts)],
     ['money', sayMoney(facts)],
+    ['news', news?.length ? sayNews(news) : null],
   ];
   return [{ part: null, text: `${hello(facts.minutes)}${facts.name ? `, ${facts.name}` : ''}.` }, ...parts.flatMap(([part, text]) => (text ? { part, text } : [])), { part: null, text: sayEnd(facts, day) }];
 }

@@ -3,6 +3,7 @@ import { sayUsage } from '../../../shared/talk/usage.ts';
 import { saySpent } from '../../../shared/expenses.ts';
 import { sayMeals } from '../../../shared/meals.ts';
 import { sayMemory, toYou } from '../../../shared/memory.ts';
+import { sayNews, sayWeather, type WeatherQuestion } from '../../../shared/outside.ts';
 import { money } from '../../../shared/money.ts';
 import { nextPayment, priceText, soonestFirst, totalsOf, yearly } from '../../../shared/subscriptions.ts';
 import { nextAim, planOn } from '../../../shared/training.ts';
@@ -21,6 +22,8 @@ import { today } from '../../lib/time.ts';
 import { calendarOf, meetingNotesFor, nextThing, whatIsOn } from '../../store/calendar.ts';
 import { copyMeals, dropFact, expensesOf, followPlan, homeCurrency, logOf, mealsOf, memoryOf, otherPlan, plansOf, saveBody } from '../../store/life.ts';
 import { subscriptionsOf } from '../../store/records.ts';
+import { updateSettings } from '../../store/actions.ts';
+import { lookOutside } from '../../store/outside.ts';
 import { light } from '../../store/day.ts';
 import { factsOf } from '../start/facts.ts';
 import type { Undo } from '../../store/tidy.ts';
@@ -204,6 +207,20 @@ function sayWorkout(day: string): string {
   return [`${capital(when)} is ${planned.name}: ${listed(planned.exercises.map(({ name, sets, reps }) => `${name}, ${sets} sets of ${reps.replace(/(\d)-(\d)/, '$1 to $2')}`))}.`, ...aims.slice(0, 2)].join(' ');
 }
 
+async function sayTheWeather(ask: WeatherQuestion): Promise<string> {
+  if (!ask.city && !useVault.getState().settings.talk.city) return 'Where are you? Say "my city is" and its name, and from then on I know the weather there.';
+  const { found, weather } = await api.weather(ask.city);
+  return weather ? sayWeather(weather, ask, today()) : found ? "I can't reach the weather right now." : `I don't know a city called ${ask.city}.`;
+}
+
+async function liveIn(name: string): Promise<string> {
+  const { city } = await api.findCity(name);
+  if (!city) return `I don't know a city called ${name}. Say it with the country, such as "my city is Paris, France".`;
+  if (!(await updateSettings({ talk: { city } }))) return 'That could not be saved.';
+  const { weather } = await api.weather(null).catch(() => ({ weather: null }));
+  return `Okay, ${city.name} it is.${weather ? ` ${sayWeather(weather, { city: null, day: today(), ask: 'all' }, today())}` : ''}`;
+}
+
 async function doneAs(work: Promise<{ message: string; path?: NotePath; undo: Undo }>, where: string): Promise<Outcome> {
   try {
     const { message, path, undo } = await work;
@@ -283,6 +300,19 @@ export async function carryOut(commands: Command[]): Promise<Told> {
         if (command.facts.length > 1) said.push(`That fits ${command.facts.length} things: ${listed(command.facts.slice(0, 4).map(({ text }) => toYou(text)))}. Say a bit more of the one you mean.`);
         else outcomes.push(await doneAs(dropFact(command.facts[0]!), 'Forgotten'));
         break;
+      case 'weather':
+        said.push(await sayTheWeather(command.ask));
+        light('weather');
+        break;
+      case 'news': {
+        const news = await api.news();
+        said.push(sayNews(news, 4));
+        light('news');
+        break;
+      }
+      case 'city':
+        said.push(await liveIn(command.name));
+        break;
       case 'recall': {
         const facts = memoryOf(useVault.getState());
         said.push(sayMemory(facts, command.about));
@@ -303,6 +333,7 @@ export async function carryOut(commands: Command[]): Promise<Told> {
         links.push({ label: 'Today', to: { view: 'today' } });
         break;
       case 'start':
+        await lookOutside();
         lines = briefing(factsOf(useVault.getState(), new Date()), today());
         said.push(...lines.map(({ text }) => text));
         bringForward();
