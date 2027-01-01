@@ -110,6 +110,16 @@ A check-in (`checkin.ts`) asks its questions with plain code. Claude only sorts 
 
 **The desk.** `shared/talk/desk.ts` understands timers, alarms, the volume and the time. In the app, `Desk.swift` keeps the alarms over a restart and says them, in the conversation if there is one. `Alarms` only calculates, so tests can let hours pass at once.
 
+**Memory.** `shared/memory.ts` reads the notes with `type: memory`. Their lines go first into what Claude hears at the start of a conversation, to the coach, and to jobs on this computer. `jobPrompt()` never gets them for the web.
+
+**Jobs at a certain time.** `shared/talk/orders.ts` understands them and says when one is due. `server/orders.ts` keeps them in the folder of this computer, because a vault must not start anything. The clock is in `Desk.swift`: it knows only the next moment and then sends the page the wish `orders`. `client/features/talk/orders.ts` does everything that is due, notes it first so that nothing runs twice, and sets the clock again. With `alone`, a job in `hands.ts` gets only tools that look, and the large model never takes over.
+
+**Research.** `server/talk/research.ts` starts Claude with WebSearch and WebFetch only, in an empty folder. It collects every address that was in a result, and `readReport()` drops links and sources that are not among them.
+
+**Weather and news.** `server/world/outside.ts` asks Open-Meteo and a fixed list of feeds, keeps an answer for twenty minutes, and takes only numbers, titles and links from it. Nothing is asked before somebody has chosen a city or a source, or asks a question about it.
+
+**The self-check.** `server/checkup.ts` looks at what the server needs, `client/features/talk/checkup.ts` at what the app needs. Nothing in it costs tokens or asks macOS for anything.
+
 **"Hey Atlas"** (`Wake.swift`) is off until somebody switches it on in Settings, Talk. It looks at how loud the room is and looks for words only while somebody speaks. That costs Atlas under 1 % of a core, but macOS itself spends about 15 % on a sound device that stays open, measured with silent speakers. Nobody has measured a real microphone yet. So `WakeRule` in `Power.swift` keeps the microphone closed on battery, unless somebody allows it, and also in a conversation, behind a locked or dark screen and on low power. macOS tells the app when the power changes; nothing asks again and again. The name counts anywhere in what is said, because people call in the middle of things. `WakeWords` knows it by its sound and by the second thoughts of the recogniser, since a short name is rarely written down right. Sound without words, such as music, gets a rest until something louder comes. A microphone that goes silent is opened again. `npm run check:hearing` measures all of this in made-up rooms; run it after every change to `Wake.swift`.
 
 Measured in December 2026 on an M2, with sentences made by `say` and the check programs in `desktop/mac/check`:

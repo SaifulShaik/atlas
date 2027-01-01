@@ -35,6 +35,8 @@ For your own notes, run `npm start`. They live in `~/Atlas`. After that, `npm st
 
 **Starts your day.** Say "Start my day". The whole day stands in one ring of 24 hours, with training, food, routine and tasks around it. Atlas goes through it one sentence at a time and lights the part it talks about. It also answers "Am I free at 3?", and in the Mac app it sets timers, alarms and the volume. None of this needs Claude.
 
+**Remembers, looks out and looks up.** "Remember that I'm allergic to nuts" holds in every conversation from then on. "Every weekday at 8, check my school email for anything new" makes Atlas do that by itself, and it only looks. "Research the best bikes for the city" gives you a note with sources that were really read. "Do I need an umbrella tomorrow?" and "Is everything working?" need no Claude. [More about these](docs/guide.md#what-atlas-remembers).
+
 ![Your day: a ring of 24 hours with events and routine, and the training card lit while Atlas talks about it](docs/images/day.png)
 
 **Waits beside your other apps.** In the Mac app a little figure sleeps at the top right of the screen. Say "Hey Atlas" or click it, and it asks what it can do for you, right there. The app you are in keeps the keyboard.
@@ -71,6 +73,7 @@ For your own notes, run `npm start`. They live in `~/Atlas`. After that, `npm st
 - There is no Atlas account, no Atlas cloud and no tracking. Atlas only answers to your own computer, and to phones you have connected if you switch that on.
 - If you use Apple Reminders, the titles and amounts of those reminders go through iCloud.
 - Atlas brings no AI of its own and no key. Everybody who installs it signs in to Claude Code with their own Claude account.
+- If you name a city for the weather, Open-Meteo gets its position. If you pick sources for the news, Atlas loads their headlines. Both are off at first.
 - When you talk to Atlas, ask it or run a skill, your words and the notes Claude reads are sent to Anthropic through your own Claude Code account, and count towards its limits.
 
 [What Atlas protects you from, and what it cannot](SECURITY.md)

@@ -182,7 +182,9 @@ From the brain, the conversation gets the whole window. The dots swell while you
 - "What's my day?", "What's next?", "What's on tomorrow?", "What do I have to do today?"
 - "I did my run", "Remind me to call Ana on Friday", "Put lunch with Ben in my calendar tomorrow at noon"
 - "Am I free at 3?", "Did I run today?", "What's left today?"
-- "What time is it?", "What can you do?"
+- "What time is it?", "What can you do?", "Is everything working?"
+- "Do I need an umbrella tomorrow?", "What's the weather in Paris?", "What's the news?"
+- "What's 18 percent of 240?", "5 miles in kilometres"
 - "Undo that", "Stop", "That's all"
 
 **In the Mac app also:** "Set a timer for ten minutes", "Remind me in 20 minutes to check the oven", "Wake me up at 7", "How long is left?", "Cancel the timer", "Turn the volume down", "Volume 30". Atlas says out loud when it is time, also when its window is closed. "Remind me at 5 to call Ana" goes into your calendar and is said out loud at 5. A Mac that sleeps, or on which Atlas is not open, rings for nobody. While it is plugged in, Atlas keeps it awake for whatever rings in the next twelve hours, unless you close the lid.
@@ -194,6 +196,34 @@ They are in English for now.
 **Everything else goes to your own Claude Code.** Tell it about your day, and Atlas puts each thought where it belongs: tasks, events, steps of your routine, things to take, lines in a note, new notes and folders, defects, subscriptions. What it saved stands below the answer with links. **Undo** or "undo that" takes back everything from that answer. When Atlas is not sure about a place it uses the inbox and says so. Your own words are always kept in the note of the day, under **Said**.
 
 **Check-ins.** In Settings, Talk you can choose a time in the morning and in the evening. Then a small question waits in the corner. In the evening Atlas asks how the day was, what you did of your routine, what you learned and what is left for tomorrow, and writes it into the note of the day. You can also say "Ask me about my day".
+
+### What Atlas remembers
+
+Say "Remember that I'm allergic to nuts" or "Keep in mind that I like short answers". Atlas keeps it until you say "Forget that I'm allergic to nuts", and uses it in every conversation, in jobs on your Mac, and when it plans your meals and workouts. It can also keep such a thing by itself when you mention it in a longer story, and then it says so. "What do you know about me?" tells you, and Settings, Talk has the list.
+
+All of it is one plain note, **Memory**, with one line for each thing. Jobs on the web never get it, because a page could ask for it. Passwords and card numbers are refused.
+
+### Jobs Atlas does by itself
+
+In the Mac app, say what you want and when: "Every weekday at 8, check my school email for anything new", "Every morning at 7:30, tell me my day", "On Sundays at 10, look for news about telescopes". Atlas does it at that time, shows the answer next to the little figure, and writes it into the note of the day under **Done by Atlas**. When you say "tell me" or "read me", it also says it out loud. The next time it says only what is new.
+
+- It only looks. Without you it sends, buys, clicks and changes nothing, and it writes nothing into your calendar.
+- It waits while you talk to Atlas, and behind a locked screen it tells you once you are back. On mute it keeps quiet until you call it.
+- Atlas has to be open. A Mac that was asleep catches up for up to four hours.
+- "Tell me my day", the weather and the news are free. Everything else uses your Claude plan each time. Eight jobs are the most.
+- "What do you do on your own?" lists them, and "Stop checking my school email every weekday" ends one. Settings, Talk has them too, with **Do it now**. They are kept on this computer and not in your notes, so a folder from somebody else cannot start any.
+
+### Research
+
+"Research the best bikes for the city", "Write me a report about battery recycling". Atlas searches the web and reads the best pages, tells you the answer in a few sentences, and puts a report into the folder **Research**. This takes one to five minutes. It lists only pages that it really opened or found, never an address that Claude made up. It uses no browser and none of your accounts, and nothing from your notes goes with it. Claude can still misread a page, so follow the links where it matters.
+
+### Weather and news
+
+Say "My city is Lisbon", or choose it in Settings, Talk. From then on "Start my day" begins with the weather. In the same place you can pick where the headlines come from. The weather is from Open-Meteo, which gets the position of the city and nothing else.
+
+### When something does not work
+
+Ask "Is everything working?" or choose **Check now** in Settings, Talk. Atlas looks at Claude, your folder, the microphone, "Hey Atlas", the sound, Chrome, your phone and the weather, and says what to do. This uses no tokens.
 
 ### Out loud, in the Mac app
 
@@ -211,7 +241,7 @@ Say "bye", "goodbye", "talk to you later", "go on mute" or "I'm talking to someo
 
 ### Tokens
 
-Settings, Talk shows how many tokens Claude has used for talking and for jobs in the browser: today, in the last days and since Atlas counts. "How many tokens did I use?" tells you. Clear commands use none. Typing in the conversation counts like talking. The numbers come from Claude Code and stay on this computer, without any words. Skills and other uses of Claude are not in them.
+Settings, Talk shows how many tokens Claude has used for talking and for jobs in the browser: today, in the last days and since Atlas counts. "How many tokens did I use?" tells you. Clear commands use none, and the table says how many answers that were. Typing in the conversation counts like talking. The numbers come from Claude Code and stay on this computer, without any words. Skills and other uses of Claude are not in them.
 
 ### Apps and websites
 
